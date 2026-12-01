@@ -45,7 +45,7 @@ export function NotebookSearch({ notebookId, onSelectNote }: NotebookSearchProps
 
   return (
     <div className="relative mb-4">
-      <div className="flex items-center gap-2 rounded-md border border-margin-rule bg-paper px-3 py-2 focus-within:border-bic">
+      <div className="flex items-center gap-2 rounded-md border border-line bg-paper px-3 py-2 focus-within:border-bic">
         <Search className="h-4 w-4 shrink-0 text-ink-muted" strokeWidth={1.5} />
         <input
           type="search"
@@ -53,14 +53,14 @@ export function NotebookSearch({ notebookId, onSelectNote }: NotebookSearchProps
           placeholder={messages.search.placeholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full bg-transparent text-sm text-ink placeholder:text-ink-muted/70 focus:outline-none"
+          className="min-h-11 w-full bg-transparent text-sm md:min-h-9 text-ink placeholder:text-ink-muted/70 focus:outline-none"
         />
         {query ? (
           <button
             type="button"
             aria-label="Limpar busca"
             onClick={() => setQuery("")}
-            className="rounded p-0.5 text-ink-muted hover:text-ink"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded p-0.5 text-ink-muted hover:text-ink md:min-h-0 md:min-w-0"
           >
             <X className="h-3.5 w-3.5" strokeWidth={1.5} />
           </button>
@@ -68,7 +68,7 @@ export function NotebookSearch({ notebookId, onSelectNote }: NotebookSearchProps
       </div>
 
       {query.trim() ? (
-        <div className="mt-1.5 rounded-md border border-margin-rule bg-paper p-2 shadow-sm">
+        <div className="mt-1.5 rounded-md border border-line bg-paper p-2 shadow-sm">
           {loading ? (
             <p className="px-2 py-1.5 text-xs text-ink-muted">{messages.search.searching}</p>
           ) : error ? (
@@ -86,7 +86,7 @@ export function NotebookSearch({ notebookId, onSelectNote }: NotebookSearchProps
                         onSelectNote(hit.noteId!);
                         setQuery("");
                       }}
-                      className="flex w-full items-start gap-2 rounded px-2 py-1.5 text-left hover:bg-margin"
+                      className="flex min-h-11 w-full items-start gap-2 rounded px-2 py-1.5 text-left hover:bg-hover md:min-h-9"
                     >
                       <FileText
                         className="mt-0.5 h-3.5 w-3.5 shrink-0 text-bic"

@@ -61,7 +61,7 @@ export function ThemeToggle() {
       aria-label={label}
       aria-pressed={isDark}
       title={label}
-      className="rounded-md p-1.5 text-ink-muted transition-colors duration-fast ease-margem-out hover:bg-paper hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic"
+      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md p-1.5 text-ink-muted transition-colors duration-fast ease-margem-out hover:bg-hover hover:text-ink md:min-h-0 md:min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic"
     >
       {isDark ? (
         <Sun className="h-4 w-4" strokeWidth={1.5} />

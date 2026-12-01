@@ -9,7 +9,7 @@ import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import { TextStyle } from "@tiptap/extension-text-style";
 import Underline from "@tiptap/extension-underline";
-import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
+import { EditorContent, useEditor, type Editor, type JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { common, createLowlight } from "lowlight";
 import * as React from "react";
@@ -18,6 +18,7 @@ import { BlockId } from "./block-id";
 import { BlockOrigin } from "./block-origin";
 import { Callout } from "./callout-node";
 import { Cloze } from "./cloze-mark";
+import { getAnchorTop } from "./editor-actions";
 import { QuestionAnchorDraft, SelectionToolbar } from "./selection-toolbar";
 import { findQuoteRange } from "./quote-range";
 import { SlashMenu } from "./slash-menu";
@@ -51,7 +52,9 @@ interface NoteEditorProps {
 }
 
 export interface NoteEditorApi {
+  editor: Editor;
   applyCloze: (blockId: string, quote: string) => boolean;
+  getAnchorTop: (anchor: { blockId: string; quote: string }) => number | null;
 }
 
 export function NoteEditor({
@@ -107,7 +110,7 @@ export function NoteEditor({
       Callout,
       Cloze,
       BlockId,
-      BlockOrigin.configure({ originRef }),
+      BlockOrigin.configure({ getOrigin: () => originRef.current }),
     ],
     content: initialDoc as JSONContent,
     editorProps: {
@@ -176,6 +179,8 @@ export function NoteEditor({
   React.useEffect(() => {
     if (!editor || !onReady) return;
     onReady({
+      editor,
+      getAnchorTop: (anchor) => getAnchorTop(editor, anchor),
       applyCloze: (blockId, quote) => {
         const range = findQuoteRange(editor.state.doc, blockId, quote);
         if (!range) return false;

@@ -3,14 +3,14 @@
 import { MOTION_DURATIONS, MOTION_EASINGS } from "@margem/config/motion";
 import type { AuthUser, NotebookColor, NotebookDto, NoteDto } from "@margem/shared";
 import { Skeleton, Toast, ToastClose, ToastTitle } from "@margem/ui";
-import { Menu } from "lucide-react";
+import { Menu, PanelLeft } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
-import { NotebookSidebar } from "../components/notebook-sidebar";
+import { APP_SHELL_ID } from "../components/editor/material-panel";
+import { NotebookSidebar, SIDEBAR_ID } from "../components/notebook-sidebar";
 import { createErrorMessage } from "../lib/errors";
 import { NoteWorkspace } from "../components/note-workspace";
-import { ThemeToggle } from "../components/theme-toggle";
 import {
   createNotebook,
   createNote,
@@ -23,6 +23,9 @@ import {
   logoutAll,
   updateNote,
 } from "../lib/api";
+import { changeNoteCount } from "../lib/note-count";
+import { useEditorLayout } from "../lib/use-editor-layout";
+import { useHeaderHeight } from "../lib/use-header-height";
 import { messages } from "../messages/pt-br";
 
 export default function HomePage() {
@@ -38,6 +41,20 @@ export default function HomePage() {
   const [errorToast, setErrorToast] = React.useState<string | null>(null);
   const noteRequestIdRef = React.useRef(0);
   const deletedNoteIdsRef = React.useRef<Set<string>>(new Set());
+  const { layout, updateLayout } = useEditorLayout();
+  const [topbar, setTopbar] = React.useState<HTMLElement | null>(null);
+  const [topbarSlot, setTopbarSlot] = React.useState<HTMLElement | null>(null);
+  const [toolbarSlot, setToolbarSlot] = React.useState<HTMLElement | null>(null);
+  const sidebarCollapseRef = React.useRef<HTMLButtonElement>(null);
+  const sidebarOpenRef = React.useRef<HTMLButtonElement>(null);
+  const sidebarWasOpenRef = React.useRef(layout.sidebarOpen);
+  useHeaderHeight(topbar, toolbarSlot);
+
+  React.useEffect(() => {
+    if (sidebarWasOpenRef.current === layout.sidebarOpen) return;
+    sidebarWasOpenRef.current = layout.sidebarOpen;
+    (layout.sidebarOpen ? sidebarCollapseRef : sidebarOpenRef).current?.focus();
+  }, [layout.sidebarOpen]);
 
   const loadNoteById = React.useCallback(async (noteId: string) => {
     const requestId = ++noteRequestIdRef.current;
@@ -170,7 +187,7 @@ export default function HomePage() {
       prev.map((nb) =>
         nb.id === notebookId
           ? {
-              ...nb,
+              ...changeNoteCount(nb, 1),
               notes: [
                 {
                   id: created.id,
@@ -217,9 +234,9 @@ export default function HomePage() {
       sourceId?: string;
       materialOpenedAt?: string;
     },
-  ) {
+  ): Promise<boolean> {
     // Autosave pendente de uma nota recém-excluída não deve virar toast de erro.
-    if (deletedNoteIdsRef.current.has(noteId)) return;
+    if (deletedNoteIdsRef.current.has(noteId)) return true;
     try {
       const updated = await updateNote(noteId, values);
       setSelectedNote((prev) => (prev?.id === updated.id ? updated : prev));
@@ -237,8 +254,10 @@ export default function HomePage() {
             : nb,
         ),
       );
+      return true;
     } catch {
       setErrorToast(messages.notes.saveError);
+      return false;
     }
   }
 
@@ -254,7 +273,9 @@ export default function HomePage() {
     const notebook = notebooks.find((nb) => nb.id === notebookId);
     const remaining = (notebook?.notes ?? []).filter((n) => n.id !== noteId);
     setNotebooks((prev) =>
-      prev.map((nb) => (nb.id === notebookId ? { ...nb, notes: remaining } : nb)),
+      prev.map((nb) =>
+        nb.id === notebookId ? { ...changeNoteCount(nb, -1), notes: remaining } : nb,
+      ),
     );
 
     if (selectedNote?.id === noteId) {
@@ -292,12 +313,15 @@ export default function HomePage() {
   const selectedNotebook = notebooks.find((nb) => nb.id === selectedNotebookId) ?? null;
 
   return (
-    <div className="flex min-h-screen bg-ground">
+    <div id={APP_SHELL_ID} className="flex min-h-screen bg-ground">
       <NotebookSidebar
         user={user}
         notebooks={notebooks}
         selectedNotebookId={selectedNotebookId}
         selectedNoteId={selectedNote?.id ?? null}
+        desktopOpen={layout.sidebarOpen}
+        collapseRef={sidebarCollapseRef}
+        onCollapse={() => updateLayout({ sidebarOpen: false })}
         onSelectNotebook={(id) => void handleSelectNotebook(id)}
         onSelectNote={(nbId, noteId) => void handleSelectNote(nbId, noteId)}
         onStartNewNotebook={() => {
@@ -313,19 +337,42 @@ export default function HomePage() {
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
-      <div className="flex flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-margin-rule bg-paper px-4 py-3 md:hidden">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header
+          ref={setTopbar}
+          className="sticky top-0 z-20 flex min-h-15 flex-wrap items-center gap-2 border-b border-line bg-paper px-4 py-2"
+        >
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             aria-label={messages.notebooks.openMenu}
-            className="rounded-md p-1.5 text-ink hover:bg-margin"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic md:hidden"
           >
-            <Menu className="h-5 w-5" strokeWidth={1.5} />
+            <Menu className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
           </button>
-          <span className="font-serif text-lg font-semibold text-ink">{messages.appName}</span>
-          <ThemeToggle />
+          {!layout.sidebarOpen ? (
+            <button
+              ref={sidebarOpenRef}
+              aria-expanded={false}
+              aria-controls={SIDEBAR_ID}
+              type="button"
+              onClick={() => updateLayout({ sidebarOpen: true })}
+              className="hidden min-h-9 items-center gap-2 rounded-md border border-line px-3 text-sm font-medium text-ink transition-colors duration-fast hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic md:inline-flex"
+            >
+              <PanelLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              <span>{messages.notebooks.sectionTitle}</span>
+            </button>
+          ) : null}
+          {!selectedNote || creatingNotebook ? (
+            <span className="text-sm font-medium text-ink">
+              {creatingNotebook
+                ? messages.notebooks.newNotebook
+                : (selectedNotebook?.name ?? messages.appName)}
+            </span>
+          ) : null}
+          <div ref={setTopbarSlot} className="min-w-0 flex-1" />
         </header>
+        <div ref={setToolbarSlot} className="md:sticky md:top-(--editor-topbar-height) md:z-10" />
 
         <main className="flex-1 px-6 py-8">
           <AnimatePresence mode="wait" initial={false}>
@@ -353,9 +400,10 @@ export default function HomePage() {
                 onCreateNotebook={handleCreateNotebook}
                 onCreateNote={handleCreateNote}
                 onSaveNote={handleSaveNote}
-                onSelectNote={(noteId) => {
-                  if (selectedNotebook) void handleSelectNote(selectedNotebook.id, noteId);
-                }}
+                layout={layout}
+                onLayoutChange={updateLayout}
+                topbarSlot={topbarSlot}
+                toolbarSlot={toolbarSlot}
               />
             </m.div>
           </AnimatePresence>

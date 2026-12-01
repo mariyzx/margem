@@ -2,6 +2,18 @@
 @import "@margem/config/tokens.css";
 @source "../../../../packages/ui/src";
 
+@layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
+
+  @supports not (scrollbar-gutter: stable) {
+    html {
+      overflow-y: scroll;
+    }
+  }
+}
+
 /* Tailwind v4 não põe cursor:pointer em botões; tudo que é clicável ganha o feedback aqui. */
 @layer base {
   button:not(:disabled),
@@ -57,4 +69,8 @@
   .ProseMirror
   > :is(ul, ol)[data-origin]:not(:has(> br.ProseMirror-trailingBreak:only-child)) {
   padding-left: calc(0.75rem + 1.5rem);
+}
+
+.ProseMirror [data-block-id] {
+  scroll-margin-top: calc(var(--editor-header-height, 0px) + 1rem);
 }

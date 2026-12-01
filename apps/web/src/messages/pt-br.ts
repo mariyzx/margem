@@ -52,6 +52,8 @@ export const messages = {
     deleteNoteError: "Não foi possível excluir a nota.",
     openMenu: "Abrir menu de cadernos",
     closeMenu: "Fechar menu",
+    closeSidebar: "Fechar barra lateral",
+    noteCount: (count: number) => (count === 1 ? "1 nota" : `${count} notas`),
     colors: {
       bic: "Azul",
       correct: "Verde",
@@ -70,6 +72,10 @@ export const messages = {
   },
   editor: {
     toolbarLabel: "Ações para o trecho selecionado",
+    formattingLabel: "Formatação",
+    clozeAction: "Lacuna",
+    questionAction: "Pergunta",
+    selectionHint: "Selecione um trecho pra usar Lacuna ou Pergunta.",
     bold: "Negrito",
     italic: "Itálico",
     underline: "Sublinhado",
@@ -105,6 +111,14 @@ export const messages = {
       divider: { label: "Separador", description: "Linha divisória" },
       image: { label: "Imagem", description: "Inserir por endereço (URL)" },
     },
+  },
+  layout: {
+    material: "Material",
+    materialTitle: "Material de apoio",
+    closeMaterial: "Fechar material",
+    wideText: "Texto largo",
+    marginToggle: (open: boolean, count: number) =>
+      `${open ? "Fechar" : "Abrir"} margem, ${count === 1 ? "1 pergunta" : `${count} perguntas`}`,
   },
   margin: {
     title: "Margem",

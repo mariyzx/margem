@@ -1,6 +1,7 @@
 import { Extension } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
+import { findBlockChanges, refreshCaretAtBlockStart, setBlockValue } from "./block-changes";
 
 const BLOCK_TYPES = [
   "paragraph",
@@ -59,11 +60,16 @@ export const BlockId = Extension.create({
     return [
       new Plugin({
         key: new PluginKey("blockId"),
+        view: () => ({ update: refreshCaretAtBlockStart }),
         appendTransaction(transactions, _oldState, newState) {
           if (!transactions.some((tr) => tr.docChanged)) return null;
 
           const tr = newState.tr;
-          return assignMissingBlockIds(newState.doc, tr) ? tr : null;
+          for (const [pos, kept] of findBlockChanges(transactions)) {
+            setBlockValue(tr, pos, "blockId", kept ? kept.blockId : crypto.randomUUID());
+          }
+          assignMissingBlockIds(tr.doc, tr);
+          return tr.docChanged ? tr.setStoredMarks(newState.storedMarks) : null;
         },
       }),
     ];
