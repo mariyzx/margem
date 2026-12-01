@@ -159,7 +159,7 @@ export function NoteWorkspace({
     }
   }, []);
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     docRef.current = selectedNote?.doc ?? {};
     return () => {
       void flushPending();

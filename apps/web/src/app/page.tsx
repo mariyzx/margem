@@ -28,6 +28,8 @@ import { useEditorLayout } from "../lib/use-editor-layout";
 import { useHeaderHeight } from "../lib/use-header-height";
 import { messages } from "../messages/pt-br";
 
+const noteSaves = new Map<string, Promise<void>>();
+
 export default function HomePage() {
   const router = useRouter();
   const [user, setUser] = React.useState<AuthUser | null>(null);
@@ -60,9 +62,16 @@ export default function HomePage() {
     const requestId = ++noteRequestIdRef.current;
     setLoadingNote(true);
     try {
-      const note = await fetchNote(noteId);
-      if (noteRequestIdRef.current === requestId) {
-        setSelectedNote(note);
+      while (noteRequestIdRef.current === requestId) {
+        const saves = noteSaves.get(noteId);
+        await saves;
+        if (noteRequestIdRef.current !== requestId) return;
+        const note = await fetchNote(noteId);
+        if (noteRequestIdRef.current !== requestId) return;
+        if (noteSaves.get(noteId) === saves) {
+          setSelectedNote(note);
+          return;
+        }
       }
     } catch {
       if (noteRequestIdRef.current === requestId) {
@@ -105,14 +114,14 @@ export default function HomePage() {
       );
       if (targetNotebook) {
         setSelectedNotebookId(targetNotebook.id);
-        await loadNoteById(requestedNoteId);
+        void loadNoteById(requestedNoteId);
         return;
       }
     }
 
     const firstNotebook = list[0]!;
     setSelectedNotebookId(firstNotebook.id);
-    await loadFirstNoteOfNotebook(firstNotebook);
+    void loadFirstNoteOfNotebook(firstNotebook);
   }, [loadFirstNoteOfNotebook, loadNoteById]);
 
   React.useEffect(() => {
@@ -165,6 +174,7 @@ export default function HomePage() {
       setSelectedNotebookId(created.id);
       noteRequestIdRef.current++;
       setSelectedNote(null);
+      setLoadingNote(false);
       setCreatingNotebook(false);
     } catch (error) {
       setErrorToast(createErrorMessage(error, messages.notes.saveError));
@@ -181,6 +191,8 @@ export default function HomePage() {
       setErrorToast(createErrorMessage(error, messages.notes.saveError));
       return;
     }
+    noteRequestIdRef.current++;
+    setLoadingNote(false);
     setSelectedNotebookId(notebookId);
     setSelectedNote(created);
     setNotebooks((prev) =>
@@ -238,7 +250,12 @@ export default function HomePage() {
     // Autosave pendente de uma nota recém-excluída não deve virar toast de erro.
     if (deletedNoteIdsRef.current.has(noteId)) return true;
     try {
-      const updated = await updateNote(noteId, values);
+      const request = updateNote(noteId, values);
+      noteSaves.set(
+        noteId,
+        Promise.allSettled([noteSaves.get(noteId), request]).then(() => undefined),
+      );
+      const updated = await request;
       setSelectedNote((prev) => (prev?.id === updated.id ? updated : prev));
       setNotebooks((prev) =>
         prev.map((nb) =>
