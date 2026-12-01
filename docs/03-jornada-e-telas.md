@@ -36,3 +36,5 @@ Todas no canvas do protótipo, com o nome da prancha entre parênteses.
 | Sessão guiada no celular como revisão do dia | — | a desenhar |
 
 O protótipo é referência de **comportamento e visual**, não de código: ele usa dados fictícios e simula IA com palavras-chave.
+
+**Editor no computador:** o topo fixo mostra o caderno, a nota, o salvamento e os controles. A barra lateral e a margem fecham separadamente. O layout aprovado está no [protótipo do editor amplo](https://claude.ai/artifact/HKQha1p7zhmaMhnD7VdouY). O protótipo original continua sendo a referência do que não mudou.

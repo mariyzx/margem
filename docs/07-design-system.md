@@ -19,6 +19,11 @@ Material de quem estuda: folha branca, caneta azul, marca-texto amarelo e a linh
 | `correct` | #12805C | acerto |
 | `turma` | #7B3FB0 | conteúdo de outra pessoa da turma |
 | `danger` | #B42318 | erro de sistema ou formulário, **nunca** resposta errada no estudo |
+| `sidebar` | #F6F7FA | barra lateral |
+| `line` | #DDE1EA | bordas e divisórias |
+| `hover` / `selected` | #EEF1F7 / #E3E7F2 | item sob o cursor / item ativo |
+
+Larguras do editor: texto `note` (680px) e `note-wide` (900px), margem `margin-column` (300px), barra lateral `sidebar` (260px) e painel `material` (360px). Os limites da folha usam os tokens `sheet*`. A página sempre reserva o espaço da barra de rolagem (`scrollbar-gutter: stable`, com `overflow-y: scroll` onde não há suporte), para a largura do texto não mudar quando a rolagem aparece.
 
 Tema escuro definido no design system. Implementar os tokens como CSS custom properties num preset do Tailwind em `packages/config`.
 
@@ -37,13 +42,13 @@ Não adicionar outra lib de animação (GSAP, Lottie, react-spring) nem outra li
 
 ## Tipografia
 
-- **Literata** (serif): conteúdo da pessoa (título e corpo da nota, pergunta da revisão). Corpo da nota 18px/1.75, linha máxima de 680px.
+- **Literata** (serif): conteúdo da pessoa (título e corpo da nota, pergunta da revisão). Corpo da nota 18px/1.75. A linha tem até 680px por padrão e até 900px quando a pessoa escolhe "Texto largo" (ADR-015).
 - **Instrument Sans**: toda a interface.
 - **JetBrains Mono**: só blocos de código.
 
 ## Componentes
 
-Button, ModeToggle, Lacuna, MarginQuestion (com trecho citado), SelectionToolbar, Chip, Callout (dúvida), SidebarItem, RatingButtons, Toast, Field, Switch, Skeleton, Wordmark, Motion. Cada um documenta padrão, hover, foco, pressionado, carregando, desabilitado e erro.
+Button, ModeToggle, Lacuna, MarginQuestion (com trecho citado), SelectionToolbar, Chip, Callout (dúvida), SidebarItem, RatingButtons, Toast, Field, Switch, Skeleton, Wordmark, Motion. Cada um documenta padrão, hover, foco, pressionado, carregando, desabilitado e erro. Button e Field têm no mínimo 44px de altura abaixo de 768px (ADR-015).
 
 ## Motion
 

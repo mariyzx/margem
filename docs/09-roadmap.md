@@ -15,6 +15,7 @@ Proposta de ordem. Ainda **não confirmada pela Mari**: ajuste antes de começar
 - Modo Estudar.
 - Revisão do dia com `ts-fsrs`, web e PWA no celular, lembrete.
 - Nova nota: de memória → abrir material → completar, com origem por bloco (fontes de texto colado primeiro).
+- Editor com barra lateral e margem recolhíveis, texto largo opcional e perguntas ao lado dos trechos (ADR-015).
 
 ## Fase 2: fontes e busca
 - Upload de PDF (limite, checagem de tipo, bucket privado) e link (worker `fetcher` isolado, com proteção contra SSRF), fila de ingestão com BullMQ e fila de falhas.
