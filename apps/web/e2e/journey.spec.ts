@@ -52,8 +52,12 @@ test("phase 1 study journey: sign-in -> notebook -> note -> study -> review", as
   await editor.selectText();
   await page.getByRole("button", { name: "Virar pergunta" }).click();
 
-  await page.getByLabel("Pergunta").fill("Quem coordena as entradas no Raft?");
-  await page.getByLabel("Resposta").fill("O líder eleito para o mandato.");
+  await page
+    .getByRole("textbox", { name: "Pergunta", exact: true })
+    .fill("Quem coordena as entradas no Raft?");
+  await page
+    .getByRole("textbox", { name: "Resposta", exact: true })
+    .fill("O líder eleito para o mandato.");
   await page.getByRole("button", { name: "Salvar pergunta" }).click();
   await expect(page.getByText("Quem coordena as entradas no Raft?")).toBeVisible();
 

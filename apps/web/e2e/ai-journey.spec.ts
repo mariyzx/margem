@@ -8,6 +8,9 @@ const API_URL = process.env.API_URL ?? "http://localhost:3001";
 const AI_API_PORT = Number(process.env.E2E_AI_API_PORT ?? 3011);
 const AI_API_URL = `http://localhost:${AI_API_PORT}`;
 const ROOT = resolve(process.cwd(), "../..");
+const ENV_FILE = process.env.E2E_ENV_FILE
+  ? resolve(process.env.E2E_ENV_FILE)
+  : resolve(ROOT, ".env");
 const FIRST_ROUTE_LOAD = { timeout: 30_000 };
 
 let fakeAi: FakeAi;
@@ -20,7 +23,7 @@ test.beforeAll(async () => {
   fakeAi = await startFakeAi();
   api = spawn(
     process.execPath,
-    [`--env-file=${resolve(ROOT, ".env")}`, resolve(ROOT, "apps/api/dist/main.js")],
+    [`--env-file=${ENV_FILE}`, resolve(ROOT, "apps/api/dist/main.js")],
     {
       cwd: resolve(ROOT, "apps/api"),
       env: {
@@ -114,6 +117,7 @@ test("phase 3 AI journey with a simulated provider: suggest -> source -> studio 
     .click();
   await expect(page.getByText("Pergunta aprovada")).toBeVisible();
 
+  await page.getByRole("button", { name: "Material", exact: true }).click();
   await page.getByRole("button", { name: "Colar material" }).click();
   await page.getByLabel("Título do material").fill("Aula 04 — Raft");
   await page.getByLabel("Texto do material").fill(SOURCE_TEXT);
