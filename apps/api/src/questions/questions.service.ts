@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, Logger } from "@nestjs/common";
 import {
-  resolveAnchorInDoc,
+  createAnchorLocator,
   type CreateQuestionInput,
   type PaginationQuery,
   type QuestionDto,
@@ -43,15 +43,14 @@ export class QuestionsService {
     const { items: questions, nextCursor } = toPage(rows, page.limit);
 
     const doc = (note?.doc ?? { type: "doc", content: [] }) as Record<string, unknown>;
+    const locateAnchor = createAnchorLocator(doc);
 
     const dtos = questions.map((q) => {
       const anchor =
         q.anchor && !q.anchor.deletedAt
           ? {
               ...q.anchor,
-              status: resolveAnchorInDoc(doc, q.anchor).found
-                ? ("active" as const)
-                : ("orphaned" as const),
+              status: locateAnchor(q.anchor).found ? ("active" as const) : ("orphaned" as const),
             }
           : null;
 

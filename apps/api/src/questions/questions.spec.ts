@@ -34,4 +34,79 @@ describe("QuestionsService", () => {
     );
     await expect(service.remove("user-2", "q-1")).rejects.toThrow(NotFoundException);
   });
+
+  describe("listForNote", () => {
+    const NOW = new Date("2026-11-30T12:00:00Z");
+
+    function makeListing(quotes: string[]) {
+      const items = ["antes de escrever", "ACID"].map((text) => ({
+        type: "listItem",
+        content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+      }));
+      const readContent = vi.fn(() => items);
+      const list = { type: "bulletList", attrs: { blockId: "list" } };
+      Object.defineProperty(list, "content", { get: readContent });
+      const prisma = {
+        note: {
+          findUnique: vi.fn(async () => ({
+            id: "note-1",
+            authorId: "user-1",
+            deletedAt: null,
+            doc: { type: "doc", content: [list] },
+          })),
+        },
+        question: {
+          findMany: vi.fn(async () =>
+            quotes.map((quote, index) => ({
+              id: `q-${index}`,
+              noteId: "note-1",
+              anchorId: `a-${index}`,
+              authorType: "self",
+              authorId: "user-1",
+              text: "P?",
+              answer: "R.",
+              status: "approved",
+              createdAt: NOW,
+              updatedAt: NOW,
+              deletedAt: null,
+              anchor: {
+                id: `a-${index}`,
+                noteId: "note-1",
+                blockId: "list",
+                quote,
+                prefix: "",
+                suffix: "",
+                status: "active",
+                deletedAt: null,
+              },
+            })),
+          ),
+        },
+      } as unknown as PrismaService;
+      return { service: new QuestionsService(prisma, new PolicyService()), readContent };
+    }
+
+    it("marks each anchor as active or orphaned", async () => {
+      const { service } = makeListing(["escrever ACID", "escreverACID", "trecho apagado"]);
+
+      const { questions } = await service.listForNote("user-1", "note-1", { limit: 50 });
+
+      expect(questions.map((question) => question.anchor?.status)).toEqual([
+        "active",
+        "active",
+        "orphaned",
+      ]);
+    });
+
+    it("prepares the note text once no matter how many anchors it has", async () => {
+      const one = makeListing(["sumiu 0"]);
+      const many = makeListing(["sumiu 0", "sumiu 1", "sumiu 2"]);
+
+      await one.service.listForNote("user-1", "note-1", { limit: 50 });
+      await many.service.listForNote("user-1", "note-1", { limit: 50 });
+
+      expect(one.readContent).toHaveBeenCalled();
+      expect(many.readContent.mock.calls.length).toBe(one.readContent.mock.calls.length);
+    });
+  });
 });

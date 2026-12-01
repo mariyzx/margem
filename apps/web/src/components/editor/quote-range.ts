@@ -1,3 +1,4 @@
+import { textBlockSeparator } from "@margem/shared";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 
 export interface QuoteRange {
@@ -18,12 +19,23 @@ export function findQuoteRange(
     if (range || block.attrs.blockId !== blockId) return;
 
     let text = "";
+    let previousText = "";
     const positions: number[] = [];
+    let startsTextBlock = false;
     block.descendants((child, pos) => {
+      if (child.isTextblock) startsTextBlock = true;
       if (!child.isText || !child.text) return;
+
       const start = offset + 1 + pos;
+      if (startsTextBlock && textBlockSeparator(previousText, child.text)) {
+        text += " ";
+        positions.push(start);
+      }
+      startsTextBlock = false;
+
       for (let i = 0; i < child.text.length; i++) positions.push(start + i);
       text += child.text;
+      previousText = child.text;
     });
 
     const index = text.indexOf(target);

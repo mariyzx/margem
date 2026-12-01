@@ -108,12 +108,53 @@ export interface AnchorMatch {
   blockId: string;
 }
 
-function extractNodeText(node: unknown): string {
-  if (!node || typeof node !== "object") return "";
+export function textBlockSeparator(before: string, after: string): "" | " " {
+  if (!before || !after) return "";
+  return /\s/.test(before.charAt(before.length - 1)) || /\s/.test(after.charAt(0)) ? "" : " ";
+}
+
+function isTextNode(node: unknown): boolean {
+  return !!node && typeof node === "object" && "text" in node && typeof node.text === "string";
+}
+
+function collectTexts(node: unknown, texts: string[]): void {
+  if (!node || typeof node !== "object") return;
   const record = node as { text?: unknown; content?: unknown };
-  if (typeof record.text === "string") return record.text;
-  if (!Array.isArray(record.content)) return "";
-  return record.content.map(extractNodeText).join("");
+  if (typeof record.text === "string") {
+    texts.push(record.text);
+    return;
+  }
+  if (!Array.isArray(record.content)) return;
+  for (const child of record.content) collectTexts(child, texts);
+}
+
+function extractGluedText(node: unknown): string {
+  const texts: string[] = [];
+  collectTexts(node, texts);
+  return texts.join("");
+}
+
+function collectTextBlocks(node: unknown, textBlocks: string[]): void {
+  if (!node || typeof node !== "object") return;
+  const { content } = node as { content?: unknown };
+  if (!Array.isArray(content) || content.some(isTextNode)) {
+    const text = extractGluedText(node);
+    if (text) textBlocks.push(text);
+    return;
+  }
+  for (const child of content) collectTextBlocks(child, textBlocks);
+}
+
+function extractNodeText(node: unknown): string {
+  const textBlocks: string[] = [];
+  collectTextBlocks(node, textBlocks);
+  return textBlocks
+    .map((text, index) => textBlockSeparator(textBlocks[index - 1] ?? "", text) + text)
+    .join("");
+}
+
+function collapseSpaces(text: string): string {
+  return text.replace(/\s+/g, " ");
 }
 
 export function extractNoteBlocks(doc: Record<string, unknown>): NoteBlockText[] {
@@ -129,16 +170,46 @@ export function extractNoteBlocks(doc: Record<string, unknown>): NoteBlockText[]
   return result;
 }
 
+function cachedTextReader(extractText: (node: unknown) => string): (block: object) => string {
+  const texts = new Map<object, string>();
+  return (block) => {
+    let text = texts.get(block);
+    if (text === undefined) {
+      text = collapseSpaces(extractText(block));
+      texts.set(block, text);
+    }
+    return text;
+  };
+}
+
+type AnchorTarget = Pick<AnchorDto, "blockId" | "quote" | "prefix" | "suffix">;
+
+export function createAnchorLocator(
+  doc: Record<string, unknown>,
+): (anchor: AnchorTarget) => AnchorMatch {
+  const blocks = Array.isArray(doc.content) ? doc.content : [];
+  const textReaders = [extractNodeText, extractGluedText].map(cachedTextReader);
+  return (anchor) => locateAnchor(blocks, textReaders, anchor);
+}
+
 /**
  * Resolves a relative anchor against a TipTap JSON document.
  * Checks the original block first, then falls back to any block matching prefix + quote + suffix.
  */
 export function resolveAnchorInDoc(
   doc: Record<string, unknown>,
-  anchor: Pick<AnchorDto, "blockId" | "quote" | "prefix" | "suffix">,
+  anchor: AnchorTarget,
 ): AnchorMatch {
-  const blocks = Array.isArray(doc.content) ? doc.content : [];
-  const targetWithContext = `${anchor.prefix}${anchor.quote}${anchor.suffix}`;
+  return createAnchorLocator(doc)(anchor);
+}
+
+function locateAnchor(
+  blocks: unknown[],
+  textReaders: ((block: object) => string)[],
+  anchor: AnchorTarget,
+): AnchorMatch {
+  const quote = collapseSpaces(anchor.quote);
+  const targetWithContext = collapseSpaces(`${anchor.prefix}${anchor.quote}${anchor.suffix}`);
 
   for (const rawBlock of blocks) {
     if (!rawBlock || typeof rawBlock !== "object") continue;
@@ -146,22 +217,26 @@ export function resolveAnchorInDoc(
     const blockId = typeof block.attrs?.blockId === "string" ? block.attrs.blockId : "";
     if (blockId !== anchor.blockId) continue;
 
-    const text = extractNodeText(block);
-    if (text.includes(targetWithContext) || text.includes(anchor.quote)) {
-      return { found: true, blockId };
+    for (const readText of textReaders) {
+      const text = readText(block);
+      if (text.includes(targetWithContext) || text.includes(quote)) {
+        return { found: true, blockId };
+      }
     }
   }
 
-  for (const rawBlock of blocks) {
-    if (!rawBlock || typeof rawBlock !== "object") continue;
-    const block = rawBlock as { attrs?: { blockId?: unknown } };
-    const blockId = typeof block.attrs?.blockId === "string" ? block.attrs.blockId : "";
-    const text = extractNodeText(block);
-    if (targetWithContext.length > anchor.quote.length && text.includes(targetWithContext)) {
-      return { found: true, blockId };
-    }
-    if (text.includes(anchor.quote)) {
-      return { found: true, blockId };
+  for (const readText of textReaders) {
+    for (const rawBlock of blocks) {
+      if (!rawBlock || typeof rawBlock !== "object") continue;
+      const block = rawBlock as { attrs?: { blockId?: unknown } };
+      const blockId = typeof block.attrs?.blockId === "string" ? block.attrs.blockId : "";
+      const text = readText(block);
+      if (targetWithContext.length > quote.length && text.includes(targetWithContext)) {
+        return { found: true, blockId };
+      }
+      if (text.includes(quote)) {
+        return { found: true, blockId };
+      }
     }
   }
 

@@ -209,6 +209,43 @@ describe("QuestionSuggestionsService.suggest", () => {
     });
   });
 
+  it("sends list items separated and anchors a quote that crosses them", async () => {
+    const listItem = (text: string) => ({
+      type: "listItem",
+      content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+    });
+    const prisma = makePrisma({
+      doc: {
+        type: "doc",
+        content: [
+          {
+            type: "bulletList",
+            attrs: { blockId: "list-block" },
+            content: [listItem("schema antes de escrever"), listItem("ACID: tudo ou nada")],
+          },
+        ],
+      },
+    });
+    const { service, ai } = makeService(
+      prisma,
+      output({
+        questions: [{ blockId: "b1", quote: "escrever ACID", text: "P?", answer: "R." }],
+      }),
+    );
+
+    await service.suggest("user-a", "note-1");
+
+    expect(JSON.stringify(ai.completeJson.mock.calls[0]![2])).toContain(
+      "schema antes de escrever ACID: tudo ou nada",
+    );
+    expect(prisma.anchor.create.mock.calls[0]![0].data).toMatchObject({
+      blockId: "list-block",
+      quote: "escrever ACID",
+      prefix: "schema antes de ",
+      suffix: ": tudo ou nada",
+    });
+  });
+
   it("never creates a review item for a suggestion", async () => {
     const prisma = makePrisma();
     const reviewItem = { create: vi.fn(async (_args: unknown) => ({})) };
