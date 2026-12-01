@@ -49,6 +49,7 @@ export const notebookSchema = z.object({
   notes: z.array(noteSummarySchema).optional(),
   /** True when `notes` holds only the most recent NOTEBOOK_NOTES_PREVIEW_LIMIT notes. */
   hasMoreNotes: z.boolean().optional(),
+  noteCount: z.number().int().nonnegative().optional(),
 });
 export type NotebookDto = z.infer<typeof notebookSchema>;
 

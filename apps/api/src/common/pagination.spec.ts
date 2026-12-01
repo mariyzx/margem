@@ -27,6 +27,7 @@ function notebookRow(id: string, noteCount = 0) {
     createdAt: now,
     updatedAt: now,
     notes: ids(`${id}-note`, noteCount).map(noteRow),
+    _count: { notes: noteCount },
   };
 }
 
@@ -94,6 +95,27 @@ describe("GET /notebooks", () => {
     expect(notebooks[0]?.hasMoreNotes).toBe(true);
     expect(notebooks[1]?.notes).toHaveLength(3);
     expect(notebooks[1]?.hasMoreNotes).toBe(false);
+    expect(notebooks.map((notebook) => notebook.noteCount)).toEqual([101, 3]);
+  });
+
+  it("counts only active notes from notebooks owned by the user", async () => {
+    const findMany = vi.fn(async () => [notebookRow("empty")]);
+    const service = new NotebooksService(
+      { notebook: { findMany } } as unknown as PrismaService,
+      new PolicyService(),
+    );
+
+    const { notebooks } = await service.listForUser("user-2", { limit: 50 });
+
+    expect(notebooks[0]?.noteCount).toBe(0);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { ownerId: "user-2", deletedAt: null },
+        include: expect.objectContaining({
+          _count: { select: { notes: { where: { deletedAt: null } } } },
+        }),
+      }),
+    );
   });
 
   it("rejects limit above 100 with 400 at the controller", () => {

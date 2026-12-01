@@ -45,6 +45,7 @@ export class NotebooksService {
           take: NOTEBOOK_NOTES_PREVIEW_LIMIT + 1,
           select: NOTE_SUMMARY_SELECT,
         },
+        _count: { select: { notes: { where: { deletedAt: null } } } },
       },
     });
 
@@ -55,6 +56,7 @@ export class NotebooksService {
           ...nb,
           notes: nb.notes.slice(0, NOTEBOOK_NOTES_PREVIEW_LIMIT),
           hasMoreNotes: nb.notes.length > NOTEBOOK_NOTES_PREVIEW_LIMIT,
+          noteCount: nb._count.notes,
         }),
       ),
       nextCursor,
@@ -109,7 +111,7 @@ export class NotebooksService {
 
     this.logger.log({ notebookId: notebook.id, userId }, "Notebook created");
 
-    return this.toDto({ ...notebook, notes: [] });
+    return this.toDto({ ...notebook, notes: [], noteCount: 0 });
   }
 
   async update(
@@ -160,6 +162,7 @@ export class NotebooksService {
       updatedAt: Date;
     }>;
     hasMoreNotes?: boolean;
+    noteCount?: number;
   }): NotebookDto {
     return {
       id: notebook.id,
@@ -171,6 +174,7 @@ export class NotebooksService {
         ? { notes: notebook.notes.map((note) => this.toNoteSummary(note)) }
         : {}),
       ...(notebook.hasMoreNotes !== undefined ? { hasMoreNotes: notebook.hasMoreNotes } : {}),
+      ...(notebook.noteCount !== undefined ? { noteCount: notebook.noteCount } : {}),
     };
   }
 

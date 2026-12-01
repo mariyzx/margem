@@ -33,6 +33,7 @@ describe("NotebooksService & NotebooksController", () => {
                 updatedAt: now,
               },
             ],
+            _count: { notes: 1 },
           },
         ]),
       },
@@ -46,6 +47,7 @@ describe("NotebooksService & NotebooksController", () => {
     expect(result[0]?.name).toBe("Redes");
     expect(result[0]?.notes?.[0]?.title).toBe("TCP vs UDP");
     expect(result[0]?.hasMoreNotes).toBe(false);
+    expect(result[0]?.noteCount).toBe(1);
   });
 
   it("soft-deletes notebook + notes and writes audit log", async () => {
@@ -106,5 +108,33 @@ describe("NotebooksService & NotebooksController", () => {
     await expect(service.update("user-1", "nb-2", { name: "Deleted" })).rejects.toThrow(
       NotFoundException,
     );
+  });
+
+  it("returns zero notes for a new notebook", async () => {
+    const now = new Date("2026-11-30T12:00:00Z");
+    const prisma = {
+      notebook: { count: vi.fn(async () => 0) },
+      $transaction: vi.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
+        callback({
+          notebook: {
+            create: vi.fn(async () => ({
+              id: "nb-new",
+              ownerId: "user-1",
+              name: "Redes",
+              color: "bic",
+              deletedAt: null,
+              createdAt: now,
+              updatedAt: now,
+            })),
+          },
+          auditLog: { create: vi.fn(async () => ({})) },
+        }),
+      ),
+    } as unknown as PrismaService;
+    const service = new NotebooksService(prisma, new PolicyService());
+
+    const created = await service.create("user-1", { name: "Redes", color: "bic" });
+
+    expect(created.noteCount).toBe(0);
   });
 });
