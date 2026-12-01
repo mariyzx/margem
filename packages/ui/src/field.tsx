@@ -25,7 +25,7 @@ export function Field({ label, hint, error, id, className, ...props }: FieldProp
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className={cn(
-          "h-10 w-full rounded-md border bg-paper px-3 font-sans text-sm text-ink transition-colors duration-fast ease-margem-out placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic disabled:cursor-not-allowed disabled:opacity-50",
+          "h-10 min-h-11 w-full rounded-md border bg-paper px-3 font-sans text-sm text-ink transition-colors duration-fast ease-margem-out md:min-h-0 placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic disabled:cursor-not-allowed disabled:opacity-50",
           error ? "border-danger focus-visible:outline-danger" : "border-margin-rule",
           className,
         )}

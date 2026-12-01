@@ -3,12 +3,12 @@ import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 
 const sidebarItemVariants = cva(
-  "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors duration-fast ease-margem-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic disabled:pointer-events-none disabled:opacity-50",
+  "flex min-h-11 w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors duration-fast ease-margem-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic disabled:pointer-events-none disabled:opacity-50 md:min-h-0",
   {
     variants: {
       active: {
-        true: "bg-paper font-medium text-ink shadow-xs",
-        false: "text-ink-muted hover:bg-paper/70 hover:text-ink",
+        true: "bg-selected font-medium text-ink",
+        false: "text-ink-muted hover:bg-hover hover:text-ink",
       },
     },
     defaultVariants: {

@@ -15,9 +15,9 @@ const buttonVariants = cva(
         danger: "bg-danger text-paper hover:bg-danger/90",
       },
       size: {
-        sm: "h-8 px-3 text-xs",
-        md: "h-10 px-4 text-sm",
-        lg: "h-11 px-5 text-base",
+        sm: "h-8 min-h-11 px-3 text-xs md:min-h-0",
+        md: "h-10 min-h-11 px-4 text-sm md:min-h-0",
+        lg: "h-11 min-h-11 px-5 text-base md:min-h-0",
       },
     },
     defaultVariants: {

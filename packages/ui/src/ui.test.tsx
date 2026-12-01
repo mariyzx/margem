@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { Button } from "./button";
 import { Field } from "./field";
 import { Skeleton } from "./skeleton";
@@ -8,6 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 import { Toast, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from "./toast";
 
 describe("@margem/ui", () => {
+  afterEach(cleanup);
+
   it("renders Button and marks aria-busy when loading", () => {
     render(<Button loading>Entrar</Button>);
     const button = screen.getByRole("button", { name: "Entrar" });
@@ -50,6 +52,27 @@ describe("@margem/ui", () => {
       </ToastProvider>,
     );
     expect(screen.getByText("Link enviado")).toBeInTheDocument();
+  });
+
+  it.each(["sm", "md", "lg"] as const)(
+    "gives Button size %s a 44px minimum on mobile that resets from 768px",
+    (size) => {
+      render(<Button size={size}>Salvar</Button>);
+      const button = screen.getByRole("button", { name: "Salvar" });
+      expect(button).toHaveClass("min-h-11", "md:min-h-0");
+    },
+  );
+
+  it("lets a caller override the mobile minimum height of Button", () => {
+    render(<Button className="min-h-14">Salvar</Button>);
+    const button = screen.getByRole("button", { name: "Salvar" });
+    expect(button).toHaveClass("min-h-14", "md:min-h-0");
+    expect(button).not.toHaveClass("min-h-11");
+  });
+
+  it("gives the Field input a 44px minimum on mobile that resets from 768px", () => {
+    render(<Field label="Pergunta" />);
+    expect(screen.getByLabelText("Pergunta")).toHaveClass("min-h-11", "md:min-h-0");
   });
 
   it("renders Tabs with tab roles and moves between them with the keyboard", async () => {
