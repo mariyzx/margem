@@ -311,6 +311,7 @@ function SheetBody({
             size="sm"
             variant={kindCount === 0 ? "primary" : "secondary"}
             loading={generating}
+            disabled={busyId !== null}
             onClick={onGenerate}
           >
             {generating ? text.generating : hasPending ? text.generateAgain : text.generate(noun)}
@@ -383,7 +384,7 @@ function SheetBody({
                       item={item}
                       pending={{
                         busy: busyId === item.id,
-                        disabled: busyId !== null && busyId !== item.id,
+                        disabled: generating || (busyId !== null && busyId !== item.id),
                         onApprove: () => onPending(item, "approve"),
                         onDiscard: () => onPending(item, "discard"),
                       }}

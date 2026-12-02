@@ -7,6 +7,7 @@ import Link from "next/link";
 import * as React from "react";
 import { fetchAiSettings } from "../../lib/api";
 import { HANDOFF_TARGETS, needsAccountInvite } from "../../lib/prompt-handoff";
+import { useSingleFlight } from "../../lib/use-single-flight";
 import { messages } from "../../messages/pt-br";
 import { useShell } from "../shell-context";
 
@@ -54,12 +55,13 @@ export function PromptHandoff({ prompt }: PromptHandoffProps) {
   const target = HANDOFF_TARGETS[settings.target];
   const [copy, setCopy] = React.useState<CopyState>("idle");
   const fieldId = React.useId();
+  const flight = useSingleFlight();
 
   React.useEffect(() => {
     setCopy("idle");
   }, [prompt]);
 
-  async function handleClick() {
+  async function copyAndOpen() {
     if (!prompt) return;
     try {
       await navigator.clipboard.writeText(prompt);
@@ -69,6 +71,10 @@ export function PromptHandoff({ prompt }: PromptHandoffProps) {
     } finally {
       window.open(target.url, "_blank", "noopener,noreferrer");
     }
+  }
+
+  function handleClick() {
+    return flight.run("handoff", copyAndOpen);
   }
 
   return (
@@ -92,7 +98,7 @@ export function PromptHandoff({ prompt }: PromptHandoffProps) {
         size="sm"
         variant="secondary"
         className="self-start"
-        loading={prompt === null}
+        loading={prompt === null || flight.isBusy("handoff")}
         disabled={prompt === null}
         onClick={() => void handleClick()}
       >

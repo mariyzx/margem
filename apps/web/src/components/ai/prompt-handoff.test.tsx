@@ -1,5 +1,5 @@
 import type { AiSettings } from "@margem/shared";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type * as React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -81,5 +81,36 @@ describe("PromptHandoff settings links", () => {
     const link = await screen.findByRole("link", { name: messages.handoff.connectAccount });
     fireEvent.click(link);
     expect(link).toBeInTheDocument();
+  });
+});
+
+describe("PromptHandoff copy and open", () => {
+  it("opens the target once for two clicks while the copy is pending", async () => {
+    vi.mocked(fetchAiSettings).mockResolvedValue(settings);
+    let finishCopy: () => void = () => undefined;
+    const writeText = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finishCopy = resolve;
+        }),
+    );
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    render(<PromptHandoff prompt="Pergunta" />, { wrapper: Shell });
+    const button = await screen.findByRole("button", { name: /Copiar pedido e abrir/ });
+
+    fireEvent.click(button);
+    fireEvent.click(button);
+
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(button).toHaveAttribute("aria-busy", "true");
+
+    await act(async () => finishCopy());
+
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: /Copiar pedido e abrir/ })).not.toHaveAttribute(
+      "aria-busy",
+    );
+    vi.unstubAllGlobals();
   });
 });

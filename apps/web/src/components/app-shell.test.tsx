@@ -1,6 +1,6 @@
 import type { NotebookDto, NoteDto } from "@margem/shared";
-import { ToastProvider } from "@margem/ui";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { ToastProvider, ToastViewport } from "@margem/ui";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { domAnimation, LazyMotion } from "motion/react";
 import * as React from "react";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
@@ -155,6 +155,7 @@ function renderShell(href: string, content: React.ReactNode) {
         <Probe />
         <AppShell>{content}</AppShell>
       </WorkspaceProvider>
+      <ToastViewport />
     </ToastProvider>,
   );
 }
@@ -467,6 +468,26 @@ describe("AppShell", () => {
     clickButton(name);
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/entrar"));
     expect(request).toHaveBeenCalledOnce();
+  });
+
+  it("logs out once when the button is clicked twice", async () => {
+    const response = deferred<void>();
+    vi.mocked(logout).mockReturnValueOnce(response.promise);
+    await open();
+    clickButton("Sair");
+    clickButton("Sair");
+    expect(logout).toHaveBeenCalledOnce();
+    await act(async () => response.resolve());
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/entrar"));
+  });
+
+  it("tells the person when logging out fails and stays in the app", async () => {
+    vi.mocked(logout).mockRejectedValueOnce(new Error("offline"));
+    await open();
+    clickButton("Sair");
+    expect(await screen.findByText(messages.auth.logoutError)).toBeInTheDocument();
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Sair" })).toBeEnabled();
   });
 });
 
@@ -807,6 +828,21 @@ describe("focus after a choice, with the real notes page", () => {
     chooseButton("Novo caderno");
     const button = screen.getByRole("button", { name: "Nova nota em System Design" });
     choose(button);
+    expect(await noteHeading("Banco de dados")).not.toHaveFocus();
+    expect(button).toHaveFocus();
+    await act(async () => response.resolve(created));
+    expect(await noteHeading("Criada")).toHaveFocus();
+  });
+
+  it("keeps the focus request when the plus is clicked a second time", async () => {
+    await openFirstNote();
+    const response = deferred<NoteDto>();
+    vi.mocked(createNote).mockReturnValueOnce(response.promise);
+    chooseButton("Novo caderno");
+    const button = screen.getByRole("button", { name: "Nova nota em System Design" });
+    choose(button);
+    fireEvent.click(button);
+    expect(createNote).toHaveBeenCalledOnce();
     expect(await noteHeading("Banco de dados")).not.toHaveFocus();
     expect(button).toHaveFocus();
     await act(async () => response.resolve(created));
@@ -1155,4 +1191,173 @@ describe("leaving the notes screen with text that was not saved yet", () => {
       expect(fetchNote).toHaveBeenCalledOnce();
     },
   );
+});
+
+describe("opening a screen from the sidebar", () => {
+  const loadingStatus = () => screen.queryByText("Carregando…");
+  const sidebarLink = (name: string | RegExp) =>
+    within(aside()).getByRole("link", { name, hidden: true });
+
+  it("shows the skeleton and highlights the clicked screen while the route loads", async () => {
+    await open("/");
+    await waitFor(() => expect(heading()).toHaveTextContent("Banco de dados"));
+    link.pending = true;
+    clickLink("Revisão do dia");
+    expect(sidebarLink("Revisão do dia")).toHaveAttribute("aria-current", "page");
+    expect(loadingStatus()).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    const old = document.querySelector("[data-pending-screen]");
+    expect(old).toHaveAttribute("hidden");
+    expect(old).toHaveTextContent("Banco de dados");
+  });
+
+  it("swaps the skeleton for the arrived screen and focuses its heading", async () => {
+    await open("/");
+    await waitFor(() => expect(heading()).toHaveTextContent("Banco de dados"));
+    link.pending = true;
+    clickLink("Revisão do dia");
+    act(() => navigation.go("/revisar"));
+    expect(loadingStatus()).toBeNull();
+    expect(document.querySelector("[data-pending-screen]")).toBeNull();
+    expect(heading()).toHaveTextContent("Revisão do dia");
+    expect(heading()).toHaveFocus();
+    expect(sidebarLink("Revisão do dia")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("hides the old title in the top bar while pending", async () => {
+    await open("/revisar");
+    link.pending = true;
+    clickLink("Assistente de IA");
+    const slot = document.querySelector<HTMLElement>("[data-topbar-title]")!;
+    expect(slot).not.toBeVisible();
+    expect(within(slot).getByText("Revisão do dia")).not.toBeVisible();
+    act(() => navigation.go("/configuracoes/ia"));
+    expect(slot).toBeVisible();
+    expect(within(slot).getByText("Assistente de IA")).toBeVisible();
+  });
+
+  it("goes back to the current screen when the browser goes back", async () => {
+    await open("/");
+    await waitFor(() => expect(heading()).toHaveTextContent("Banco de dados"));
+    link.pending = true;
+    clickLink("Revisão do dia");
+    act(() => window.dispatchEvent(new PopStateEvent("popstate")));
+    expect(loadingStatus()).toBeNull();
+    expect(heading()).toHaveTextContent("Banco de dados");
+    expect(sidebarLink("Revisão do dia")).not.toHaveAttribute("aria-current");
+  });
+
+  it("replaces the pending screen when another link is clicked", async () => {
+    await open("/revisar");
+    link.pending = true;
+    clickLink("Assistente de IA");
+    clickLink(/^Estúdio/);
+    expect(sidebarLink(/^Estúdio/)).toHaveAttribute("aria-current", "page");
+    expect(sidebarLink("Assistente de IA")).not.toHaveAttribute("aria-current");
+  });
+
+  it("gives up after 15 seconds without a new address", async () => {
+    await open("/revisar");
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    link.pending = true;
+    clickLink("Assistente de IA");
+    expect(loadingStatus()).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(14_999));
+    expect(loadingStatus()).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1));
+    expect(loadingStatus()).toBeNull();
+    expect(heading()).toHaveTextContent("Revisão do dia");
+  });
+
+  it("covers a navigation to notes from another screen with the router held", async () => {
+    await open("/revisar");
+    const release = navigation.hold();
+    onTestFinished(release);
+    clickLink(LOGO);
+    expect(loadingStatus()).toBeInTheDocument();
+    expect(sidebarLink("Revisão do dia")).not.toHaveAttribute("aria-current");
+  });
+
+  it("covers selecting a note from another screen and shows it on arrival", async () => {
+    await open("/revisar");
+    const release = navigation.hold();
+    clickButton(NOTE_ITEM);
+    expect(loadingStatus()).toBeInTheDocument();
+    expect(sidebarLink("Revisão do dia")).not.toHaveAttribute("aria-current");
+    act(() => release());
+    await waitFor(() => expect(heading()).toHaveTextContent("Banco de dados"));
+    expect(loadingStatus()).toBeNull();
+  });
+
+  it.each([
+    ["a notebook", () => clickButton(/^Redes/)],
+    ["a new notebook", () => clickButton("Novo caderno")],
+  ])("covers selecting %s from another screen", async (_name, act_) => {
+    await open("/revisar");
+    const release = navigation.hold();
+    onTestFinished(release);
+    act_();
+    expect(loadingStatus()).toBeInTheDocument();
+  });
+
+  it("replaces a pending Studio with the notes screen when a note is chosen", async () => {
+    await open("/revisar");
+    const release = navigation.hold();
+    onTestFinished(release);
+    link.pending = true;
+    clickLink(/^Estúdio/);
+    expect(sidebarLink(/^Estúdio/)).toHaveAttribute("aria-current", "page");
+    clickButton(NOTE_ITEM);
+    expect(sidebarLink(/^Estúdio/)).not.toHaveAttribute("aria-current");
+    expect(loadingStatus()).toBeInTheDocument();
+  });
+
+  it("hides the material panel while pending without closing it", async () => {
+    await open(
+      "/",
+      <>
+        <Screen />
+        <MaterialPanel open onClose={() => undefined}>
+          Material
+        </MaterialPanel>
+      </>,
+    );
+    const panel = () =>
+      screen.queryByRole("complementary", { name: messages.layout.materialTitle });
+    expect(panel()).toBeInTheDocument();
+    link.pending = true;
+    clickLink("Revisão do dia");
+    expect(panel()).toBeNull();
+    const hiddenPanel = document.getElementById("material-panel")!;
+    expect(hiddenPanel).toHaveAttribute("hidden");
+    expect(hiddenPanel).toHaveAttribute("inert");
+    act(() => window.dispatchEvent(new PopStateEvent("popstate")));
+    expect(panel()).toBeInTheDocument();
+  });
+
+  it("does not wait for a modified click that opens elsewhere", async () => {
+    await open("/revisar");
+    link.pending = true;
+    fireEvent.click(screen.getByRole("link", { name: "Assistente de IA" }), { ctrlKey: true });
+    expect(loadingStatus()).toBeNull();
+    expect(heading()).toHaveTextContent("Revisão do dia");
+  });
+
+  it("does not wait when the clicked screen is the current one", async () => {
+    await open("/revisar");
+    link.pending = true;
+    clickLink("Revisão do dia");
+    expect(loadingStatus()).toBeNull();
+    expect(heading()).toHaveTextContent("Revisão do dia");
+  });
+
+  it("does not wait when changing notes inside the notes screen", async () => {
+    await open("/");
+    await waitFor(() => expect(heading()).toHaveTextContent("Banco de dados"));
+    clickButton(/^Redes/);
+    expect(loadingStatus()).toBeNull();
+  });
 });

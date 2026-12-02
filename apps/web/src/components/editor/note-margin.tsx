@@ -3,7 +3,7 @@
 import { cn } from "@margem/config/cn";
 import type { CreateQuestionInput, GradedAnswerDto, QuestionDto } from "@margem/shared";
 import { Button, Field } from "@margem/ui";
-import { Trash2 } from "lucide-react";
+import { Loader2, Trash2 } from "lucide-react";
 import * as React from "react";
 import { gradeAnswers, isAiUnavailable } from "../../lib/api";
 import { createErrorMessage } from "../../lib/errors";
@@ -11,6 +11,7 @@ import { buildHandoffPrompt } from "../../lib/prompt-handoff";
 import { useMarginLayout, type MarginItem } from "../../lib/use-margin-layout";
 import { useMediaQuery } from "../../lib/use-media-query";
 import type { QuestionReview } from "../../lib/use-question-review";
+import { useSingleFlight } from "../../lib/use-single-flight";
 import { messages } from "../../messages/pt-br";
 import { PromptHandoff } from "../ai/prompt-handoff";
 import type { NoteEditorApi } from "./note-editor";
@@ -64,6 +65,7 @@ interface NoteMarginProps {
   onDeleteQuestion: (questionId: string) => Promise<void>;
   onHighlightBlock: (blockId: string) => void;
   aiReview?: React.ReactNode;
+  pendingLocked?: boolean;
 }
 
 export function NoteMargin({
@@ -81,11 +83,13 @@ export function NoteMargin({
   onDeleteQuestion,
   onHighlightBlock,
   aiReview,
+  pendingLocked = false,
 }: NoteMarginProps) {
   const [text, setText] = React.useState("");
   const [answer, setAnswer] = React.useState("");
   const [error, setError] = React.useState<string | undefined>();
   const [saving, setSaving] = React.useState(false);
+  const flight = useSingleFlight();
   const [revealedIds, setRevealedIds] = React.useState<Record<string, boolean>>({});
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
   const [graded, setGraded] = React.useState<Record<string, GradedAnswerDto>>({});
@@ -272,7 +276,7 @@ export function NoteMargin({
         <Button type="submit" size="sm" loading={saving}>
           {saving ? messages.margin.savingButton : messages.margin.saveButton}
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onCancelDraft}>
+        <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={onCancelDraft}>
           {messages.margin.cancelButton}
         </Button>
       </div>
@@ -312,10 +316,22 @@ export function NoteMargin({
             <button
               type="button"
               aria-label={messages.margin.deleteAriaLabel}
-              onClick={() => void onDeleteQuestion(question.id)}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink-muted transition-colors duration-fast hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic md:h-8 md:w-8"
+              aria-disabled={flight.isBusy(`delete:${question.id}`) || undefined}
+              aria-busy={flight.isBusy(`delete:${question.id}`) || undefined}
+              onClick={() =>
+                void flight.run(`delete:${question.id}`, () => onDeleteQuestion(question.id))
+              }
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink-muted transition-colors duration-fast hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic aria-disabled:cursor-progress aria-disabled:opacity-50 md:h-8 md:w-8"
             >
-              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              {flight.isBusy(`delete:${question.id}`) ? (
+                <Loader2
+                  className="h-3.5 w-3.5 motion-safe:animate-spin"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+              ) : (
+                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              )}
             </button>
           ) : null}
         </div>
@@ -394,6 +410,7 @@ export function NoteMargin({
                   <PendingQuestionCard
                     question={question}
                     review={review}
+                    locked={pendingLocked}
                     onHighlightBlock={onHighlightBlock}
                   />
                 ) : question ? (

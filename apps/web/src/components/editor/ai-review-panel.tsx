@@ -28,6 +28,8 @@ interface AiReviewPanelProps {
   onApplyCloze: (blockId: string, quote: string) => boolean;
   onHighlightBlock: (blockId: string) => void;
   getNoteText: () => string[];
+  suggestionPending?: boolean;
+  onSuggestingChange?: (suggesting: boolean) => void;
 }
 
 type Feedback = { tone: "info" | "error"; text: string; settingsLink?: boolean } | null;
@@ -40,10 +42,13 @@ export function AiReviewPanel({
   onApplyCloze,
   onHighlightBlock,
   getNoteText,
+  suggestionPending = false,
+  onSuggestingChange,
 }: AiReviewPanelProps) {
   const { cancelOpening } = useShell();
   const [clozes, setClozes] = React.useState<ClozeSuggestion[]>([]);
-  const [suggesting, setSuggesting] = React.useState(false);
+  const [requesting, setRequesting] = React.useState(false);
+  const suggesting = requesting || suggestionPending;
   const [feedback, setFeedback] = React.useState<Feedback>(null);
   const [asked, setAsked] = React.useState(false);
   const [handoff, setHandoff] = React.useState<string | null>(null);
@@ -75,7 +80,8 @@ export function AiReviewPanel({
 
   async function handleSuggest() {
     review.clearNotice();
-    setSuggesting(true);
+    setRequesting(true);
+    onSuggestingChange?.(true);
     setFeedback(null);
     setHandoff(null);
     try {
@@ -92,7 +98,8 @@ export function AiReviewPanel({
         setHandoff(buildHandoffPrompt({ kind: "suggest", note: getNoteText() }));
       }
     } finally {
-      setSuggesting(false);
+      setRequesting(false);
+      onSuggestingChange?.(false);
     }
   }
 
@@ -122,6 +129,7 @@ export function AiReviewPanel({
           size="sm"
           variant={hasSuggestions ? "ghost" : "secondary"}
           loading={suggesting}
+          disabled={review.busyId !== null}
           onClick={() => void handleSuggest()}
         >
           {suggesting ? null : (
@@ -192,6 +200,7 @@ export function AiReviewPanel({
                 <Button
                   type="button"
                   size="sm"
+                  disabled={suggesting}
                   aria-label={messages.aiReview.approveClozeAria(cloze.quote)}
                   onClick={() => handleApproveCloze(cloze)}
                 >
@@ -201,6 +210,7 @@ export function AiReviewPanel({
                   type="button"
                   size="sm"
                   variant="ghost"
+                  disabled={suggesting}
                   aria-label={messages.aiReview.discardClozeAria(cloze.quote)}
                   onClick={() => setClozes((prev) => prev.filter((item) => item !== cloze))}
                 >

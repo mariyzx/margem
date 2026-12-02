@@ -11,13 +11,16 @@ import { logout, logoutAll } from "../lib/api";
 import { useEditorLayout } from "../lib/use-editor-layout";
 import { useHeaderHeight } from "../lib/use-header-height";
 import { useMediaQuery } from "../lib/use-media-query";
+import { useSingleFlight } from "../lib/use-single-flight";
 import { useWorkspace, type Workspace } from "../lib/use-workspace";
 import { messages } from "../messages/pt-br";
 import { APP_SHELL_ID } from "./editor/material-panel";
 import { NotebookSidebar, SIDEBAR_ID } from "./notebook-sidebar";
 import { OpenSidebarButton } from "./open-sidebar-button";
+import { ScreenSkeleton } from "./screen-skeleton";
 import { screenFromPath, ShellContext, type ScreenName } from "./shell-context";
 
+const PENDING_SCREEN_LIMIT_MS = 15_000;
 const EDITABLE = 'input, textarea, select, [contenteditable="true"]';
 const IGNORED_KEYS = new Set([
   "Control",
@@ -36,6 +39,11 @@ interface FocusRequest {
   place: string | null;
   loading: boolean;
   onlyFromBody: boolean;
+}
+
+interface PendingScreen {
+  screen: ScreenName;
+  from: string;
 }
 
 interface NoteCreation {
@@ -68,6 +76,7 @@ function currentPlace(pathname: string, workspace: Workspace): string {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const accountFlight = useSingleFlight();
   const pathname = usePathname();
   const screen = screenFromPath(pathname);
   const workspace = useWorkspace();
@@ -88,6 +97,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const headingRef = React.useRef<{ element: HTMLElement; place: string } | null>(null);
   const focusRequestRef = React.useRef<FocusRequest | null>(null);
   const [creation, setCreation] = React.useState<NoteCreation | null>(null);
+  const [pendingScreen, setPendingScreen] = React.useState<PendingScreen | null>(null);
+  const pending = pendingScreen?.from === pathname ? pendingScreen : null;
   useHeaderHeight(topbar, toolbarSlot);
 
   React.useInsertionEffect(() => {
@@ -135,6 +146,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       window.removeEventListener("popstate", cancel);
     };
   }, []);
+
+  React.useEffect(() => {
+    if (!pendingScreen) return;
+    const clear = () => setPendingScreen(null);
+    if (pendingScreen.from !== pathname) {
+      clear();
+      return;
+    }
+    const timer = window.setTimeout(clear, PENDING_SCREEN_LIMIT_MS);
+    window.addEventListener("popstate", clear);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("popstate", clear);
+    };
+  }, [pathname, pendingScreen]);
 
   const focusRequestedHeading = React.useCallback(() => {
     const request = focusRequestRef.current;
@@ -185,8 +211,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const { cancelOpening } = workspace;
   const shell = React.useMemo(
-    () => ({ layout, updateLayout, topbarSlot, toolbarSlot, registerHeading, cancelOpening }),
-    [cancelOpening, layout, registerHeading, toolbarSlot, topbarSlot, updateLayout],
+    () => ({
+      layout,
+      updateLayout,
+      topbarSlot,
+      toolbarSlot,
+      screenPending: Boolean(pending),
+      registerHeading,
+      cancelOpening,
+    }),
+    [cancelOpening, layout, pending, registerHeading, toolbarSlot, topbarSlot, updateLayout],
   );
 
   if (workspace.status === "error") {
@@ -230,18 +264,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return request;
   }
 
+  function leaveForNotes() {
+    setPendingScreen(screen === "notes" ? null : { screen: "notes", from: pathname });
+  }
+
   function handleNavigate(target: ScreenName) {
     if (target !== "notes") {
-      moveTo(screenPath(target));
+      const path = screenPath(target);
+      moveTo(path);
       workspace.cancelOpening();
+      setPendingScreen(path === pathname ? null : { screen: target, from: pathname });
       return;
     }
+    leaveForNotes();
     const { lastNoteId, notebooks } = workspace;
     moveTo(lastNoteId ? notePlace(lastNoteId) : notebookPlace(notebooks[0]));
     workspace.goToLastNote();
   }
 
   async function handleCreateNote(notebookId: string) {
+    if (workspace.creatingNoteIn(notebookId)) return;
     const notes = workspace.notebooks.find((item) => item.id === notebookId)?.notes ?? [];
     const knownIds = new Set(notes.map((note) => note.id));
     const request = moveTo(null);
@@ -250,8 +292,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   async function handleLogout(all: boolean) {
-    await (all ? logoutAll() : logout());
-    router.replace("/entrar");
+    await accountFlight.run("logout", async () => {
+      try {
+        await (all ? logoutAll() : logout());
+      } catch {
+        workspace.setError(messages.auth.logoutError);
+        return;
+      }
+      router.replace("/entrar");
+    });
   }
 
   return (
@@ -260,7 +309,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <NotebookSidebar
           user={workspace.user}
           notebooks={workspace.notebooks}
-          screen={screen}
+          screen={pending?.screen ?? screen}
           selectedNotebookId={workspace.currentNotebookId}
           selectedNoteId={selectedNoteId}
           lastNoteId={workspace.lastNoteId}
@@ -270,14 +319,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onCollapse={() => updateLayout({ sidebarOpen: false })}
           onNavigate={handleNavigate}
           onSelectNotebook={(notebookId) => {
+            leaveForNotes();
             moveTo(notebookPlace(workspace.notebooks.find((item) => item.id === notebookId)));
             workspace.goToNotebook(notebookId);
           }}
           onSelectNote={(_notebookId, noteId) => {
+            leaveForNotes();
             moveTo(notePlace(noteId));
             workspace.goToNote(noteId);
           }}
           onStartNewNotebook={() => {
+            leaveForNotes();
             moveTo("form");
             workspace.startNewNotebook();
           }}
@@ -286,6 +338,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onDeleteNote={workspace.deleteNote}
           onLogout={() => void handleLogout(false)}
           onLogoutAll={() => void handleLogout(true)}
+          creatingNoteIn={workspace.creatingNoteIn}
+          deletingNote={workspace.deletingNote}
+          loggingOut={accountFlight.isBusy("logout")}
           mobileOpen={menuOpen}
           onCloseMobile={dismissMenu}
         />
@@ -323,10 +378,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 />
               ) : null}
             </AnimatePresence>
-            <div ref={setTopbarSlot} className="min-w-0 flex-1" />
+            <div
+              ref={setTopbarSlot}
+              data-topbar-title
+              hidden={Boolean(pending)}
+              className="min-w-0 flex-1"
+            />
           </header>
-          <div ref={setToolbarSlot} className="md:sticky md:top-(--editor-topbar-height) md:z-10" />
-          {children}
+          <div
+            ref={setToolbarSlot}
+            hidden={Boolean(pending)}
+            className="md:sticky md:top-(--editor-topbar-height) md:z-10"
+          />
+          {pending ? (
+            <main className="flex min-w-0 flex-1 flex-col px-4 py-8 md:px-6">
+              <ScreenSkeleton />
+            </main>
+          ) : null}
+          <div
+            data-pending-screen={pending ? "" : undefined}
+            hidden={Boolean(pending)}
+            inert={Boolean(pending)}
+            className="contents"
+          >
+            {children}
+          </div>
         </div>
 
         <Toast

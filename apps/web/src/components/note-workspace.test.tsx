@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { QuestionAnchorDraft } from "./editor/selection-toolbar";
 import { createNoteScroll } from "../lib/note-scroll";
 import { NoteWorkspace } from "./note-workspace";
+import { ShellContext } from "./shell-context";
 
 const noteScroll = createNoteScroll();
 
@@ -24,6 +25,7 @@ vi.mock("../lib/api", async (importOriginal) => {
   return {
     ...original,
     fetchQuestions: vi.fn(),
+    deleteQuestion: vi.fn(),
     fetchSource: vi.fn(),
     approveQuestion: vi.fn(),
     discardQuestion: vi.fn(),
@@ -39,6 +41,7 @@ import {
   approveQuestion,
   createLinkSource,
   createTextSource,
+  deleteQuestion,
   deleteSource,
   discardQuestion,
   fetchQuestions,
@@ -130,6 +133,8 @@ interface HostProps {
   onLayoutChange?: (patch: Partial<EditorLayout>) => void;
   creatingNotebook?: boolean;
   selectedNote?: NoteDto;
+  onError?: (message: string) => void;
+  screenPending?: boolean;
 }
 
 function Host({
@@ -137,30 +142,37 @@ function Host({
   onLayoutChange,
   creatingNotebook = false,
   selectedNote = note,
+  onError = () => undefined,
+  screenPending = false,
 }: HostProps) {
   const [layout, setLayout] = React.useState(baseLayout);
+  const shell = React.useContext(ShellContext);
   return (
-    <div id="app-shell">
-      <NoteWorkspace
-        notebooks={[notebook]}
-        selectedNotebook={notebook}
-        selectedNote={selectedNote}
-        loadingNote={false}
-        creatingNotebook={creatingNotebook}
-        onCancelCreateNotebook={() => undefined}
-        onCreateNotebook={async () => undefined}
-        onCreateNote={async () => undefined}
-        onSaveNote={onSaveNote ?? (async () => true)}
-        layout={layout}
-        onLayoutChange={(patch) => {
-          onLayoutChange?.(patch);
-          setLayout((prev) => ({ ...prev, ...patch }));
-        }}
-        topbarSlot={topbarSlot}
-        toolbarSlot={toolbarSlot}
-        noteScroll={noteScroll}
-      />
-    </div>
+    <ShellContext.Provider value={{ ...shell, screenPending }}>
+      <div id="app-shell">
+        <NoteWorkspace
+          notebooks={[notebook]}
+          selectedNotebook={notebook}
+          selectedNote={selectedNote}
+          loadingNote={false}
+          creatingNotebook={creatingNotebook}
+          onCancelCreateNotebook={() => undefined}
+          onCreateNotebook={async () => undefined}
+          onCreateNote={async () => undefined}
+          creatingNoteIn={() => false}
+          onError={onError}
+          onSaveNote={onSaveNote ?? (async () => true)}
+          layout={layout}
+          onLayoutChange={(patch) => {
+            onLayoutChange?.(patch);
+            setLayout((prev) => ({ ...prev, ...patch }));
+          }}
+          topbarSlot={topbarSlot}
+          toolbarSlot={toolbarSlot}
+          noteScroll={noteScroll}
+        />
+      </div>
+    </ShellContext.Provider>
   );
 }
 
@@ -181,6 +193,8 @@ function renderBare(overrides: Partial<React.ComponentProps<typeof NoteWorkspace
       onCancelCreateNotebook={() => undefined}
       onCreateNotebook={async () => undefined}
       onCreateNote={async () => undefined}
+      creatingNoteIn={() => false}
+      onError={() => undefined}
       onSaveNote={async () => true}
       layout={baseLayout}
       onLayoutChange={() => undefined}
@@ -214,6 +228,25 @@ describe("NoteWorkspace", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Transações");
     expect(screen.getByLabelText(messages.notes.titlePlaceholder)).toHaveValue("Transações");
     expect(screen.getByLabelText(messages.notes.titlePlaceholder)).not.toHaveAttribute("readonly");
+  });
+
+  it("reports a failed question deletion through onError and keeps the question", async () => {
+    vi.mocked(deleteQuestion).mockRejectedValue(new Error("boom"));
+    const onError = vi.fn();
+    await renderReady({ onError });
+    fireEvent.click(screen.getByRole("button", { name: /margem, 3 perguntas/ }));
+
+    const trash = (
+      await screen.findAllByRole("button", {
+        name: messages.margin.deleteAriaLabel,
+      })
+    )[0]!;
+    fireEvent.click(trash);
+
+    await waitFor(() => expect(onError).toHaveBeenCalledWith(messages.margin.deleteError));
+    expect(screen.getAllByRole("button", { name: messages.margin.deleteAriaLabel })).toHaveLength(
+      2,
+    );
   });
 
   it("uses the untitled note name as the heading while the title is empty", async () => {
@@ -300,6 +333,51 @@ describe("NoteWorkspace", () => {
       });
       view.unmount();
       expect(noteScroll.read("n1")).toBe(800);
+    } finally {
+      if (original) Object.defineProperty(window, "scrollY", original);
+      else Reflect.deleteProperty(window, "scrollY");
+    }
+  });
+
+  it("keeps the note's position while another screen is opening", async () => {
+    const view = await renderReady({});
+    markEditorReady();
+    const original = Object.getOwnPropertyDescriptor(window, "scrollY");
+    try {
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 800 });
+      act(() => {
+        window.dispatchEvent(new Event("scroll"));
+      });
+      view.rerender(<Host screenPending />);
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
+      act(() => {
+        window.dispatchEvent(new Event("scroll"));
+      });
+      view.unmount();
+      expect(noteScroll.read("n1")).toBe(800);
+    } finally {
+      if (original) Object.defineProperty(window, "scrollY", original);
+      else Reflect.deleteProperty(window, "scrollY");
+    }
+  });
+
+  it("returns to the note's position when the other screen is cancelled", async () => {
+    const view = await renderReady({});
+    markEditorReady();
+    const original = Object.getOwnPropertyDescriptor(window, "scrollY");
+    try {
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 800 });
+      act(() => {
+        window.dispatchEvent(new Event("scroll"));
+      });
+      view.rerender(<Host screenPending />);
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
+      act(() => {
+        window.dispatchEvent(new Event("scroll"));
+      });
+      vi.mocked(window.scrollTo).mockClear();
+      view.rerender(<Host />);
+      await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 800));
     } finally {
       if (original) Object.defineProperty(window, "scrollY", original);
       else Reflect.deleteProperty(window, "scrollY");
@@ -616,9 +694,8 @@ describe("NoteWorkspace", () => {
     ["an error", /^Não foi possível pedir sugestões agora/, true],
     ["nothing found", /^A IA não achou o que sugerir/, false],
   ])("when a suggestion that ends with %s overlaps a review", (_case, suggestionText, fails) => {
-    async function startBoth() {
+    it("blocks approving while the suggestion runs and shows only the suggestion message", async () => {
       let finishSuggestion: () => void = () => undefined;
-      let finishReview: () => void = () => undefined;
       vi.mocked(suggestQuestions).mockImplementation(
         () =>
           new Promise((resolve, reject) => {
@@ -626,6 +703,26 @@ describe("NoteWorkspace", () => {
               fails ? reject(new Error("offline")) : resolve({ clozes: [], questions: [] });
           }),
       );
+      await renderReady();
+      fireEvent.click(screen.getByRole("button", { name: /Abrir margem/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Sugerir de novo" }));
+
+      const approve = screen.getByRole("button", { name: "Aprovar pergunta: Pergunta q3" });
+      expect(approve).toBeDisabled();
+      fireEvent.click(approve);
+      expect(approveQuestion).not.toHaveBeenCalled();
+
+      await act(async () => finishSuggestion());
+
+      expect(screen.getByText(suggestionText)).toBeInTheDocument();
+      expect(screen.queryByText("Pergunta aprovada")).toBeNull();
+      if (fails) {
+        expect(screen.getByRole("button", { name: "Aprovar pergunta: Pergunta q3" })).toBeEnabled();
+      }
+    });
+
+    it("blocks suggesting while a review runs and shows only the review message", async () => {
+      let finishReview: () => void = () => undefined;
       vi.mocked(approveQuestion).mockImplementation(
         () =>
           new Promise((resolve) => {
@@ -634,70 +731,51 @@ describe("NoteWorkspace", () => {
       );
       await renderReady();
       fireEvent.click(screen.getByRole("button", { name: /Abrir margem/ }));
-      fireEvent.click(screen.getByRole("button", { name: "Sugerir de novo" }));
       fireEvent.click(screen.getByRole("button", { name: "Aprovar pergunta: Pergunta q3" }));
-      return { finishSuggestion, finishReview };
-    }
 
-    it("shows only the suggestion message if it finishes last", async () => {
-      const { finishSuggestion, finishReview } = await startBoth();
+      const suggest = screen.getByRole("button", { name: "Sugerir de novo" });
+      expect(suggest).toBeDisabled();
+      fireEvent.click(suggest);
+      expect(suggestQuestions).not.toHaveBeenCalled();
+
       await act(async () => finishReview());
-      expect(screen.getByText("Pergunta aprovada")).toBeInTheDocument();
-      await act(async () => finishSuggestion());
-      expect(screen.getByText(suggestionText)).toBeInTheDocument();
-      expect(screen.queryByText("Pergunta aprovada")).toBeNull();
-    });
-
-    it("shows only the review message if it finishes last", async () => {
-      const { finishSuggestion, finishReview } = await startBoth();
-      await act(async () => finishSuggestion());
-      expect(screen.getByText(suggestionText)).toBeInTheDocument();
-      await act(async () => finishReview());
-      expect(screen.getByText("Pergunta aprovada")).toBeInTheDocument();
-      expect(screen.queryByText(suggestionText)).toBeNull();
-    });
-
-    it("shows only the last message when both finish in the same update", async () => {
-      const first = await startBoth();
-      await act(async () => {
-        first.finishReview();
-        first.finishSuggestion();
-      });
-      expect(
-        screen.getAllByText(/Pergunta aprovada|^A IA não achou|^Não foi possível/),
-      ).toHaveLength(1);
-      expect(screen.getByText(suggestionText)).toBeInTheDocument();
-    });
-
-    it("keeps a newer review message when the request came from a closed panel", async () => {
-      vi.mocked(fetchQuestions).mockResolvedValue([
-        question("q1", "approved"),
-        question("q2", "approved"),
-        question("q3", "pending"),
-      ]);
-      let finishSuggestion: () => void = () => undefined;
-      vi.mocked(suggestQuestions).mockImplementation(
-        () =>
-          new Promise((resolve, reject) => {
-            finishSuggestion = () =>
-              fails ? reject(new Error("offline")) : resolve({ clozes: [], questions: [] });
-          }),
-      );
-      vi.mocked(approveQuestion).mockResolvedValue(question("q3", "approved"));
-      await renderReady();
-      fireEvent.click(screen.getByRole("button", { name: /Abrir margem/ }));
-      fireEvent.click(screen.getByRole("button", { name: "Sugerir de novo" }));
-      fireEvent.click(screen.getByRole("button", { name: "Estudar" }));
-      await waitFor(() => expect(screen.queryByText("IA, revise")).toBeNull());
-      fireEvent.click(screen.getByRole("button", { name: "Escrever" }));
-      fireEvent.click(await screen.findByRole("button", { name: "Aprovar pergunta: Pergunta q3" }));
-      expect(await screen.findByText("Pergunta aprovada")).toBeInTheDocument();
-
-      await act(async () => finishSuggestion());
 
       expect(screen.getByText("Pergunta aprovada")).toBeInTheDocument();
       expect(screen.queryByText(suggestionText)).toBeNull();
     });
+  });
+
+  it("keeps the suggestion lock across a mode switch until the request settles", async () => {
+    let finishSuggestion: (value: { clozes: never[]; questions: QuestionDto[] }) => void = () =>
+      undefined;
+    vi.mocked(suggestQuestions).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishSuggestion = resolve;
+        }),
+    );
+    await renderReady();
+    fireEvent.click(screen.getByRole("button", { name: /Abrir margem/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Sugerir de novo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Estudar" }));
+    await waitFor(() => expect(screen.queryByText("IA, revise")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Escrever" }));
+
+    const approve = await screen.findByRole("button", { name: "Aprovar pergunta: Pergunta q3" });
+    expect(approve).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Descartar pergunta: Pergunta q3" })).toBeDisabled();
+    const suggest = screen.getByRole("button", { name: messages.aiReview.suggesting });
+    expect(suggest).toBeDisabled();
+    expect(suggest).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(suggest);
+    expect(suggestQuestions).toHaveBeenCalledTimes(1);
+
+    await act(async () => finishSuggestion({ clozes: [], questions: [question("q9", "pending")] }));
+
+    expect(screen.queryByText("Pergunta q3")).toBeNull();
+    expect(screen.getByRole("button", { name: "Aprovar pergunta: Pergunta q9" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Descartar pergunta: Pergunta q9" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Sugerir de novo" })).toBeEnabled();
   });
 
   it("does not bring an old review notice back after the new notebook form", async () => {
@@ -750,5 +828,20 @@ describe("NoteWorkspace", () => {
     expect(onLayoutChange).not.toHaveBeenCalled();
     expect(document.getElementById("note-margin")).toHaveAttribute("hidden");
     expect(screen.getByText("Pergunta q5")).toBeInTheDocument();
+  });
+});
+
+describe("writing the first note", () => {
+  it("shows the button as busy while a note is being created in that notebook", () => {
+    renderBare({ creatingNoteIn: (id) => id === notebook.id });
+    const button = screen.getByRole("button", { name: messages.notebooks.writeFirstNote });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("keeps the button available when no note is being created", () => {
+    renderBare({});
+    const button = screen.getByRole("button", { name: messages.notebooks.writeFirstNote });
+    expect(button).toBeEnabled();
   });
 });

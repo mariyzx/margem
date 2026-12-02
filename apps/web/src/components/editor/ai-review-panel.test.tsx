@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type * as React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -74,5 +74,61 @@ describe("AiReviewPanel settings link", () => {
     expect(cancelOpening).not.toHaveBeenCalled();
     fireEvent.click(link);
     expect(cancelOpening).toHaveBeenCalledOnce();
+  });
+});
+
+function renderPanel(
+  props: Partial<React.ComponentProps<typeof AiReviewPanel>> = {},
+  busyId: string | null = null,
+) {
+  return render(
+    <AiReviewPanel
+      noteId="n1"
+      hasPendingQuestions={false}
+      review={{ busyId, notice: null, review: vi.fn(), clearNotice: vi.fn() }}
+      onPendingReplaced={vi.fn()}
+      onApplyCloze={vi.fn()}
+      onHighlightBlock={vi.fn()}
+      getNoteText={() => []}
+      {...props}
+    />,
+    { wrapper: Shell },
+  );
+}
+
+describe("AiReviewPanel conflicting actions", () => {
+  it("disables suggesting while a question review is busy", () => {
+    renderPanel({}, "q1");
+    expect(screen.getByRole("button", { name: messages.aiReview.suggest })).toBeDisabled();
+  });
+
+  it("locks the suggestion cards and reports the pending suggestion while suggesting", async () => {
+    let resolve: (value: { clozes: never[]; questions: never[] }) => void = () => undefined;
+    vi.mocked(suggestQuestions)
+      .mockResolvedValueOnce({ clozes: [{ blockId: "b1", quote: "trecho" }], questions: [] })
+      .mockReturnValueOnce(
+        new Promise((done) => {
+          resolve = done;
+        }),
+      );
+    const onSuggestingChange = vi.fn();
+    renderPanel({ onSuggestingChange });
+    fireEvent.click(screen.getByRole("button", { name: messages.aiReview.suggest }));
+    const approve = await screen.findByRole("button", {
+      name: messages.aiReview.approveClozeAria("trecho"),
+    });
+    expect(approve).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: messages.aiReview.suggestAgain }));
+
+    await waitFor(() => expect(approve).toBeDisabled());
+    expect(
+      screen.getByRole("button", { name: messages.aiReview.discardClozeAria("trecho") }),
+    ).toBeDisabled();
+    expect(onSuggestingChange).toHaveBeenLastCalledWith(true);
+
+    await act(async () => resolve({ clozes: [], questions: [] }));
+
+    expect(onSuggestingChange).toHaveBeenLastCalledWith(false);
   });
 });

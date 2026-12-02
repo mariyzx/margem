@@ -20,6 +20,7 @@ import { addressHref, readNoteAddress, type NoteAddress } from "./note-address";
 import { changeNoteCount } from "./note-count";
 import { createNoteScroll } from "./note-scroll";
 import { replacePage } from "./replace-page";
+import { useSingleFlight } from "./use-single-flight";
 
 export interface NoteChanges {
   title?: string;
@@ -71,6 +72,7 @@ function useWorkspaceState() {
   const [error, setError] = React.useState<string | null>(null);
   const [noteScroll] = React.useState(createNoteScroll);
 
+  const { run, isBusy } = useSingleFlight();
   const loadIdRef = React.useRef(0);
   const requestIdRef = React.useRef(0);
   const visitRef = React.useRef(0);
@@ -477,40 +479,41 @@ function useWorkspaceState() {
   );
 
   const createNote = React.useCallback(
-    async (notebookId: string, sourceId?: string) => {
-      const visit = ++visitRef.current;
-      if (creatingRef.current) cancelNewNotebook();
-      let created: NoteDto;
-      try {
-        created = await createNoteRequest({ notebookId, ...(sourceId ? { sourceId } : {}) });
-      } catch (createError) {
-        setError(createErrorMessage(createError, messages.notes.saveError));
-        return;
-      }
-      updateNotebooks((previous) =>
-        previous.map((notebook) =>
-          notebook.id === notebookId
-            ? {
-                ...changeNoteCount(notebook, 1),
-                notes: [
-                  {
-                    id: created.id,
-                    notebookId: created.notebookId,
-                    title: created.title,
-                    createdAt: created.createdAt,
-                    updatedAt: created.updatedAt,
-                  },
-                  ...(notebook.notes ?? []),
-                ],
-              }
-            : notebook,
-        ),
-      );
-      if (visitRef.current !== visit) return;
-      if (onNotesRef.current && sessionCheckedRef.current) showNote(created);
-      goTo({ kind: "note", noteId: created.id });
-    },
-    [cancelNewNotebook, creatingRef, goTo, showNote, updateNotebooks],
+    (notebookId: string, sourceId?: string) =>
+      run(`create:${notebookId}`, async () => {
+        const visit = ++visitRef.current;
+        if (creatingRef.current) cancelNewNotebook();
+        let created: NoteDto;
+        try {
+          created = await createNoteRequest({ notebookId, ...(sourceId ? { sourceId } : {}) });
+        } catch (createError) {
+          setError(createErrorMessage(createError, messages.notes.saveError));
+          return;
+        }
+        updateNotebooks((previous) =>
+          previous.map((notebook) =>
+            notebook.id === notebookId
+              ? {
+                  ...changeNoteCount(notebook, 1),
+                  notes: [
+                    {
+                      id: created.id,
+                      notebookId: created.notebookId,
+                      title: created.title,
+                      createdAt: created.createdAt,
+                      updatedAt: created.updatedAt,
+                    },
+                    ...(notebook.notes ?? []),
+                  ],
+                }
+              : notebook,
+          ),
+        );
+        if (visitRef.current !== visit) return;
+        if (onNotesRef.current && sessionCheckedRef.current) showNote(created);
+        goTo({ kind: "note", noteId: created.id });
+      }),
+    [cancelNewNotebook, creatingRef, run, goTo, showNote, updateNotebooks],
   );
 
   const loadMoreNotes = React.useCallback(
@@ -582,42 +585,44 @@ function useWorkspaceState() {
   );
 
   const deleteNote = React.useCallback(
-    async (notebookId: string, noteId: string) => {
-      try {
-        await deleteNoteRequest(noteId);
-      } catch {
-        setError(messages.notebooks.deleteNoteError);
-        return;
-      }
-      deletedNoteIdsRef.current.add(noteId);
-      const notes =
-        notebooksRef.current.find((notebook) => notebook.id === notebookId)?.notes ?? [];
-      const index = notes.findIndex((note) => note.id === noteId);
-      const remaining = notes.filter((note) => note.id !== noteId);
-      const next = remaining[Math.min(Math.max(index, 0), remaining.length - 1)];
-      const nextAddress: NoteAddress = next
-        ? { kind: "note", noteId: next.id }
-        : { kind: "notebook", notebookId };
-      const openId = selectedNoteRef.current?.id;
-      const openWasDeleted = openId !== undefined && deletedNoteIdsRef.current.has(openId);
-      const wasTarget = isNote(targetRef.current, noteId);
-      forgetNote(noteId);
-      if (openWasDeleted && wasTarget) targetRef.current = nextAddress;
-      updateNotebooks((previous) =>
-        previous.map((notebook) =>
-          notebook.id === notebookId ? changeNoteCount(notebook, -1) : notebook,
-        ),
-      );
-      if (!onNotesRef.current || creatingRef.current) return;
-      if (!leavingRef.current) {
-        if (openWasDeleted && wasTarget) resolveAddress(nextAddress);
-      } else if ((openWasDeleted || wasTarget) && !selectedNoteRef.current) {
-        stopLoading();
-        setNoteFailed(true);
-      }
-    },
+    (notebookId: string, noteId: string) =>
+      run(`delete:${noteId}`, async () => {
+        try {
+          await deleteNoteRequest(noteId);
+        } catch {
+          setError(messages.notebooks.deleteNoteError);
+          return;
+        }
+        deletedNoteIdsRef.current.add(noteId);
+        const notes =
+          notebooksRef.current.find((notebook) => notebook.id === notebookId)?.notes ?? [];
+        const index = notes.findIndex((note) => note.id === noteId);
+        const remaining = notes.filter((note) => note.id !== noteId);
+        const next = remaining[Math.min(Math.max(index, 0), remaining.length - 1)];
+        const nextAddress: NoteAddress = next
+          ? { kind: "note", noteId: next.id }
+          : { kind: "notebook", notebookId };
+        const openId = selectedNoteRef.current?.id;
+        const openWasDeleted = openId !== undefined && deletedNoteIdsRef.current.has(openId);
+        const wasTarget = isNote(targetRef.current, noteId);
+        forgetNote(noteId);
+        if (openWasDeleted && wasTarget) targetRef.current = nextAddress;
+        updateNotebooks((previous) =>
+          previous.map((notebook) =>
+            notebook.id === notebookId ? changeNoteCount(notebook, -1) : notebook,
+          ),
+        );
+        if (!onNotesRef.current || creatingRef.current) return;
+        if (!leavingRef.current) {
+          if (openWasDeleted && wasTarget) resolveAddress(nextAddress);
+        } else if ((openWasDeleted || wasTarget) && !selectedNoteRef.current) {
+          stopLoading();
+          setNoteFailed(true);
+        }
+      }),
     [
       creatingRef,
+      run,
       forgetNote,
       notebooksRef,
       resolveAddress,
@@ -656,6 +661,8 @@ function useWorkspaceState() {
     cancelNewNotebook,
     createNotebook,
     createNote,
+    creatingNoteIn: (notebookId: string) => isBusy(`create:${notebookId}`),
+    deletingNote: (noteId: string) => isBusy(`delete:${noteId}`),
     loadMoreNotes,
     saveNote,
     deleteNote,

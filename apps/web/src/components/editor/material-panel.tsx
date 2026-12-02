@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { useMediaQuery } from "../../lib/use-media-query";
 import { messages } from "../../messages/pt-br";
 import { ModalFocusScope } from "../modal-focus-scope";
+import { useShell } from "../shell-context";
 
 export const APP_SHELL_ID = "app-shell";
 export const MATERIAL_PANEL_ID = "material-panel";
@@ -24,7 +25,8 @@ export function MaterialPanel({ open, onClose, children }: MaterialPanelProps) {
   const keyDownRef = React.useRef<React.KeyboardEventHandler<HTMLElement>>(null);
   const wasOpenRef = React.useRef(false);
   const isMobile = useMediaQuery("(max-width: 767px)");
-  const modal = open && isMobile;
+  const { screenPending } = useShell();
+  const modal = open && isMobile && !screenPending;
 
   React.useLayoutEffect(() => {
     if (!modal) return;
@@ -60,8 +62,8 @@ export function MaterialPanel({ open, onClose, children }: MaterialPanelProps) {
         role={modal ? "dialog" : "complementary"}
         aria-modal={modal || undefined}
         aria-labelledby={titleId}
-        hidden={!open}
-        inert={!open}
+        hidden={!open || screenPending}
+        inert={!open || screenPending}
         onKeyDown={(event) => {
           keyDownRef.current?.(event);
           if (event.key !== "Escape" || event.defaultPrevented) return;
