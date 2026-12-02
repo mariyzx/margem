@@ -16,6 +16,7 @@ import { messages } from "../messages/pt-br";
 import { APP_SHELL_ID } from "./editor/material-panel";
 import { NotebookSidebar, SIDEBAR_ID } from "./notebook-sidebar";
 import { OpenSidebarButton } from "./open-sidebar-button";
+import { PomodoroTimer } from "./pomodoro-timer";
 import { screenFromPath, ShellContext, type ScreenName } from "./shell-context";
 
 const EDITABLE = 'input, textarea, select, [contenteditable="true"]';
@@ -324,6 +325,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               ) : null}
             </AnimatePresence>
             <div ref={setTopbarSlot} className="min-w-0 flex-1" />
+            <PomodoroTimer />
           </header>
           <div ref={setToolbarSlot} className="md:sticky md:top-(--editor-topbar-height) md:z-10" />
           {children}
