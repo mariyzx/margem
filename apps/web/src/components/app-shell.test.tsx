@@ -121,6 +121,7 @@ function Notes() {
 function OtherScreen() {
   const pathname = usePathname();
   const titles: Record<string, string> = {
+    "/estudio": "Estúdio",
     "/revisar": "Revisão do dia",
     "/configuracoes/ia": "Assistente de IA",
   };
@@ -288,7 +289,7 @@ describe("AppShell", () => {
   it.each([
     ["the logo", () => clickLink(LOGO)],
     ["the screen that is already open", () => clickLink("Revisão do dia")],
-    ["another screen", () => clickLink(/^Estúdio/)],
+    ["another screen", () => clickLink(/^Estúdio$/)],
     ["a note", () => clickButton(NOTE_ITEM)],
     ["an empty notebook", () => clickButton(/^Redes/)],
     ["a new note", () => clickButton("Nova nota em System Design")],
@@ -558,26 +559,26 @@ describe("choosing another place", () => {
     expect(navigation.href()).toBe(noteHref("n1"));
   });
 
-  it("moves to the Studio of a notebook different from the one in the path", async () => {
+  it("moves to the Studio notebook list from a notebook Studio", async () => {
     await open("/estudio/missing");
-    const studio = screen.getByRole("link", { name: /^Estúdio/ });
-    expect(studio).toHaveAttribute("href", "/estudio/nb");
+    const studio = screen.getByRole("link", { name: /^Estúdio$/ });
+    expect(studio).toHaveAttribute("href", "/estudio");
     link.pending = true;
     act(() => studio.focus());
     fireEvent.click(studio);
     await nextFrame();
     expect(studio).toHaveFocus();
-    act(() => navigation.go("/estudio/nb"));
-    expect(screen.getByRole("heading", { level: 1, name: "Estúdio nb" })).toHaveFocus();
+    act(() => navigation.go("/estudio"));
+    expect(screen.getByRole("heading", { level: 1, name: "Estúdio" })).toHaveFocus();
   });
 
-  it("goes to the current heading when the Studio link leads to the same notebook", async () => {
-    await open("/estudio/nb");
-    const studio = screen.getByRole("link", { name: /^Estúdio/ });
+  it("goes to the current heading when the Studio link leads to the same screen", async () => {
+    await open("/estudio");
+    const studio = screen.getByRole("link", { name: /^Estúdio$/ });
     act(() => studio.focus());
     fireEvent.click(studio);
     await waitFor(() => expect(heading()).toHaveFocus());
-    expect(heading()).toHaveTextContent("Estúdio nb");
+    expect(heading()).toHaveTextContent("Estúdio");
   });
 
   it("goes to the current heading when the empty notebook is already open", async () => {
@@ -815,8 +816,8 @@ describe("focus after a choice, with the real notes page", () => {
     link.pending = true;
     chooseLink(/^Estúdio/);
     act(() => navigation.back());
-    act(() => navigation.go("/estudio/nb"));
-    expect(heading()).toHaveTextContent("Estúdio nb");
+    act(() => navigation.go("/estudio"));
+    expect(heading()).toHaveTextContent("Estúdio");
     expect(heading()).not.toHaveFocus();
   });
 

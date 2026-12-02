@@ -18,7 +18,7 @@ Aceite:
 - Primeiro acesso: estado vazio que leva a criar o primeiro caderno e, em seguida, a primeira nota.
 - Barra lateral com árvore caderno → notas.
 - A barra lateral mostra o total de notas e pode ser fechada no computador. Com ela fechada, "Cadernos" aparece no topo. A escolha fica salva no navegador.
-- A mesma barra aparece na nota, no Estúdio, na Revisão do dia e no Assistente de IA. Fora da nota, a última aparece com "Você estava aqui". Clicar nela ou no logo volta para a mesma nota e o mesmo ponto do texto. Recarregar mantém a nota, mas não o ponto. Sair do Estúdio, da Revisão ou do Assistente apaga o que ainda não foi salvo. Os endereços das notas usam `#` (`/#note=<id>`, `/#notebook=<id>`) (ADR-018).
+- A mesma barra aparece na nota, no Estúdio, na Revisão do dia e no Assistente de IA. Fora da nota, a última aparece com "Você estava aqui". Clicar nela ou no logo volta para a mesma nota e o mesmo ponto do texto. Recarregar mantém a nota, mas não o ponto. Sair do Estúdio, da Revisão ou do Assistente apaga o que ainda não foi salvo. Os endereços das notas usam `#` (`/#note=<id>`, `/#notebook=<id>`) (ADR-018). O item "Estúdio" da barra abre `/estudio`, a lista de cadernos (ADR-019).
 
 Aceite:
 - [ ] Criar caderno sem nome mostra erro no campo e não cria.
@@ -80,6 +80,11 @@ Aceite:
 - [ ] Itens da turma (perguntas cruzadas) entram na mesma fila, marcados com o autor.
 
 ## 7. Estúdio (a partir das fontes)
+
+**Lista de cadernos (`/estudio`):** o item "Estúdio" da barra abre uma lista com um cartão por caderno, na mesma ordem da barra (ADR-019).
+- Cada cartão mostra "Você domina X%" e "N fontes · M práticas". O domínio do caderno é a soma dos itens dominados de todas as fontes ÷ a soma dos itens de revisão de todas as fontes, arredondado. Não é a média das porcentagens das fontes, para que uma fonte com 2 itens não pese o mesmo que uma com 40. Sem nenhum item de revisão, o cartão mostra só "N fontes · M práticas".
+- O caderno sem material aparece apagado, com "Ainda sem material", e continua sendo um link.
+- Clicar no cartão abre os três modos daquele caderno, com "Estúdio / <caderno>" no topo. "Estúdio" no título volta para a lista.
 
 Três modos na mesma tela, com navegação fixa e transição entre eles:
 1. **Visão geral (fichário):** cada fonte como cartão, com "você domina X%", baralhos de prática e as ações "Praticar" e "Abrir material". Ordenado do mais fraco pro mais forte. Inclui "Estudar o mais fraco, 20 min".

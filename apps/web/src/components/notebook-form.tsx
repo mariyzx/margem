@@ -5,14 +5,7 @@ import { createNotebookSchema, NOTEBOOK_COLORS, type NotebookColor } from "@marg
 import { Button, Field } from "@margem/ui";
 import * as React from "react";
 import { messages } from "../messages/pt-br";
-
-const COLOR_DOT_CLASSES: Record<NotebookColor, string> = {
-  bic: "bg-bic",
-  correct: "bg-correct",
-  turma: "bg-turma",
-  marker: "bg-marker",
-  ink: "bg-ink",
-};
+import { COLOR_DOT_CLASSES } from "./notebook-colors";
 
 interface NotebookFormProps {
   onSubmit: (values: { name: string; color: NotebookColor }) => Promise<void>;

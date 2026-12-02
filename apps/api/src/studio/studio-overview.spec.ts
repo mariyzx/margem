@@ -79,10 +79,10 @@ describe("StudioOverviewService", () => {
     await service.overview("user-a", "nb1");
 
     expect(prisma.practiceItem.findMany.mock.calls[0]![0]).toMatchObject({
-      where: { notebookId: "nb1", status: "approved", deletedAt: null },
+      where: { notebookId: { in: ["nb1"] }, status: "approved", deletedAt: null },
     });
     expect(prisma.note.findMany.mock.calls[0]![0]).toMatchObject({
-      where: { notebookId: "nb1", authorId: "user-a", deletedAt: null },
+      where: { notebookId: { in: ["nb1"] }, authorId: "user-a", deletedAt: null },
     });
     expect(prisma.question.findMany.mock.calls[0]![0]).toMatchObject({
       where: { status: "approved", deletedAt: null },

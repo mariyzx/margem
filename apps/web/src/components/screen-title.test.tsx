@@ -125,7 +125,9 @@ describe("ScreenMain", () => {
 describe("screenFromPath", () => {
   it.each([
     ["/", "notes"],
+    ["/estudio", "studio"],
     ["/estudio/nb", "studio"],
+    ["/estudiox", "notes"],
     ["/revisar", "review"],
     ["/configuracoes/ia", "assistant"],
   ])("maps %s to %s", (pathname, name) => {

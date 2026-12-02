@@ -354,9 +354,14 @@ export const messages = {
     pagePrefix: "p.",
   },
   studio: {
-    navLink: "Estúdio do caderno",
+    navLink: "Estúdio",
     title: "Estúdio",
-    backToNotebooks: "Voltar aos cadernos",
+    notebookCounts: (sources: number, practices: number) =>
+      `${sources === 1 ? "1 fonte" : `${sources} fontes`} · ${practices === 1 ? "1 prática" : `${practices} práticas`}`,
+    noMaterial: "Ainda sem material",
+    listLoadError:
+      "Não foi possível carregar o resumo dos cadernos. Confira a conexão e tente de novo.",
+    backToStudio: "Voltar ao Estúdio",
     modesLabel: "Modos do Estúdio",
     modes: {
       overview: { label: "Visão geral" },
@@ -392,7 +397,7 @@ export const messages = {
     loadError: "Não foi possível abrir o Estúdio. Confira a conexão e tente de novo.",
     retry: "Tentar de novo",
     notFoundTitle: "Caderno não encontrado",
-    notFoundDescription: "Ele pode ter sido apagado. Volte aos cadernos e escolha outro.",
+    notFoundDescription: "Ele pode ter sido apagado. Volte ao Estúdio e escolha outro.",
     read: {
       title: "Estudar o material",
       intro:

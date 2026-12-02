@@ -145,12 +145,20 @@ export default function StudioPage() {
   return (
     <ScreenMain className="flex flex-col">
       <ScreenTitle windowName={text.title}>
+        <Link
+          href="/estudio"
+          scroll={false}
+          onNavigate={cancelOpening}
+          className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic"
+        >
+          {text.title}
+        </Link>
         {notebookName ? (
           <span className="max-sm:sr-only">
-            {notebookName} <span aria-hidden="true">/</span>{" "}
+            {" "}
+            <span aria-hidden="true">/</span> {notebookName}
           </span>
         ) : null}
-        {text.title}
       </ScreenTitle>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-1.5">
         <ScreenHeading className="text-3xl leading-tight md:text-4xl">
@@ -164,8 +172,8 @@ export default function StudioPage() {
       {load.status === "notFound" ? (
         <StudioMessage title={text.notFoundTitle} description={text.notFoundDescription}>
           <Button asChild variant="secondary">
-            <Link href="/" scroll={false} onNavigate={cancelOpening}>
-              {text.backToNotebooks}
+            <Link href="/estudio" scroll={false} onNavigate={cancelOpening}>
+              {text.backToStudio}
             </Link>
           </Button>
         </StudioMessage>

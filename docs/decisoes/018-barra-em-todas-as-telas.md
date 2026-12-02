@@ -2,6 +2,7 @@
 
 - **Status:** Aceita
 - **Data:** 2026-12-01
+- **Decisão 8 substituída pela [ADR-019](019-estudio-lista-de-cadernos.md).**
 
 Mari confirmou os endereços com `#` (decisão 2) em 2026-12-01. A verificação de login (decisão 5) ainda precisa da revisão de uma pessoa antes do merge.
 
