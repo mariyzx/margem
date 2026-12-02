@@ -455,10 +455,14 @@ export function NotebookSidebar({
                                   <PopoverTrigger asChild>
                                     <button
                                       type="button"
-                                      disabled={deletingNote(note.id)}
+                                      onClick={(event) => {
+                                        if (deletingNote(note.id)) event.preventDefault();
+                                      }}
+                                      aria-disabled={deletingNote(note.id) || undefined}
+                                      aria-busy={deletingNote(note.id) || undefined}
                                       aria-label={`${messages.notebooks.deleteNote}: ${note.title.trim() || messages.notebooks.untitledNote}`}
                                       className={cn(
-                                        "absolute top-1/2 right-1 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-md p-1 text-ink-muted md:min-h-0 md:min-w-0 transition-opacity duration-fast hover:bg-hover hover:text-danger focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic",
+                                        "absolute top-1/2 right-1 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-md p-1 text-ink-muted md:min-h-0 md:min-w-0 transition-opacity duration-fast hover:bg-hover hover:text-danger aria-disabled:cursor-progress aria-disabled:opacity-50 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic",
                                         confirmingNoteId === note.id
                                           ? "opacity-100"
                                           : "opacity-0 group-hover/note:opacity-100 [@media(hover:none)]:opacity-100",

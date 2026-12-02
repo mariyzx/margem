@@ -697,10 +697,21 @@ describe("busy actions", () => {
     expect(plus.querySelector(".lucide-plus")).not.toBeInTheDocument();
   });
 
-  it("disables the trash of the note being deleted only", () => {
+  it("marks the trash of the note being deleted as busy without losing focus", () => {
     render(<NotebookSidebar {...withNotes} deletingNote={(id) => id === "n1"} />);
-    expect(screen.getByRole("button", { name: "Excluir nota: Nota n1" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Excluir nota: Nota n2" })).toBeEnabled();
+    const busy = screen.getByRole("button", { name: "Excluir nota: Nota n1" });
+    const idle = screen.getByRole("button", { name: "Excluir nota: Nota n2" });
+    expect(busy).toHaveAttribute("aria-disabled", "true");
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    expect(busy).toBeEnabled();
+    expect(idle).not.toHaveAttribute("aria-disabled");
+    busy.focus();
+    expect(busy).toHaveFocus();
+    fireEvent.click(busy);
+    expect(screen.queryByText(messages.notebooks.deleteNoteTitle)).not.toBeInTheDocument();
+    expect(props.onDeleteNote).not.toHaveBeenCalled();
+    fireEvent.click(idle);
+    expect(screen.getByText(messages.notebooks.deleteNoteTitle)).toBeInTheDocument();
   });
 
   it("disables both logout buttons while logging out", () => {
