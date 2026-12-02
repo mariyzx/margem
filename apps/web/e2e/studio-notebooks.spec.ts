@@ -9,6 +9,15 @@ async function createNotebook(page: Page, name: string) {
   await page.getByRole("button", { name: "Criar caderno" }).click();
 }
 
+function noteSaved(page: Page, text: string) {
+  return page.waitForResponse(
+    (res) =>
+      res.request().method() === "PATCH" &&
+      /\/notes\/[^/]+$/.test(new URL(res.url()).pathname) &&
+      (res.request().postData() ?? "").includes(text),
+  );
+}
+
 async function tabTo(page: Page, target: ReturnType<Page["locator"]>) {
   for (let press = 0; press < 12; press++) {
     await page.keyboard.press("Tab");
@@ -30,7 +39,9 @@ test("studio notebook list: sidebar, cards, back link, keyboard and mobile menu"
   await page.getByRole("button", { name: "Novo caderno" }).click();
   await createNotebook(page, "Sistemas");
   await page.getByRole("button", { name: "Escrever a primeira nota" }).click();
+  const saved = noteSaved(page, "Protocolos");
   await page.getByLabel("Título da nota").fill("Protocolos");
+  expect((await saved).ok()).toBe(true);
   await expect(page).toHaveTitle("Protocolos — Margem");
 
   const sidebar = page.getByRole("complementary", { name: "Cadernos" });
@@ -40,9 +51,11 @@ test("studio notebook list: sidebar, cards, back link, keyboard and mobile menu"
   const cards = page.locator("main a:has(h2)");
   await sidebar.evaluate((node) => node.setAttribute("data-same-sidebar", "true"));
 
-  const sidebarOrder = await sidebar
-    .locator("nav > ul > li > div:first-child span[title]")
-    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("title")));
+  const sidebarTitles = sidebar.locator("nav > ul > li > div:first-child span[title]");
+  await expect(sidebarTitles).toHaveCount(2);
+  const sidebarOrder = await sidebarTitles.evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute("title")),
+  );
   expect([...sidebarOrder].sort()).toEqual(["Redes", "Sistemas"]);
 
   await test.step("opens the notebook list from the sidebar", async () => {
