@@ -227,6 +227,8 @@ test("editor layout: focus, study, material, alignment and mobile", async ({ pag
     await expect(openMargin).toBeFocused();
     await expect(openMargin).toHaveAttribute("aria-expanded", "false");
     await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: /^Pomodoro:/ })).toBeFocused();
+    await page.keyboard.press("Tab");
     expect(await activeStop(page)).toBe("Negrito");
     await expectTabsStayOut(page, ["#note-margin", "#material-panel"], 25);
     await editor.click();

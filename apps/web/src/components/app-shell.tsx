@@ -17,6 +17,7 @@ import { messages } from "../messages/pt-br";
 import { APP_SHELL_ID } from "./editor/material-panel";
 import { NotebookSidebar, SIDEBAR_ID } from "./notebook-sidebar";
 import { OpenSidebarButton } from "./open-sidebar-button";
+import { PomodoroTimer } from "./pomodoro-timer";
 import { ScreenSkeleton } from "./screen-skeleton";
 import { screenFromPath, ShellContext, type ScreenName } from "./shell-context";
 
@@ -384,6 +385,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               hidden={Boolean(pending)}
               className="min-w-0 flex-1"
             />
+            <PomodoroTimer />
           </header>
           <div
             ref={setToolbarSlot}
