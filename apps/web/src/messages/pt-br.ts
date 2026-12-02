@@ -1,6 +1,9 @@
 export const messages = {
   appName: "Margem",
   tagline: "Um caderno que te faz lembrar, não só reler.",
+  common: {
+    loading: "Carregando…",
+  },
   auth: {
     title: "Entrar no Margem",
     subtitle: "Enviamos um link de uso único para o seu e-mail.",

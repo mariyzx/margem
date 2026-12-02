@@ -9,6 +9,7 @@ import {
   ChevronsLeft,
   Clock,
   FileText,
+  Loader2,
   LogOut,
   Plus,
   Sparkles,
@@ -18,7 +19,7 @@ import {
 } from "lucide-react";
 import { MOTION_DURATIONS, MOTION_EASINGS } from "@margem/config/motion";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
 import { noteHref } from "../lib/note-address";
@@ -53,6 +54,21 @@ interface ScreenLinkProps {
   children: React.ReactNode;
 }
 
+function ScreenLinkIcon({ icon: Icon }: { icon: ScreenLinkProps["icon"] }) {
+  const { pending } = useLinkStatus();
+  return pending ? (
+    <span aria-busy="true" className="inline-flex">
+      <Loader2
+        className="h-4 w-4 shrink-0 motion-safe:animate-spin"
+        strokeWidth={1.5}
+        aria-hidden="true"
+      />
+    </span>
+  ) : (
+    <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+  );
+}
+
 function ScreenLink({ href, current, icon: Icon, detail, onNavigate, children }: ScreenLinkProps) {
   return (
     <Link
@@ -65,7 +81,7 @@ function ScreenLink({ href, current, icon: Icon, detail, onNavigate, children }:
         current ? "bg-selected text-ink" : "text-ink-muted",
       )}
     >
-      <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+      <ScreenLinkIcon icon={Icon} />
       <span className="min-w-0">
         <span className="block">{children}</span>
         {detail ? (

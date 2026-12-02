@@ -20,6 +20,7 @@ vi.mock("next/navigation", () => import("../../test/navigation"));
 vi.mock("next/link", async () => {
   const { LinkStub } = await import("../../test/navigation");
   return {
+    useLinkStatus: () => ({ pending: false }),
     default: ({ onClick, onNavigate, ...props }: React.ComponentProps<typeof LinkStub>) => {
       let newTab = false;
       return (
