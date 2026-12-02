@@ -23,42 +23,45 @@ Margem is built around those two ideas. The research behind the product decision
 
 ## How it works
 
-- **Notebooks per subject** with a block editor (TipTap).
+- **Notebooks per subject** with a block editor (TipTap), collapsible sidebars and optional wide reading width.
 - **Cloze gaps:** the yellow highlighter marks text that disappears in Study mode.
 - **Questions in the margin**, anchored to the passage they came from.
-- **Memory first:** you write what you remember, then open the source material and fill in the rest. Each block records where it came from.
-- **Daily review** scheduled with FSRS (`ts-fsrs`). The app decides when each gap and question comes back.
-- Magic-link or Google sign-in, light and dark themes, visible focus and reduced-motion support.
+- **Memory first:** you write what you remember, then open the source material (pasted text, PDF or link) and fill in the rest. Each block records where it came from.
+- **Sources and search:** PDF uploads (private S3 bucket), link imports with SSRF protection, and hybrid notebook search.
+- **Studio:** mastery overview per source, practice decks (quiz, flashcards, cloze, "why?"), guided sessions, and "Ask the notebook".
+- **Optional bring-your-own AI:** connect OpenRouter (OAuth PKCE) or Groq (server-encrypted key) to suggest gaps/questions, grade answers and generate practice — or use the ready-to-paste prompt button without any key.
+- **Daily review** scheduled with FSRS (`ts-fsrs`). The app decides when each gap, question and practice item comes back.
+- Magic-link or Google sign-in, light (paper) and dark themes, visible focus and reduced-motion support.
 
 ### Roadmap
 
-| Phase                                                                               | Status  |
-| ----------------------------------------------------------------------------------- | ------- |
-| 0. Foundation: monorepo, CI/CD, deploy, security, backups                           | ✅ done |
-| 1. Core without AI: notebooks, editor, gaps, questions, review                      | ✅ done |
-| 2. Sources and search: PDFs, links, hybrid search with Elasticsearch                | 🔜      |
-| 3. Bring-your-own AI: checks your note, suggests questions, explains after mistakes | 🔜      |
-| 4. Study groups: weekly topic, collaborative editing, live quiz                     | 🔜      |
+| Phase                                                                            | Status  |
+| -------------------------------------------------------------------------------- | ------- |
+| 0. Foundation: monorepo, CI/CD, deploy, security, backups                        | ✅ done |
+| 1. Core without AI: notebooks, editor, gaps, questions, review                   | ✅ done |
+| 2. Sources and search: PDFs, SSRF-safe links, BullMQ queue, hybrid search        | ✅ done |
+| 3. Bring-your-own AI & Studio: OpenRouter/Groq, practice decks, Ask the notebook | ✅ done |
+| 4. Study groups: weekly topic, collaborative editing, live quiz                  | 🔜      |
 
 ## Principles
 
 1. **AI never writes the note for you.** It checks, asks and explains after you get something wrong ([ADR-001](docs/decisoes/001-ia-confere-nao-escreve.md)).
-2. **Everything works without AI.** When AI arrives, each person uses their own account, and the key stays encrypted on the server, never in the browser ([ADR-002](docs/decisoes/002-ia-do-usuario-custo-zero.md)).
+2. **Everything works without AI.** AI is optional and uses each person's own account (OpenRouter or Groq), with keys encrypted on the server and never exposed to the browser ([ADR-013](docs/decisoes/013-ia-so-com-conta-da-pessoa.md)).
 3. **Zero infrastructure cost.** Runs on a free Oracle ARM VPS with self-hosted services.
 
 ## Stack
 
 TypeScript end to end, in a pnpm + Turborepo monorepo.
 
-| Part                             | Technologies                                                        |
-| -------------------------------- | ------------------------------------------------------------------- |
-| `apps/web`                       | Next.js, Tailwind v4, Radix/shadcn, TipTap, Motion, PWA             |
-| `apps/api`                       | NestJS, Prisma, PostgreSQL, Redis                                   |
-| `packages/srs`                   | Framework-free wrapper around `ts-fsrs`                             |
-| `packages/shared`                | Zod schemas shared by web and API                                   |
-| `packages/ui`, `packages/config` | Design system components and tokens                                 |
-| Infra                            | Docker Compose, Caddy, GitHub Actions, ARM VPS (Oracle Always Free) |
-| Quality                          | Vitest, Playwright, ESLint, Semgrep, GlitchTip                      |
+| Part                             | Technologies                                                                           |
+| -------------------------------- | -------------------------------------------------------------------------------------- |
+| `apps/web`                       | Next.js, Tailwind v4, Radix/shadcn, TipTap, Motion, PWA                                |
+| `apps/api`                       | NestJS, Prisma, PostgreSQL, Redis, BullMQ, S3 (RustFS / Oracle), Elasticsearch, Ollama |
+| `packages/srs`                   | Framework-free wrapper around `ts-fsrs`                                                |
+| `packages/shared`                | Zod schemas shared by web and API                                                      |
+| `packages/ui`, `packages/config` | Design system components and tokens                                                    |
+| Infra                            | Docker Compose, Caddy, GitHub Actions, ARM VPS (Oracle Always Free)                    |
+| Quality                          | Vitest, Playwright, ESLint, Semgrep, GlitchTip                                         |
 
 ## Architecture decisions
 
@@ -73,7 +76,7 @@ git clone https://github.com/mariyzx/margem.git
 cd margem
 cp .env.example .env
 
-docker compose -f infra/docker-compose.yml up -d   # postgres, redis and mailpit
+docker compose -f infra/docker-compose.yml up -d   # postgres, redis, mailpit, s3 (RustFS), elasticsearch and ollama
 pnpm install
 
 set -a && source .env && set +a                     # Prisma doesn't read the root .env on its own

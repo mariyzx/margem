@@ -124,6 +124,15 @@ export function LinkStub({ href, scroll, onNavigate, ...props }: LinkStubProps) 
       data-scroll={String(scroll)}
       onClick={(event) => {
         event.preventDefault();
+        if (
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey ||
+          event.button === 1
+        ) {
+          return;
+        }
         let prevented = false;
         onNavigate?.({ preventDefault: () => (prevented = true) });
         if (!prevented) push(href);

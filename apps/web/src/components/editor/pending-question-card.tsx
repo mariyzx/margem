@@ -8,12 +8,14 @@ import { messages } from "../../messages/pt-br";
 interface PendingQuestionCardProps {
   question: QuestionDto;
   review: QuestionReview;
+  locked?: boolean;
   onHighlightBlock: (blockId: string) => void;
 }
 
 export function PendingQuestionCard({
   question,
   review,
+  locked = false,
   onHighlightBlock,
 }: PendingQuestionCardProps) {
   const anchor = question.anchor;
@@ -40,7 +42,7 @@ export function PendingQuestionCard({
           type="button"
           size="sm"
           loading={review.busyId === question.id}
-          disabled={review.busyId !== null && review.busyId !== question.id}
+          disabled={locked || (review.busyId !== null && review.busyId !== question.id)}
           aria-label={messages.aiReview.approveQuestionAria(question.text)}
           onClick={() => void review.review(question, "approve")}
         >
@@ -50,7 +52,7 @@ export function PendingQuestionCard({
           type="button"
           size="sm"
           variant="ghost"
-          disabled={review.busyId !== null}
+          disabled={locked || review.busyId !== null}
           aria-label={messages.aiReview.discardQuestionAria(question.text)}
           onClick={() => void review.review(question, "discard")}
         >

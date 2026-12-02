@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { explainAnswer, fetchAiSettings, suggestQuestions } from "../../lib/api";
 import type { QuestionReview } from "../../lib/use-question-review";
 import { PromptHandoff } from "../ai/prompt-handoff";
+import { messages } from "../../messages/pt-br";
 import { AiReviewPanel } from "./ai-review-panel";
 import type { NoteEditorApi } from "./note-editor";
 import { NoteMargin } from "./note-margin";
@@ -336,6 +337,66 @@ describe("NoteMargin", () => {
     } finally {
       article.remove();
     }
+  });
+
+  it("runs one deletion for two clicks and keeps the trash busy until it settles", async () => {
+    let resolve: () => void = () => undefined;
+    const onDeleteQuestion = vi.fn(() => new Promise<void>((done) => (resolve = done)));
+    render(
+      <NoteMargin {...baseProps} questions={[question("a")]} onDeleteQuestion={onDeleteQuestion} />,
+    );
+    const trash = screen.getByRole("button", { name: messages.margin.deleteAriaLabel });
+
+    fireEvent.click(trash);
+    fireEvent.click(trash);
+
+    expect(onDeleteQuestion).toHaveBeenCalledTimes(1);
+    expect(trash).toHaveAttribute("aria-busy", "true");
+    expect(trash).toHaveAttribute("aria-disabled", "true");
+
+    await act(async () => resolve());
+
+    expect(trash).not.toHaveAttribute("aria-busy");
+    expect(trash).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("disables the draft cancel button while the question is saving", async () => {
+    let resolve: () => void = () => undefined;
+    const onCreateQuestion = vi.fn(() => new Promise<void>((done) => (resolve = done)));
+    render(<NoteMargin {...baseProps} draft={draft} onCreateQuestion={onCreateQuestion} />);
+    fireEvent.change(screen.getByLabelText(messages.margin.questionLabel), {
+      target: { value: "P" },
+    });
+    fireEvent.change(screen.getByLabelText(messages.margin.answerLabel), {
+      target: { value: "R" },
+    });
+
+    fireEvent.submit(screen.getByLabelText(messages.margin.questionLabel).closest("form")!);
+
+    expect(screen.getByRole("button", { name: messages.margin.cancelButton })).toBeDisabled();
+    await act(async () => resolve());
+    expect(screen.getByRole("button", { name: messages.margin.cancelButton })).toBeEnabled();
+  });
+
+  it("disables the pending question buttons while a suggestion is pending", () => {
+    const { rerender } = render(
+      <NoteMargin {...baseProps} pendingQuestions={[question("p", "pending")]} />,
+    );
+    const approve = screen.getByRole("button", {
+      name: messages.aiReview.approveQuestionAria("Pergunta p"),
+    });
+    const discard = screen.getByRole("button", {
+      name: messages.aiReview.discardQuestionAria("Pergunta p"),
+    });
+    expect(approve).toBeEnabled();
+    expect(discard).toBeEnabled();
+
+    rerender(
+      <NoteMargin {...baseProps} pendingQuestions={[question("p", "pending")]} pendingLocked />,
+    );
+
+    expect(approve).toBeDisabled();
+    expect(discard).toBeDisabled();
   });
 
   it("keeps quote buttons large enough on mobile only, with visible focus", async () => {

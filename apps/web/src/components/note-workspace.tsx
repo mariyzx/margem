@@ -40,6 +40,7 @@ import { NotebookForm } from "./notebook-form";
 import { NoteTopbar } from "./note-topbar";
 import { Reveal } from "./reveal";
 import { ScreenHeading } from "./screen-title";
+import { useShell } from "./shell-context";
 import { windowTitle } from "../lib/window-title";
 
 interface NoteWorkspaceProps {
@@ -51,6 +52,8 @@ interface NoteWorkspaceProps {
   onCancelCreateNotebook: () => void;
   onCreateNotebook: (values: { name: string; color: NotebookColor }) => Promise<void>;
   onCreateNote: (notebookId: string, sourceId?: string) => Promise<void>;
+  creatingNoteIn: (notebookId: string) => boolean;
+  onError: (message: string) => void;
   onSaveNote: (
     noteId: string,
     values: {
@@ -76,6 +79,8 @@ export function NoteWorkspace({
   onCancelCreateNotebook,
   onCreateNotebook,
   onCreateNote,
+  creatingNoteIn,
+  onError,
   onSaveNote,
   layout,
   onLayoutChange,
@@ -106,6 +111,7 @@ export function NoteWorkspace({
   const [sendingErrors, setSendingErrors] = React.useState(false);
   const [errorsSentNotice, setErrorsSentNotice] = React.useState(false);
   const [questions, setQuestions] = React.useState<QuestionDto[]>([]);
+  const [suggestingQuestions, setSuggestingQuestions] = React.useState(false);
   const review = useQuestionReview({
     onApproved: (approved) =>
       setQuestions((previous) =>
@@ -118,7 +124,8 @@ export function NoteWorkspace({
   const handleEditorReady = React.useCallback((api: NoteEditorApi | null) => {
     setEditorApi(api);
   }, []);
-  useNoteScroll(selectedNoteId, editorApi !== null, noteScroll, creatingNotebook);
+  const { screenPending } = useShell();
+  useNoteScroll(selectedNoteId, editorApi !== null, noteScroll, creatingNotebook || screenPending);
   const [materialPanelOpen, setMaterialPanelOpen] = React.useState(false);
   const materialButtonRef = React.useRef<HTMLButtonElement>(null);
   const approvedQuestions = React.useMemo(
@@ -385,7 +392,11 @@ export function NoteWorkspace({
           <p className="mt-1 mb-6 text-sm text-ink-muted">
             {messages.notebooks.emptyNotebookDescription}
           </p>
-          <Button type="button" onClick={() => onCreateNote(selectedNotebook.id)}>
+          <Button
+            type="button"
+            loading={creatingNoteIn(selectedNotebook.id)}
+            onClick={() => onCreateNote(selectedNotebook.id)}
+          >
             {messages.notebooks.writeFirstNote}
           </Button>
         </div>
@@ -480,15 +491,22 @@ export function NoteWorkspace({
               setQuestionDraft(null);
             }}
             onDeleteQuestion={async (id) => {
-              await deleteQuestion(id);
-              setQuestions((prev) => prev.filter((q) => q.id !== id));
+              try {
+                await deleteQuestion(id);
+                setQuestions((prev) => prev.filter((q) => q.id !== id));
+              } catch {
+                onError(messages.margin.deleteError);
+              }
             }}
             onHighlightBlock={handleHighlightBlock}
+            pendingLocked={suggestingQuestions}
             aiReview={
               <AiReviewPanel
                 noteId={selectedNote.id}
                 hasPendingQuestions={pendingQuestions.length > 0}
                 review={review}
+                suggestionPending={suggestingQuestions}
+                onSuggestingChange={setSuggestingQuestions}
                 onPendingReplaced={(pending) =>
                   setQuestions((prev) => [
                     ...prev.filter((question) => question.status !== "pending"),

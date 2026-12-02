@@ -74,6 +74,9 @@ const props: SidebarProps = {
   onDeleteNote: vi.fn(async () => undefined),
   onLogout: vi.fn(),
   onLogoutAll: vi.fn(),
+  creatingNoteIn: () => false,
+  deletingNote: () => false,
+  loggingOut: false,
 };
 
 const notes = ["n1", "n2"].map((id) => ({
@@ -319,6 +322,15 @@ describe("navigation", () => {
 
     expect(onNavigate.mock.calls).toEqual([["notes"], ["notes"]]);
     expect(preventedWhenCalled).toEqual([true, true]);
+  });
+
+  it("does not show a spinner on a screen link", () => {
+    render(<NotebookSidebar {...withNotes} screen="notes" />);
+    const link = within(screen.getByRole("complementary", { name: "Cadernos" })).getByRole("link", {
+      name: /^Revisão do dia$/,
+    });
+    expect(link.querySelector("[aria-busy='true']")).toBeNull();
+    expect(link.querySelector("svg[class*='animate-spin']")).toBeNull();
   });
 
   it.each([
@@ -647,5 +659,48 @@ describe("mobile menu", () => {
     fireEvent.keyDown(search, { key: "Escape" });
     expect(handle).toHaveBeenCalledOnce();
     expect(onCloseMobile).not.toHaveBeenCalled();
+  });
+});
+
+describe("busy actions", () => {
+  it("shows the plus, not a spinner, when no note is being created", () => {
+    render(<NotebookSidebar {...withNotes} />);
+    const plus = screen.getByRole("button", { name: "Nova nota em System Design" });
+    expect(plus.querySelector(".lucide-plus")).toBeInTheDocument();
+    expect(plus.querySelector("[class*='animate-spin']")).not.toBeInTheDocument();
+  });
+
+  it("disables the plus of the notebook where a note is being created", () => {
+    render(<NotebookSidebar {...withNotes} creatingNoteIn={(id) => id === "nb"} />);
+    const plus = screen.getByRole("button", { name: "Nova nota em System Design" });
+    expect(plus).toHaveAttribute("aria-disabled", "true");
+    expect(plus).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(plus);
+    expect(props.onCreateNote).not.toHaveBeenCalled();
+    expect(plus.querySelector(".lucide-loader-circle, .lucide-loader-2")).toBeInTheDocument();
+    expect(plus.querySelector(".lucide-plus")).not.toBeInTheDocument();
+  });
+
+  it("marks the trash of the note being deleted as busy without losing focus", () => {
+    render(<NotebookSidebar {...withNotes} deletingNote={(id) => id === "n1"} />);
+    const busy = screen.getByRole("button", { name: "Excluir nota: Nota n1" });
+    const idle = screen.getByRole("button", { name: "Excluir nota: Nota n2" });
+    expect(busy).toHaveAttribute("aria-disabled", "true");
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    expect(busy).toBeEnabled();
+    expect(idle).not.toHaveAttribute("aria-disabled");
+    busy.focus();
+    expect(busy).toHaveFocus();
+    fireEvent.click(busy);
+    expect(screen.queryByText(messages.notebooks.deleteNoteTitle)).not.toBeInTheDocument();
+    expect(props.onDeleteNote).not.toHaveBeenCalled();
+    fireEvent.click(idle);
+    expect(screen.getByText(messages.notebooks.deleteNoteTitle)).toBeInTheDocument();
+  });
+
+  it("disables both logout buttons while logging out", () => {
+    render(<NotebookSidebar {...props} loggingOut />);
+    expect(screen.getByRole("button", { name: "Sair" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Sair de todos os aparelhos" })).toBeDisabled();
   });
 });

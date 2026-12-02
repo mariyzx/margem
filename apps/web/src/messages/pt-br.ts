@@ -1,6 +1,9 @@
 export const messages = {
   appName: "Margem",
   tagline: "Um caderno que te faz lembrar, não só reler.",
+  common: {
+    loading: "Carregando…",
+  },
   auth: {
     title: "Entrar no Margem",
     subtitle: "Enviamos um link de uso único para o seu e-mail.",
@@ -18,6 +21,7 @@ export const messages = {
     signedInAs: "Conectado como",
     logout: "Sair",
     logoutAll: "Sair de todos os aparelhos",
+    logoutError: "Não foi possível sair. Confira a conexão e tente de novo.",
     continueWithGoogle: "Continuar com Google",
     orWithEmail: "ou entre com seu e-mail",
     googleError: "Não foi possível entrar com o Google. Tente novamente.",
@@ -141,6 +145,7 @@ export const messages = {
     deleteAriaLabel: "Apagar pergunta",
     loadError: "Não foi possível carregar as perguntas.",
     saveError: "Não foi possível salvar a pergunta.",
+    deleteError: "Não foi possível apagar a pergunta. Tente de novo.",
   },
   aiReview: {
     title: "IA, revise",
