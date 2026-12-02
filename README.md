@@ -21,12 +21,15 @@ O Margem foi feito em cima dessas duas ideias. A pesquisa que embasa as decisõe
 
 ## Como funciona
 
-- **Cadernos por matéria** com um editor de blocos (TipTap).
+- **Cadernos por matéria** com editor de blocos (TipTap), painéis laterais recolhíveis e modo de leitura largo.
 - **Lacunas:** o marca-texto amarelo marca o trecho que vai sumir no modo Estudar.
 - **Perguntas na margem**, presas ao trecho de onde saíram.
-- **Nota de memória primeiro:** você escreve o que lembra, depois abre o material e completa. Cada bloco guarda de onde veio.
-- **Revisão do dia** com FSRS (`ts-fsrs`). O app decide quando cada lacuna e pergunta volta.
-- Login por link mágico ou Google, tema claro e escuro, foco visível e suporte a "reduzir movimento".
+- **Nota de memória primeiro:** você escreve o que lembra, depois abre o material (texto colado, PDF ou link) e completa. Cada bloco guarda de onde veio.
+- **Fontes e busca:** envio de PDF (bucket privado), importação de links com proteção anti-SSRF e busca híbrida no caderno.
+- **Estúdio:** visão geral de domínio por material, práticas (quiz, flashcards, lacunas, "por quê?"), sessão guiada e "Pergunte ao caderno".
+- **IA opcional com a própria conta:** conecte OpenRouter (OAuth PKCE) ou Groq (chave criptografada no servidor) para sugerir lacunas/perguntas, conferir respostas e gerar práticas — ou use o botão de prompt pronto sem precisar de chave.
+- **Revisão do dia** com FSRS (`ts-fsrs`). O app decide quando cada lacuna, pergunta e prática volta.
+- Login por link mágico ou Google, tema claro (papel) e escuro, foco visível e suporte a "reduzir movimento".
 
 ### O que vem depois
 
@@ -34,8 +37,8 @@ O Margem foi feito em cima dessas duas ideias. A pesquisa que embasa as decisõe
 | -------------------------------------------------------------------------- | --------- |
 | 0. Base: monorepo, CI/CD, deploy, segurança, backup                        | ✅ pronta |
 | 1. Núcleo sem IA: cadernos, editor, lacunas, perguntas, revisão            | ✅ pronta |
-| 2. Fontes e busca: PDF, links, busca híbrida com Elasticsearch             | 🔜        |
-| 3. IA do usuário: confere a nota, sugere perguntas, explica depois do erro | 🔜        |
+| 2. Fontes e busca: PDF, links anti-SSRF, fila BullMQ, busca híbrida        | ✅ pronta |
+| 3. IA do usuário e Estúdio: OpenRouter/Groq, práticas, Pergunte ao caderno | ✅ pronta |
 | 4. Turma: tema da semana, edição colaborativa, quiz ao vivo                | 🔜        |
 
 Roadmap completo em [`docs/09-roadmap.md`](docs/09-roadmap.md).
@@ -43,22 +46,22 @@ Roadmap completo em [`docs/09-roadmap.md`](docs/09-roadmap.md).
 ## Princípios
 
 1. **A IA nunca escreve a nota por você.** Ela confere, pergunta e explica depois do erro ([ADR-001](docs/decisoes/001-ia-confere-nao-escreve.md)).
-2. **Tudo funciona sem IA.** Quando a IA entrar, cada pessoa usa a própria conta e a chave fica criptografada no servidor, nunca no navegador ([ADR-002](docs/decisoes/002-ia-do-usuario-custo-zero.md)).
+2. **Tudo funciona sem IA.** A IA é opcional e usa a conta da própria pessoa (OpenRouter ou Groq), com chave criptografada no servidor e nunca exposta no navegador ([ADR-013](docs/decisoes/013-ia-so-com-conta-da-pessoa.md)).
 3. **Custo zero de infraestrutura.** Roda numa VPS ARM gratuita da Oracle, com serviços auto-hospedados.
 
 ## Stack
 
 TypeScript de ponta a ponta, num monorepo pnpm + Turborepo.
 
-| Parte                            | Tecnologias                                                         |
-| -------------------------------- | ------------------------------------------------------------------- |
-| `apps/web`                       | Next.js, Tailwind v4, Radix/shadcn, TipTap, Motion, PWA             |
-| `apps/api`                       | NestJS, Prisma, PostgreSQL, Redis                                   |
-| `packages/srs`                   | Wrapper do `ts-fsrs`, sem dependência de framework                  |
-| `packages/shared`                | Schemas Zod usados pela web e pela API                              |
-| `packages/ui`, `packages/config` | Componentes e tokens do design system                               |
-| Infra                            | Docker Compose, Caddy, GitHub Actions, VPS ARM (Oracle Always Free) |
-| Qualidade                        | Vitest, Playwright, ESLint, Semgrep, GlitchTip                      |
+| Parte                            | Tecnologias                                                                            |
+| -------------------------------- | -------------------------------------------------------------------------------------- |
+| `apps/web`                       | Next.js, Tailwind v4, Radix/shadcn, TipTap, Motion, PWA                                |
+| `apps/api`                       | NestJS, Prisma, PostgreSQL, Redis, BullMQ, S3 (RustFS / Oracle), Elasticsearch, Ollama |
+| `packages/srs`                   | Wrapper do `ts-fsrs`, sem dependência de framework                                     |
+| `packages/shared`                | Schemas Zod usados pela web e pela API                                                 |
+| `packages/ui`, `packages/config` | Componentes e tokens do design system                                                  |
+| Infra                            | Docker Compose, Caddy, GitHub Actions, VPS ARM (Oracle Always Free)                    |
+| Qualidade                        | Vitest, Playwright, ESLint, Semgrep, GlitchTip                                         |
 
 ## Decisões de arquitetura
 
@@ -80,7 +83,7 @@ git clone https://github.com/mariyzx/margem.git
 cd margem
 cp .env.example .env
 
-docker compose -f infra/docker-compose.yml up -d   # postgres, redis e mailpit
+docker compose -f infra/docker-compose.yml up -d   # postgres, redis, mailpit, s3 (RustFS), elasticsearch e ollama
 pnpm install
 
 set -a && source .env && set +a                     # o Prisma não lê o .env da raiz sozinho
