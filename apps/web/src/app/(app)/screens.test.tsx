@@ -571,15 +571,39 @@ describe("links inside screens", () => {
   });
 
   it.each([
-    ["Review", "/revisar", <ReviewPage key="review" />, messages.review.seeInNote],
-    ["Studio", "/estudio/missing", <StudioPage key="studio" />, messages.studio.backToStudio],
+    [
+      "Review",
+      "/revisar",
+      <ReviewPage key="review" />,
+      () => screen.findByRole("link", { name: messages.review.seeInNote }),
+    ],
+    [
+      "Studio",
+      "/estudio/missing",
+      <StudioPage key="studio" />,
+      () => screen.findByRole("link", { name: messages.studio.backToStudio }),
+    ],
+    [
+      "notebook card",
+      "/estudio",
+      <StudioNotebooksPage key="list" />,
+      () => screen.findByRole("link", { name: /System Design/ }),
+    ],
+    [
+      "Studio breadcrumb",
+      "/estudio/nb2",
+      <StudioPage key="crumb" />,
+      () => within(screen.getByRole("banner")).findByRole("link", { name: "Estúdio" }),
+    ],
   ])(
     "counts the %s link as a new choice, except in a new tab",
-    async (_screen, href, page, name) => {
+    async (_screen, href, page, find) => {
       vi.mocked(fetchDueReviews).mockResolvedValue([card]);
-      vi.mocked(fetchStudioOverview).mockRejectedValue(new ApiError("missing", 404));
+      if (href === "/estudio/missing") {
+        vi.mocked(fetchStudioOverview).mockRejectedValue(new ApiError("missing", 404));
+      }
       await open(href, <WatchCancel>{page}</WatchCancel>);
-      const link = await screen.findByRole("link", { name });
+      const link = await find();
       fireEvent.click(link, { ctrlKey: true });
       fireEvent.click(link, { metaKey: true });
       expect(cancelOpening).not.toHaveBeenCalled();
