@@ -64,6 +64,7 @@ const PRACTICES = [
   { id: "p3", notebookId: "nb1", sourceId: "s1", kind: "cloze" },
   { id: "p4", notebookId: "nb1", sourceId: "s1", kind: "why" },
   { id: "p5", notebookId: "nb1", sourceId: "s2", kind: "quiz" },
+  { id: "p6", notebookId: "nb1", sourceId: "s4", kind: "quiz" },
   { id: "p9", notebookId: "nb4", sourceId: "s5", kind: "quiz" },
 ];
 const REVIEW_ITEMS = [
@@ -72,12 +73,14 @@ const REVIEW_ITEMS = [
   { id: "r3", kind: "practice", refId: "p3" },
   { id: "r4", kind: "practice", refId: "p4" },
   { id: "r5", kind: "practice", refId: "p5" },
+  { id: "r6", kind: "practice", refId: "p6" },
 ];
 const RATINGS = [
   { reviewItemId: "r1", rating: "easy" },
   { reviewItemId: "r2", rating: "hard" },
   { reviewItemId: "r3", rating: "easy" },
   { reviewItemId: "r5", rating: "again" },
+  { reviewItemId: "r6", rating: "easy" },
 ];
 
 type Where = Record<string, unknown>;
@@ -105,7 +108,9 @@ function setup() {
     source: {
       findMany: vi.fn(async ({ where }: { where: Where }) =>
         SOURCES.filter(
-          (source) => matchesIn(source.notebookId, where.notebookId) && source.deletedAt === null,
+          (source) =>
+            matchesIn(source.notebookId, where.notebookId) &&
+            (where.deletedAt !== null || source.deletedAt === null),
         ),
       ),
     },
