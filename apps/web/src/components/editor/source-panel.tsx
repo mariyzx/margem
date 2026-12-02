@@ -73,6 +73,7 @@ export function SourcePanel({
   const [uploadingPdf, setUploadingPdf] = React.useState(false);
   const [openingPdf, setOpeningPdf] = React.useState(false);
   const [removing, setRemoving] = React.useState(false);
+  const attaching = uploadingPdf || submitting;
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [hasMemoryText, setHasMemoryText] = React.useState(true);
   const [aiGaps, setAiGaps] = React.useState<AiMemoryGapDto[] | null>(null);
@@ -268,6 +269,7 @@ export function SourcePanel({
                 type="button"
                 variant="ghost"
                 size="sm"
+                disabled={attaching}
                 onClick={() => {
                   setError(undefined);
                   setFormMode("link");
@@ -280,6 +282,7 @@ export function SourcePanel({
                 type="button"
                 variant="ghost"
                 size="sm"
+                disabled={attaching}
                 onClick={() => {
                   setError(undefined);
                   setFormMode("text");
@@ -322,7 +325,13 @@ export function SourcePanel({
               <Button type="submit" size="sm" loading={submitting}>
                 {messages.source.createNoteWithLink}
               </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setFormMode("closed")}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={attaching}
+                onClick={() => setFormMode("closed")}
+              >
                 {messages.source.cancel}
               </Button>
             </div>
@@ -365,7 +374,13 @@ export function SourcePanel({
               <Button type="submit" size="sm" loading={submitting}>
                 {messages.source.createNoteWithMaterial}
               </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setFormMode("closed")}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={attaching}
+                onClick={() => setFormMode("closed")}
+              >
                 {messages.source.cancel}
               </Button>
             </div>

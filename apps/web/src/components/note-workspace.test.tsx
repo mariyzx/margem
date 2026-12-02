@@ -643,9 +643,8 @@ describe("NoteWorkspace", () => {
     ["an error", /^Não foi possível pedir sugestões agora/, true],
     ["nothing found", /^A IA não achou o que sugerir/, false],
   ])("when a suggestion that ends with %s overlaps a review", (_case, suggestionText, fails) => {
-    async function startBoth() {
+    it("blocks approving while the suggestion runs and shows only the suggestion message", async () => {
       let finishSuggestion: () => void = () => undefined;
-      let finishReview: () => void = () => undefined;
       vi.mocked(suggestQuestions).mockImplementation(
         () =>
           new Promise((resolve, reject) => {
@@ -653,6 +652,26 @@ describe("NoteWorkspace", () => {
               fails ? reject(new Error("offline")) : resolve({ clozes: [], questions: [] });
           }),
       );
+      await renderReady();
+      fireEvent.click(screen.getByRole("button", { name: /Abrir margem/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Sugerir de novo" }));
+
+      const approve = screen.getByRole("button", { name: "Aprovar pergunta: Pergunta q3" });
+      expect(approve).toBeDisabled();
+      fireEvent.click(approve);
+      expect(approveQuestion).not.toHaveBeenCalled();
+
+      await act(async () => finishSuggestion());
+
+      expect(screen.getByText(suggestionText)).toBeInTheDocument();
+      expect(screen.queryByText("Pergunta aprovada")).toBeNull();
+      if (fails) {
+        expect(screen.getByRole("button", { name: "Aprovar pergunta: Pergunta q3" })).toBeEnabled();
+      }
+    });
+
+    it("blocks suggesting while a review runs and shows only the review message", async () => {
+      let finishReview: () => void = () => undefined;
       vi.mocked(approveQuestion).mockImplementation(
         () =>
           new Promise((resolve) => {
@@ -661,39 +680,17 @@ describe("NoteWorkspace", () => {
       );
       await renderReady();
       fireEvent.click(screen.getByRole("button", { name: /Abrir margem/ }));
-      fireEvent.click(screen.getByRole("button", { name: "Sugerir de novo" }));
       fireEvent.click(screen.getByRole("button", { name: "Aprovar pergunta: Pergunta q3" }));
-      return { finishSuggestion, finishReview };
-    }
 
-    it("shows only the suggestion message if it finishes last", async () => {
-      const { finishSuggestion, finishReview } = await startBoth();
-      await act(async () => finishReview());
-      expect(screen.getByText("Pergunta aprovada")).toBeInTheDocument();
-      await act(async () => finishSuggestion());
-      expect(screen.getByText(suggestionText)).toBeInTheDocument();
-      expect(screen.queryByText("Pergunta aprovada")).toBeNull();
-    });
+      const suggest = screen.getByRole("button", { name: "Sugerir de novo" });
+      expect(suggest).toBeDisabled();
+      fireEvent.click(suggest);
+      expect(suggestQuestions).not.toHaveBeenCalled();
 
-    it("shows only the review message if it finishes last", async () => {
-      const { finishSuggestion, finishReview } = await startBoth();
-      await act(async () => finishSuggestion());
-      expect(screen.getByText(suggestionText)).toBeInTheDocument();
       await act(async () => finishReview());
+
       expect(screen.getByText("Pergunta aprovada")).toBeInTheDocument();
       expect(screen.queryByText(suggestionText)).toBeNull();
-    });
-
-    it("shows only the last message when both finish in the same update", async () => {
-      const first = await startBoth();
-      await act(async () => {
-        first.finishReview();
-        first.finishSuggestion();
-      });
-      expect(
-        screen.getAllByText(/Pergunta aprovada|^A IA não achou|^Não foi possível/),
-      ).toHaveLength(1);
-      expect(screen.getByText(suggestionText)).toBeInTheDocument();
     });
 
     it("keeps a newer review message when the request came from a closed panel", async () => {

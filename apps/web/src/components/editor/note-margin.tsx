@@ -65,6 +65,7 @@ interface NoteMarginProps {
   onDeleteQuestion: (questionId: string) => Promise<void>;
   onHighlightBlock: (blockId: string) => void;
   aiReview?: React.ReactNode;
+  pendingLocked?: boolean;
 }
 
 export function NoteMargin({
@@ -82,6 +83,7 @@ export function NoteMargin({
   onDeleteQuestion,
   onHighlightBlock,
   aiReview,
+  pendingLocked = false,
 }: NoteMarginProps) {
   const [text, setText] = React.useState("");
   const [answer, setAnswer] = React.useState("");
@@ -408,6 +410,7 @@ export function NoteMargin({
                   <PendingQuestionCard
                     question={question}
                     review={review}
+                    locked={pendingLocked}
                     onHighlightBlock={onHighlightBlock}
                   />
                 ) : question ? (

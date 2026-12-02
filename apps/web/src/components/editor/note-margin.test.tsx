@@ -378,6 +378,27 @@ describe("NoteMargin", () => {
     expect(screen.getByRole("button", { name: messages.margin.cancelButton })).toBeEnabled();
   });
 
+  it("disables the pending question buttons while a suggestion is pending", () => {
+    const { rerender } = render(
+      <NoteMargin {...baseProps} pendingQuestions={[question("p", "pending")]} />,
+    );
+    const approve = screen.getByRole("button", {
+      name: messages.aiReview.approveQuestionAria("Pergunta p"),
+    });
+    const discard = screen.getByRole("button", {
+      name: messages.aiReview.discardQuestionAria("Pergunta p"),
+    });
+    expect(approve).toBeEnabled();
+    expect(discard).toBeEnabled();
+
+    rerender(
+      <NoteMargin {...baseProps} pendingQuestions={[question("p", "pending")]} pendingLocked />,
+    );
+
+    expect(approve).toBeDisabled();
+    expect(discard).toBeDisabled();
+  });
+
   it("keeps quote buttons large enough on mobile only, with visible focus", async () => {
     vi.mocked(suggestQuestions).mockResolvedValue({
       clozes: [{ blockId: "c", quote: "trecho c" }],

@@ -110,6 +110,7 @@ export function NoteWorkspace({
   const [sendingErrors, setSendingErrors] = React.useState(false);
   const [errorsSentNotice, setErrorsSentNotice] = React.useState(false);
   const [questions, setQuestions] = React.useState<QuestionDto[]>([]);
+  const [suggestingQuestions, setSuggestingQuestions] = React.useState(false);
   const review = useQuestionReview({
     onApproved: (approved) =>
       setQuestions((previous) =>
@@ -496,11 +497,13 @@ export function NoteWorkspace({
               }
             }}
             onHighlightBlock={handleHighlightBlock}
+            pendingLocked={suggestingQuestions}
             aiReview={
               <AiReviewPanel
                 noteId={selectedNote.id}
                 hasPendingQuestions={pendingQuestions.length > 0}
                 review={review}
+                onSuggestingChange={setSuggestingQuestions}
                 onPendingReplaced={(pending) =>
                   setQuestions((prev) => [
                     ...prev.filter((question) => question.status !== "pending"),
