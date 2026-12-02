@@ -356,7 +356,6 @@ export const messages = {
     noMaterial: "Ainda sem material",
     listLoadError: "Não foi possível carregar o resumo dos cadernos. Confira a conexão e tente de novo.",
     backToStudio: "Voltar ao Estúdio",
-    backToNotebooks: "Voltar aos cadernos",
     modesLabel: "Modos do Estúdio",
     modes: {
       overview: { label: "Visão geral" },
@@ -392,7 +391,7 @@ export const messages = {
     loadError: "Não foi possível abrir o Estúdio. Confira a conexão e tente de novo.",
     retry: "Tentar de novo",
     notFoundTitle: "Caderno não encontrado",
-    notFoundDescription: "Ele pode ter sido apagado. Volte aos cadernos e escolha outro.",
+    notFoundDescription: "Ele pode ter sido apagado. Volte ao Estúdio e escolha outro.",
     read: {
       title: "Estudar o material",
       intro:

@@ -238,7 +238,8 @@ beforeEach(() => {
 
 describe("screens with the shared sidebar", () => {
   it.each([
-    ["/estudio/nb2", <StudioPage key="studio" />, "Material do caderno", /^Estúdio/],
+    ["/estudio", <StudioNotebooksPage key="list" />, "Estúdio", /^Estúdio$/],
+    ["/estudio/nb2", <StudioPage key="studio" />, "Material do caderno", /^Estúdio$/],
     ["/revisar", <ReviewPage key="review" />, "Revisão do dia", "Revisão do dia"],
     ["/configuracoes/ia", <AssistantPage key="ai" />, "Assistente de IA", "Assistente de IA"],
   ])("shows one main, one heading and the current link on %s", async (href, page, title, link) => {
@@ -246,7 +247,11 @@ describe("screens with the shared sidebar", () => {
     expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(title);
-    expect(screen.getByRole("link", { name: link })).toHaveAttribute("aria-current", "page");
+    expect(
+      within(screen.getByRole("complementary", { name: "Cadernos" })).getByRole("link", {
+        name: link,
+      }),
+    ).toHaveAttribute("aria-current", "page");
     expect(screen.getAllByRole("link", { name: /^Margem/ })).toHaveLength(1);
     expect(screen.queryByText("Voltar", { exact: true })).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /Mudar para tema/ })).toHaveLength(1);
@@ -254,7 +259,7 @@ describe("screens with the shared sidebar", () => {
 
   it.each([
     ["/estudio", <StudioNotebooksPage key="studio-list" />, "Estúdio", "Estúdio"],
-    ["/estudio/nb2", <StudioPage key="studio" />, "Biologia Molecular / Estúdio", "Estúdio"],
+    ["/estudio/nb2", <StudioPage key="studio" />, "Estúdio / Biologia Molecular", "Estúdio"],
     ["/revisar", <ReviewPage key="review" />, "Revisão do dia", "Revisão do dia"],
     ["/configuracoes/ia", <AssistantPage key="ai" />, "Assistente de IA", "Assistente de IA"],
   ])("names %s in the top bar and the window", async (href, page, topbar, windowName) => {
@@ -391,11 +396,15 @@ describe("one main and one heading in every state", () => {
 });
 
 describe("Studio", () => {
-  it("uses the Studio notebook in the sidebar and keeps its keyboard tabs", async () => {
+  it("keeps the sidebar link on the notebook list and its keyboard tabs", async () => {
     await open("/estudio/nb2", <StudioPage />);
-    expect(screen.getByRole("link", { name: /^Estúdio/ })).toHaveTextContent(
-      "Biologia Molecular",
-    );
+    const sidebar = screen.getByRole("complementary", { name: "Cadernos" });
+    const link = within(sidebar).getByRole("link", { name: "Estúdio" });
+    expect(link).toHaveAttribute("href", "/estudio");
+    expect(link).not.toHaveTextContent("Biologia Molecular");
+    expect(
+      within(screen.getByRole("banner")).getByRole("link", { name: "Estúdio" }),
+    ).toHaveAttribute("href", "/estudio");
     const overview = screen.getByRole("tab", { name: "Visão geral" });
     overview.focus();
     fireEvent.keyDown(overview, { key: "ArrowRight" });
@@ -418,36 +427,35 @@ describe("Studio", () => {
     expect(fetchStudioOverview).not.toHaveBeenCalled();
     expect(screen.queryByRole("complementary", { hidden: true })).not.toBeInTheDocument();
     await act(async () => finish(notebooks));
-    expect(screen.getByRole("link", { name: /^Estúdio/ })).toHaveTextContent(
-      "Biologia Molecular",
-    );
-    expect(screen.getByRole("banner")).toHaveTextContent("Biologia Molecular / Estúdio");
+    expect(screen.getByRole("banner")).toHaveTextContent("Estúdio / Biologia Molecular");
     expect(busy()).toBeInTheDocument();
   });
 
-  it("follows the notebook in the address", async () => {
+  it("follows the notebook in the address in the top bar", async () => {
+    vi.mocked(fetchStudioOverview).mockImplementation(pending);
     show("/estudio/nb2", <StudioPage />);
     await waitFor(() =>
-      expect(screen.getByRole("link", { name: /^Estúdio/ })).toHaveTextContent(
-        "Biologia Molecular",
-      ),
+      expect(screen.getByRole("banner")).toHaveTextContent("Estúdio / Biologia Molecular"),
     );
     await act(async () => navigation.go("/estudio/nb1"));
-    expect(screen.getByRole("link", { name: /^Estúdio/ })).toHaveTextContent(
-      "System Design",
+    await waitFor(() =>
+      expect(screen.getByRole("banner")).toHaveTextContent("Estúdio / System Design"),
     );
   });
 
-  it("keeps the sidebar when the Studio notebook does not exist", async () => {
+  it("keeps the sidebar and offers the way back when the Studio notebook does not exist", async () => {
     vi.mocked(fetchStudioOverview).mockRejectedValue(new ApiError("missing", 404));
     await open("/estudio/missing", <StudioPage />);
-    const back = await screen.findByRole("link", { name: "Voltar aos cadernos" });
-    expect(back).toHaveAttribute("href", "/");
+    const back = await screen.findByRole("link", { name: "Voltar ao Estúdio" });
+    expect(back).toHaveAttribute("href", "/estudio");
     expect(back).toHaveAttribute("data-scroll", "false");
+    expect(screen.queryByRole("link", { name: "Voltar aos cadernos" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("link", { name: /^Estúdio/ })).toHaveTextContent(
-      "System Design",
-    );
+    expect(
+      within(screen.getByRole("complementary", { name: "Cadernos" })).getByRole("link", {
+        name: "Estúdio",
+      }),
+    ).toHaveAttribute("aria-current", "page");
   });
 
   it("offers only another try when the Studio fails to load", async () => {
@@ -455,7 +463,7 @@ describe("Studio", () => {
     await open("/estudio/nb2", <StudioPage />);
     const retry = await screen.findByRole("button", { name: "Tentar de novo" });
     expect(screen.queryByRole("link", { name: "Voltar aos cadernos" })).not.toBeInTheDocument();
-    expect(screen.getByRole("banner")).toHaveTextContent("Biologia Molecular / Estúdio");
+    expect(screen.getByRole("banner")).toHaveTextContent("Estúdio / Biologia Molecular");
     fireEvent.click(retry);
     expect(await screen.findByRole("tab", { name: "Visão geral" })).toBeInTheDocument();
   });
@@ -559,7 +567,7 @@ describe("links inside screens", () => {
 
   it.each([
     ["Review", "/revisar", <ReviewPage key="review" />, messages.review.seeInNote],
-    ["Studio", "/estudio/missing", <StudioPage key="studio" />, messages.studio.backToNotebooks],
+    ["Studio", "/estudio/missing", <StudioPage key="studio" />, messages.studio.backToStudio],
   ])(
     "counts the %s link as a new choice, except in a new tab",
     async (_screen, href, page, name) => {

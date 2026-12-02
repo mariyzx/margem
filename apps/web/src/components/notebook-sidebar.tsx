@@ -19,7 +19,6 @@ import {
 import { MOTION_DURATIONS, MOTION_EASINGS } from "@margem/config/motion";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import * as React from "react";
 import { noteHref } from "../lib/note-address";
 import { useHasChanged } from "../lib/use-has-changed";
@@ -41,12 +40,11 @@ interface ScreenLinkProps {
   href: string;
   current: boolean;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-  detail?: string;
   onNavigate: () => void;
   children: React.ReactNode;
 }
 
-function ScreenLink({ href, current, icon: Icon, detail, onNavigate, children }: ScreenLinkProps) {
+function ScreenLink({ href, current, icon: Icon, onNavigate, children }: ScreenLinkProps) {
   return (
     <Link
       href={href}
@@ -59,14 +57,7 @@ function ScreenLink({ href, current, icon: Icon, detail, onNavigate, children }:
       )}
     >
       <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-      <span className="min-w-0">
-        <span className="block">{children}</span>
-        {detail ? (
-          <span className="block truncate text-xs font-normal text-ink-muted" title={detail}>
-            {detail}
-          </span>
-        ) : null}
-      </span>
+      <span className="min-w-0">{children}</span>
     </Link>
   );
 }
@@ -134,10 +125,7 @@ export function NotebookSidebar({
   };
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const menuOpen = !isDesktop && mobileOpen;
-  const currentNotebook = notebooks.find((item) => item.id === selectedNotebookId);
   const currentNoteId = screen === "notes" ? selectedNoteId : null;
-  const pathname = usePathname();
-  const studioHref = currentNotebook ? `/estudio/${encodeURIComponent(currentNotebook.id)}` : "";
   const toggled = useHasChanged(desktopOpen);
   const [confirmingNoteId, setConfirmingNoteId] = React.useState<string | null>(null);
   const [loadingMoreIds, setLoadingMoreIds] = React.useState<Set<string>>(() => new Set());
@@ -264,17 +252,14 @@ export function NotebookSidebar({
               >
                 {messages.review.navLink}
               </ScreenLink>
-              {currentNotebook ? (
-                <ScreenLink
-                  href={studioHref}
-                  current={screen === "studio" && pathname === studioHref}
-                  icon={LibraryBig}
-                  detail={currentNotebook.name}
-                  onNavigate={() => onNavigate("studio")}
-                >
-                  {messages.studio.navLink}
-                </ScreenLink>
-              ) : null}
+              <ScreenLink
+                href="/estudio"
+                current={screen === "studio"}
+                icon={LibraryBig}
+                onNavigate={() => onNavigate("studio")}
+              >
+                {messages.studio.navLink}
+              </ScreenLink>
               <ScreenLink
                 href="/configuracoes/ia"
                 current={screen === "assistant"}
