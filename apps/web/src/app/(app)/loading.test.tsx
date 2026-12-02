@@ -8,6 +8,7 @@ describe("AppLoading", () => {
     const { container } = render(<AppLoading />);
     expect(screen.getByRole("status")).toHaveTextContent(messages.common.loading);
     expect(container.querySelector("[aria-busy='true']")).not.toBeNull();
+    expect(screen.getByRole("status").closest("[aria-busy='true']")).toBeNull();
     expect(screen.queryByRole("heading")).toBeNull();
     expect(container.querySelector("[tabindex='-1']")).toBeNull();
   });
