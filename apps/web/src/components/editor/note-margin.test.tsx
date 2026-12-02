@@ -299,6 +299,7 @@ describe("NoteMargin", () => {
     const view = render(<NoteMargin {...props} />);
     fireEvent.change(screen.getByLabelText("Pergunta"), { target: { value: "Rascunho" } });
     view.rerender(<NoteMargin {...props} open={false} />);
+    expect(cards()[0]?.style.top).toBe("200px");
     view.rerender(<NoteMargin {...props} open />);
     expect(screen.getByLabelText("Pergunta")).toHaveValue("Rascunho");
     expect(cards()[0]?.style.top).toBe("200px");
@@ -310,13 +311,27 @@ describe("NoteMargin", () => {
       tops = { draft: 200 };
     });
     const article = document.body.appendChild(document.createElement("article"));
-    article.getAnimations = () => [{ finish } as unknown as Animation];
+    const endless = vi.fn();
+    article.getAnimations = (options) =>
+      options?.subtree
+        ? [
+            { finish } as unknown as Animation,
+            {
+              finish: endless,
+              effect: { getComputedTiming: () => ({ iterations: Infinity }) },
+            } as unknown as Animation,
+          ]
+        : [];
     try {
       const view = render(<NoteMargin {...baseProps} open={false} />, { container: article });
       expect(finish).not.toHaveBeenCalled();
       view.rerender(<NoteMargin {...baseProps} draft={draft} />);
       expect(finish).toHaveBeenCalledOnce();
+      expect(endless).not.toHaveBeenCalled();
       expect(cards()[0]?.style.top).toBe("200px");
+      view.rerender(<NoteMargin {...baseProps} draft={draft} open={false} />);
+      view.rerender(<NoteMargin {...baseProps} draft={draft} />);
+      expect(finish).toHaveBeenCalledOnce();
       view.unmount();
     } finally {
       article.remove();

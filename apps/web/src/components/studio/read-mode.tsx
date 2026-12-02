@@ -153,7 +153,7 @@ export function ReadMode({
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <div className="flex max-w-2xl flex-col gap-1.5">
-        <h1 className="font-serif text-3xl leading-tight font-semibold text-ink">{text.title}</h1>
+        <h2 className="font-serif text-3xl leading-tight font-semibold text-ink">{text.title}</h2>
         <p className="text-[15px] leading-relaxed text-ink-muted">{text.intro}</p>
       </div>
 
@@ -298,9 +298,9 @@ function SheetBody({
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-margin-rule px-6 py-4">
         <div className="flex flex-col gap-1">
           <span className="text-xs text-ink-muted">{messages.studio.sourceType[source.type]}</span>
-          <h2 id={`sheet-${source.id}`} className="font-serif text-2xl font-semibold text-ink">
+          <h3 id={`sheet-${source.id}`} className="font-serif text-2xl font-semibold text-ink">
             {source.title}
-          </h2>
+          </h3>
           {state.kind === "cloze" ? (
             <p className="text-xs text-ink-muted">{text.clozesHint}</p>
           ) : null}

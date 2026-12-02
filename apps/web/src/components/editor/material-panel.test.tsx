@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { APP_SHELL_ID, MaterialPanel } from "./material-panel";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { APP_SHELL_ID, MATERIAL_PANEL_ID, MaterialPanel } from "./material-panel";
 
 let mobile = false;
 let listeners = new Set<() => void>();
@@ -71,6 +71,16 @@ describe("MaterialPanel", () => {
     view.rerender(<Example open {...props} />);
     expect(screen.getByLabelText("Rascunho")).toHaveValue("Minha aula");
     expect(onOpenMaterial).not.toHaveBeenCalled();
+  });
+
+  it("is inert while its closing animation runs", () => {
+    const props = { onClose: vi.fn(), onOpenMaterial: vi.fn() };
+    const view = render(<Example open {...props} />);
+    const panel = document.getElementById(MATERIAL_PANEL_ID);
+    expect(panel).not.toHaveAttribute("inert");
+    view.rerender(<Example open={false} {...props} />);
+    expect(panel).toHaveAttribute("inert");
+    expect(panel).toHaveClass("translate-x-full");
   });
 
   it("is non-modal on desktop and closes with Escape", () => {
@@ -159,6 +169,115 @@ describe("MaterialPanel", () => {
     setMobile(false);
     expect(input).toHaveFocus();
     expect(input).toHaveValue("Minha aula");
+  });
+
+  it.each([
+    ["outside Strict Mode", React.Fragment],
+    ["in Strict Mode", React.StrictMode],
+  ])("keeps focus inside on mobile each time it opens, %s", async (_label, Wrapper) => {
+    mobile = true;
+    const content = (open: boolean) => (
+      <Wrapper>
+        <button type="button">Fora</button>
+        <Example open={open} onClose={vi.fn()} onOpenMaterial={vi.fn()} />
+      </Wrapper>
+    );
+    const view = render(content(false));
+    const panel = document.getElementById(MATERIAL_PANEL_ID);
+    const outside = screen.getByRole("button", { name: "Fora" });
+    for (let round = 0; round < 2; round++) {
+      act(() => outside.focus());
+      view.rerender(content(true));
+      const close = screen.getByRole("button", { name: "Fechar material" });
+      const last = screen.getByRole("button", { name: "Abrir o material" });
+      expect(close).toHaveFocus();
+      act(() => outside.focus());
+      expect(close).toHaveFocus();
+      act(() => last.focus());
+      fireEvent.keyDown(last, { key: "Tab" });
+      expect(close).toHaveFocus();
+      fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+      expect(last).toHaveFocus();
+
+      view.rerender(content(false));
+      act(() => outside.focus());
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(outside).toHaveFocus();
+      expect(document.getElementById(MATERIAL_PANEL_ID)).toBe(panel);
+    }
+  });
+
+  it("keeps focus inside only while modal when the window changes", async () => {
+    render(
+      <>
+        <button type="button">Fora</button>
+        <Example open onClose={vi.fn()} onOpenMaterial={vi.fn()} />
+      </>,
+    );
+    const close = screen.getByRole("button", { name: "Fechar material" });
+    const outside = screen.getByRole("button", { name: "Fora" });
+    for (let round = 0; round < 2; round++) {
+      act(() => outside.focus());
+      expect(outside).toHaveFocus();
+      setMobile(true);
+      expect(close).toHaveFocus();
+      act(() => outside.focus());
+      expect(close).toHaveFocus();
+      setMobile(false);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    }
+    act(() => outside.focus());
+    expect(outside).toHaveFocus();
+  });
+
+  it("does not take focus back when an open desktop panel renders again", () => {
+    const content = () => (
+      <>
+        <button type="button">Fora</button>
+        <Example open onClose={vi.fn()} onOpenMaterial={vi.fn()} />
+      </>
+    );
+    const view = render(content());
+    const outside = screen.getByRole("button", { name: "Fora" });
+    const close = screen.getByRole("button", { name: "Fechar material" });
+    expect(close).toHaveFocus();
+    act(() => outside.focus());
+    view.rerender(content());
+    expect(outside).toHaveFocus();
+    setMobile(true);
+    expect(close).toHaveFocus();
+    act(() => screen.getByLabelText("Rascunho").focus());
+    setMobile(false);
+    expect(screen.getByLabelText("Rascunho")).toHaveFocus();
+  });
+
+  it("shows the control at each end of the Tab loop on mobile", () => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = function (this: Element, options) {
+      scrolled(this, options);
+    };
+    onTestFinished(() => {
+      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    });
+    mobile = true;
+    render(<Example open onClose={vi.fn()} onOpenMaterial={vi.fn()} />);
+    const close = screen.getByRole("button", { name: "Fechar material" });
+    const last = screen.getByRole("button", { name: "Abrir o material" });
+    const options = { block: "nearest", behavior: "instant" };
+    expect(close).toHaveFocus();
+    expect(scrolled).not.toHaveBeenCalled();
+    fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+    expect(last).toHaveFocus();
+    fireEvent.keyDown(last, { key: "Tab" });
+    expect(close).toHaveFocus();
+    expect(scrolled.mock.calls).toEqual([
+      [last, options],
+      [close, options],
+    ]);
   });
 
   it("closes with Escape exactly once on mobile with focus inside", () => {

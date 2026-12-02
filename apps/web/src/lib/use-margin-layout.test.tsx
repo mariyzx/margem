@@ -40,8 +40,16 @@ function Card({
 
 const rendered = vi.fn();
 
-function Harness({ api, enabled = true }: { api: NoteEditorApi | null; enabled?: boolean }) {
-  const margin = useMarginLayout({ items, editorApi: api, enabled });
+function Harness({
+  api,
+  enabled = true,
+  frozen = false,
+}: {
+  api: NoteEditorApi | null;
+  enabled?: boolean;
+  frozen?: boolean;
+}) {
+  const margin = useMarginLayout({ items, editorApi: api, enabled, frozen });
   rendered();
   return (
     <div ref={margin.containerRef}>
@@ -122,6 +130,21 @@ describe("useMarginLayout", () => {
     const view = render(<Harness api={api} />);
     expect(screen.getByRole("status")).toHaveTextContent("null");
     view.rerender(<Harness api={createApi(() => 10).api} enabled={false} />);
+    expect(screen.getByRole("status")).toHaveTextContent("null");
+  });
+
+  it("keeps the last positions while frozen and measures again when enabled", () => {
+    stubFrames();
+    let top = 200;
+    const { api } = createApi(() => top);
+    const view = render(<Harness api={api} />);
+    top = 300;
+    view.rerender(<Harness api={api} enabled={false} frozen />);
+    expect(screen.getByRole("status")).toHaveTextContent('"bottom":240');
+    view.rerender(<Harness api={api} />);
+    expect(screen.getByRole("status")).toHaveTextContent('"bottom":340');
+    view.rerender(<Harness api={api} enabled={false} frozen />);
+    view.rerender(<Harness api={api} enabled={false} />);
     expect(screen.getByRole("status")).toHaveTextContent("null");
   });
 

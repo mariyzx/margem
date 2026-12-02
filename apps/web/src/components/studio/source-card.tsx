@@ -156,7 +156,7 @@ function DeckButton({ color, label, detail, onClick }: DeckButtonProps) {
     <button
       type="button"
       onClick={onClick}
-      className="group flex items-center gap-2.5 rounded-md text-left text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic"
+      className="group flex min-h-11 items-center gap-2.5 rounded-md text-left text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic md:min-h-0"
     >
       <span aria-hidden="true" className="relative h-6 w-8 flex-none">
         <span className="absolute inset-0 translate-x-0.5 -translate-y-0.5 rounded-sm border border-margin-rule bg-paper" />

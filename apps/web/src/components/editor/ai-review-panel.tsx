@@ -11,6 +11,7 @@ import { PromptHandoff } from "../ai/prompt-handoff";
 import { createErrorMessage } from "../../lib/errors";
 import type { QuestionReview } from "../../lib/use-question-review";
 import { messages } from "../../messages/pt-br";
+import { useShell } from "../shell-context";
 
 const SETTINGS_REASONS: AiUnavailableReason[] = ["disabled", "feature_disabled"];
 
@@ -40,6 +41,7 @@ export function AiReviewPanel({
   onHighlightBlock,
   getNoteText,
 }: AiReviewPanelProps) {
+  const { cancelOpening } = useShell();
   const [clozes, setClozes] = React.useState<ClozeSuggestion[]>([]);
   const [suggesting, setSuggesting] = React.useState(false);
   const [feedback, setFeedback] = React.useState<Feedback>(null);
@@ -146,6 +148,8 @@ export function AiReviewPanel({
             {feedback.settingsLink ? (
               <Link
                 href="/configuracoes/ia"
+                scroll={false}
+                onNavigate={cancelOpening}
                 className="font-medium text-bic underline-offset-4 hover:underline"
               >
                 {messages.aiReview.openSettings}

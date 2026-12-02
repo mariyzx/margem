@@ -3,7 +3,10 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { QuestionAnchorDraft } from "./editor/selection-toolbar";
+import { createNoteScroll } from "../lib/note-scroll";
 import { NoteWorkspace } from "./note-workspace";
+
+const noteScroll = createNoteScroll();
 
 const editorProps: { current: Record<string, unknown> } = { current: {} };
 
@@ -13,6 +16,8 @@ vi.mock("./editor/note-editor", () => ({
     return <div data-testid="editor" />;
   },
 }));
+
+vi.mock("./editor/editor-toolbar", () => ({ EditorToolbar: () => null }));
 
 vi.mock("../lib/api", async (importOriginal) => {
   const original = await importOriginal<typeof import("../lib/api")>();
@@ -99,6 +104,8 @@ beforeEach(() => {
   topbarSlot = document.body.appendChild(document.createElement("div"));
   toolbarSlot = document.body.appendChild(document.createElement("div"));
   Element.prototype.scrollIntoView = vi.fn();
+  noteScroll.forget("n1");
+  window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
     addEventListener: () => undefined,
@@ -151,6 +158,7 @@ function Host({
         }}
         topbarSlot={topbarSlot}
         toolbarSlot={toolbarSlot}
+        noteScroll={noteScroll}
       />
     </div>
   );
@@ -162,7 +170,165 @@ async function renderReady(props: HostProps = {}) {
   return view;
 }
 
+function renderBare(overrides: Partial<React.ComponentProps<typeof NoteWorkspace>>) {
+  return render(
+    <NoteWorkspace
+      notebooks={[notebook]}
+      selectedNotebook={notebook}
+      selectedNote={null}
+      loadingNote={false}
+      creatingNotebook={false}
+      onCancelCreateNotebook={() => undefined}
+      onCreateNotebook={async () => undefined}
+      onCreateNote={async () => undefined}
+      onSaveNote={async () => true}
+      layout={baseLayout}
+      onLayoutChange={() => undefined}
+      topbarSlot={topbarSlot}
+      toolbarSlot={toolbarSlot}
+      noteScroll={noteScroll}
+      {...overrides}
+    />,
+  );
+}
+
+function markEditorReady() {
+  act(() => {
+    (editorProps.current.onReady as (api: unknown) => void)({
+      editor: { on: () => undefined, off: () => undefined, isActive: () => false },
+      getAnchorTop: () => null,
+      applyCloze: () => false,
+    });
+  });
+}
+
 describe("NoteWorkspace", () => {
+  it("has one heading with the current note title", async () => {
+    await renderReady({});
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Banco de dados");
+    fireEvent.change(screen.getByLabelText(messages.notes.titlePlaceholder), {
+      target: { value: "Transações" },
+    });
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Transações");
+    expect(screen.getByLabelText(messages.notes.titlePlaceholder)).toHaveValue("Transações");
+    expect(screen.getByLabelText(messages.notes.titlePlaceholder)).not.toHaveAttribute("readonly");
+  });
+
+  it("uses the untitled note name as the heading while the title is empty", async () => {
+    await renderReady({ selectedNote: { ...note, title: "" } });
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      messages.notebooks.untitledNote,
+    );
+  });
+
+  it("names the new notebook form for people who already have notebooks", () => {
+    renderBare({ creatingNotebook: true });
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      messages.notebooks.newNotebook,
+    );
+    expect(screen.queryByText(messages.notebooks.emptyTitle)).not.toBeInTheDocument();
+  });
+
+  it("keeps the first notebook title when there are no notebooks", () => {
+    renderBare({ notebooks: [], selectedNotebook: null, creatingNotebook: true });
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      messages.notebooks.emptyTitle,
+    );
+    expect(screen.queryByRole("button", { name: messages.notebooks.cancelButton })).toBeNull();
+  });
+
+  it("has one heading in an empty notebook", () => {
+    renderBare({});
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(notebook.name);
+  });
+
+  it("has one plain heading, without focus, while the note loads", () => {
+    renderBare({ loadingNote: true });
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(heading).toHaveTextContent(messages.notes.loading);
+    expect(heading).toHaveClass("sr-only");
+    expect(heading).not.toHaveAttribute("tabindex");
+  });
+
+  it("restores the saved position once, after the editor is ready", async () => {
+    noteScroll.save("n1", 420);
+    await renderReady({});
+    expect(window.scrollTo).not.toHaveBeenCalledWith(0, 420);
+    markEditorReady();
+    await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 420));
+    expect(
+      vi.mocked(window.scrollTo).mock.calls.filter((call) => (call[1] as unknown) === 420),
+    ).toHaveLength(1);
+  });
+
+  it("remembers where the person was when the note closes", async () => {
+    const view = await renderReady({});
+    markEditorReady();
+    const original = Object.getOwnPropertyDescriptor(window, "scrollY");
+    Object.defineProperty(window, "scrollY", { configurable: true, value: 310 });
+    try {
+      act(() => {
+        window.dispatchEvent(new Event("scroll"));
+      });
+      view.unmount();
+      expect(noteScroll.read("n1")).toBe(310);
+    } finally {
+      if (original) Object.defineProperty(window, "scrollY", original);
+      else Reflect.deleteProperty(window, "scrollY");
+    }
+  });
+
+  it("keeps the note's position while the new notebook form covers it", async () => {
+    const view = await renderReady({});
+    markEditorReady();
+    const original = Object.getOwnPropertyDescriptor(window, "scrollY");
+    try {
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 800 });
+      act(() => {
+        window.dispatchEvent(new Event("scroll"));
+      });
+      view.rerender(<Host creatingNotebook />);
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
+      act(() => {
+        window.dispatchEvent(new Event("scroll"));
+      });
+      view.unmount();
+      expect(noteScroll.read("n1")).toBe(800);
+    } finally {
+      if (original) Object.defineProperty(window, "scrollY", original);
+      else Reflect.deleteProperty(window, "scrollY");
+    }
+  });
+
+  it("returns to the note's position after cancelling the new notebook form", async () => {
+    const view = await renderReady({});
+    markEditorReady();
+    const original = Object.getOwnPropertyDescriptor(window, "scrollY");
+    try {
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 800 });
+      act(() => {
+        window.dispatchEvent(new Event("scroll"));
+      });
+      view.rerender(<Host creatingNotebook />);
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
+      act(() => {
+        window.dispatchEvent(new Event("scroll"));
+      });
+      view.rerender(<Host />);
+      markEditorReady();
+      await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 800));
+    } finally {
+      if (original) Object.defineProperty(window, "scrollY", original);
+      else Reflect.deleteProperty(window, "scrollY");
+    }
+  });
+
   it("only saves materialOpenedAt and changes the origin when the material is opened", async () => {
     const onSaveNote = vi.fn(async () => true);
     await renderReady({ onSaveNote });

@@ -41,7 +41,7 @@ export function SwitchRow({
         disabled={disabled}
         onClick={() => onCheckedChange(!checked)}
         className={cn(
-          "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-fast ease-margem-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic disabled:cursor-not-allowed disabled:opacity-50",
+          "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-fast ease-margem-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic disabled:cursor-not-allowed disabled:opacity-50 max-md:after:absolute max-md:after:-inset-y-3 max-md:after:inset-x-0 max-md:after:content-['']",
           checked ? "border-bic bg-bic" : "border-ink-muted bg-margin",
         )}
       >

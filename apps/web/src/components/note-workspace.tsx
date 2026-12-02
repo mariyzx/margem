@@ -10,6 +10,7 @@ import {
   type SourceDto,
 } from "@margem/shared";
 import { Button, Skeleton } from "@margem/ui";
+import { AnimatePresence } from "motion/react";
 import * as React from "react";
 import { createPortal } from "react-dom";
 import {
@@ -23,6 +24,7 @@ import {
   fetchSource,
   uploadFileSource,
 } from "../lib/api";
+import { useNoteScroll, type NoteScroll } from "../lib/note-scroll";
 import type { EditorLayoutPatch } from "../lib/use-editor-layout";
 import { useQuestionReview } from "../lib/use-question-review";
 import { messages } from "../messages/pt-br";
@@ -36,6 +38,8 @@ import type { QuestionAnchorDraft } from "./editor/selection-toolbar";
 import { SourcePanel } from "./editor/source-panel";
 import { NotebookForm } from "./notebook-form";
 import { NoteTopbar } from "./note-topbar";
+import { Reveal } from "./reveal";
+import { ScreenHeading } from "./screen-title";
 import { windowTitle } from "../lib/window-title";
 
 interface NoteWorkspaceProps {
@@ -60,6 +64,7 @@ interface NoteWorkspaceProps {
   onLayoutChange: (patch: EditorLayoutPatch) => void;
   topbarSlot: HTMLElement | null;
   toolbarSlot: HTMLElement | null;
+  noteScroll: NoteScroll;
 }
 
 export function NoteWorkspace({
@@ -76,6 +81,7 @@ export function NoteWorkspace({
   onLayoutChange,
   topbarSlot,
   toolbarSlot,
+  noteScroll,
 }: NoteWorkspaceProps) {
   const selectedNoteId = selectedNote?.id;
 
@@ -112,6 +118,7 @@ export function NoteWorkspace({
   const handleEditorReady = React.useCallback((api: NoteEditorApi | null) => {
     setEditorApi(api);
   }, []);
+  useNoteScroll(selectedNoteId, editorApi !== null, noteScroll, creatingNotebook);
   const [materialPanelOpen, setMaterialPanelOpen] = React.useState(false);
   const materialButtonRef = React.useRef<HTMLButtonElement>(null);
   const approvedQuestions = React.useMemo(
@@ -345,9 +352,9 @@ export function NoteWorkspace({
     return (
       <div className="mx-auto flex w-full max-w-md flex-col justify-center py-12">
         <div className="rounded-lg border border-margin-rule bg-paper p-8 shadow-sm">
-          <h1 className="font-serif text-2xl font-semibold text-ink">
-            {messages.notebooks.emptyTitle}
-          </h1>
+          <ScreenHeading className="text-2xl">
+            {notebooks.length > 0 ? messages.notebooks.newNotebook : messages.notebooks.emptyTitle}
+          </ScreenHeading>
           <p className="mt-2 mb-6 text-sm text-ink-muted">{messages.notebooks.emptyDescription}</p>
           <NotebookForm
             onSubmit={onCreateNotebook}
@@ -361,6 +368,7 @@ export function NoteWorkspace({
   if (loadingNote && !selectedNote) {
     return (
       <div className="mx-auto flex w-full max-w-[680px] flex-col gap-4 py-12">
+        <h1 className="sr-only">{messages.notes.loading}</h1>
         <Skeleton className="h-9 w-2/3" />
         <Skeleton className="h-5 w-full" />
         <Skeleton className="h-5 w-5/6" />
@@ -372,7 +380,7 @@ export function NoteWorkspace({
     return (
       <div className="mx-auto flex w-full max-w-md flex-col items-start justify-center py-16">
         <div className="w-full rounded-lg border border-margin-rule bg-paper p-8 shadow-sm">
-          <h1 className="font-serif text-2xl font-semibold text-ink">{selectedNotebook.name}</h1>
+          <ScreenHeading className="text-2xl">{selectedNotebook.name}</ScreenHeading>
           <p className="mt-2 text-sm text-ink-muted">{messages.notebooks.emptyNotebookTitle}</p>
           <p className="mt-1 mb-6 text-sm text-ink-muted">
             {messages.notebooks.emptyNotebookDescription}
@@ -435,9 +443,15 @@ export function NoteWorkspace({
             topbarSlot,
           )
         : null}
-      {toolbarSlot && editorApi && mode === "write"
+      {toolbarSlot && editorApi
         ? createPortal(
-            <EditorToolbar editor={editorApi.editor} onCreateQuestion={openQuestionDraft} />,
+            <AnimatePresence initial={false}>
+              {mode === "write" ? (
+                <Reveal key="toolbar">
+                  <EditorToolbar editor={editorApi.editor} onCreateQuestion={openQuestionDraft} />
+                </Reveal>
+              ) : null}
+            </AnimatePresence>,
             toolbarSlot,
           )
         : null}
@@ -489,6 +503,9 @@ export function NoteWorkspace({
           />
         }
       >
+        <ScreenHeading className="sr-only">
+          {title.trim() || messages.notebooks.untitledNote}
+        </ScreenHeading>
         <input
           type="text"
           aria-label={messages.notes.titlePlaceholder}

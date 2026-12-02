@@ -43,6 +43,7 @@ export const messages = {
     loadMoreNotes: "Mostrar mais notas",
     loadingMoreNotes: "Carregando notas",
     loadMoreNotesError: "Não foi possível carregar mais notas.",
+    loadError: "Não foi possível carregar seus cadernos. Confira a conexão e tente de novo.",
     expandNotebook: "Mostrar notas do caderno",
     collapseNotebook: "Esconder notas do caderno",
     deleteNote: "Excluir nota",
@@ -53,6 +54,7 @@ export const messages = {
     openMenu: "Abrir menu de cadernos",
     closeMenu: "Fechar menu",
     closeSidebar: "Fechar barra lateral",
+    lastNote: "Você estava aqui",
     noteCount: (count: number) => (count === 1 ? "1 nota" : `${count} notas`),
     colors: {
       bic: "Azul",
@@ -69,6 +71,10 @@ export const messages = {
     saving: "Salvando",
     saved: "Salvo",
     saveError: "Não foi possível salvar a nota.",
+    notFound: "Essa nota não foi encontrada.",
+    openError: "Não foi possível abrir a nota. Confira a conexão e tente de novo.",
+    loading: "Carregando a nota",
+    retry: "Tentar de novo",
   },
   editor: {
     toolbarLabel: "Ações para o trecho selecionado",
@@ -113,6 +119,7 @@ export const messages = {
     },
   },
   layout: {
+    homeLink: "Margem, abrir a última nota",
     material: "Material",
     materialTitle: "Material de apoio",
     closeMaterial: "Fechar material",
@@ -202,7 +209,6 @@ export const messages = {
   ai: {
     navLink: "Assistente de IA",
     title: "Assistente de IA",
-    backToNotebooks: "Voltar aos cadernos",
     intro:
       "A IA sugere, confere e explica depois do erro. Ela nunca escreve a sua nota, e tudo funciona sem ela.",
     useAi: "Usar IA",
@@ -348,9 +354,9 @@ export const messages = {
     backToNotebooks: "Voltar aos cadernos",
     modesLabel: "Modos do Estúdio",
     modes: {
-      overview: { label: "Visão geral", sub: "O que está fraco" },
-      read: { label: "Ler e praticar", sub: "Uma fonte, trecho por trecho" },
-      session: { label: "Sessão guiada", sub: "Você diz o tempo, o Margem monta" },
+      overview: { label: "Visão geral" },
+      read: { label: "Ler e praticar" },
+      session: { label: "Sessão guiada" },
     },
     overviewTitle: "Material do caderno",
     overviewSubtitle: (count: number) =>

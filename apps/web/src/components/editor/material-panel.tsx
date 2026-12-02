@@ -1,11 +1,12 @@
 "use client";
 
-import { FocusScope } from "@margem/ui";
+import { cn } from "@margem/config/cn";
 import { X } from "lucide-react";
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { useMediaQuery } from "../../lib/use-media-query";
 import { messages } from "../../messages/pt-br";
+import { ModalFocusScope } from "../modal-focus-scope";
 
 export const APP_SHELL_ID = "app-shell";
 export const MATERIAL_PANEL_ID = "material-panel";
@@ -20,6 +21,8 @@ export function MaterialPanel({ open, onClose, children }: MaterialPanelProps) {
   const titleId = React.useId();
   const closeRef = React.useRef<HTMLButtonElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
+  const keyDownRef = React.useRef<React.KeyboardEventHandler<HTMLElement>>(null);
+  const wasOpenRef = React.useRef(false);
   const isMobile = useMediaQuery("(max-width: 767px)");
   const modal = open && isMobile;
 
@@ -31,13 +34,10 @@ export function MaterialPanel({ open, onClose, children }: MaterialPanelProps) {
   }, [modal]);
 
   React.useEffect(() => {
-    if (open) closeRef.current?.focus();
-  }, [open]);
-
-  React.useEffect(() => {
-    if (!modal) return;
-    if (!panelRef.current?.contains(document.activeElement)) closeRef.current?.focus();
-  }, [modal]);
+    if (wasOpenRef.current === open) return;
+    wasOpenRef.current = open;
+    if (open && !modal) closeRef.current?.focus({ preventScroll: true });
+  }, [open, modal]);
 
   React.useEffect(() => {
     if (!modal) return;
@@ -52,27 +52,29 @@ export function MaterialPanel({ open, onClose, children }: MaterialPanelProps) {
   }, [modal, onClose]);
 
   return createPortal(
-    <FocusScope
-      asChild
-      loop={modal}
-      trapped={modal}
-      onMountAutoFocus={(event) => event.preventDefault()}
-      onUnmountAutoFocus={(event) => event.preventDefault()}
-    >
+    <>
       <div
         ref={panelRef}
+        tabIndex={-1}
         id={MATERIAL_PANEL_ID}
         role={modal ? "dialog" : "complementary"}
         aria-modal={modal || undefined}
         aria-labelledby={titleId}
         hidden={!open}
+        inert={!open}
         onKeyDown={(event) => {
+          keyDownRef.current?.(event);
           if (event.key !== "Escape" || event.defaultPrevented) return;
           event.preventDefault();
           event.stopPropagation();
           onClose();
         }}
-        className="fixed inset-0 z-40 flex flex-col gap-4 overflow-y-auto border-line bg-margin p-5 text-ink shadow-pop md:top-(--editor-header-height) md:left-auto md:w-material md:border-l"
+        className={cn(
+          "fixed inset-0 z-40 flex flex-col gap-4 overflow-y-auto border-line bg-margin p-5 text-ink shadow-pop duration-slow ease-margem-out md:top-(--editor-header-height) md:left-auto md:w-material md:border-l starting:translate-x-full",
+          open
+            ? "translate-x-0 transition-[translate]"
+            : "translate-x-full transition-[translate,display] transition-discrete",
+        )}
       >
         <div className="flex items-center justify-between gap-3">
           <h2 id={titleId} className="text-xl font-semibold">
@@ -90,7 +92,10 @@ export function MaterialPanel({ open, onClose, children }: MaterialPanelProps) {
         </div>
         {children}
       </div>
-    </FocusScope>,
+      {modal ? (
+        <ModalFocusScope targetRef={panelRef} keyDownRef={keyDownRef} initialFocusRef={closeRef} />
+      ) : null}
+    </>,
     document.body,
   );
 }

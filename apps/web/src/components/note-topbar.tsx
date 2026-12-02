@@ -49,13 +49,20 @@ export function NoteTopbar(props: NoteTopbarProps) {
       <div
         role="group"
         aria-label={messages.study.studyMode}
-        className="inline-flex rounded-md bg-ground p-0.5"
+        className="relative inline-grid grid-cols-2 rounded-md bg-ground p-0.5"
       >
+        <span
+          aria-hidden="true"
+          className={cn(
+            "absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-md shadow-xs transition-[translate,background-color] duration-base ease-margem-out",
+            props.mode === "study" ? "translate-x-full bg-marker-soft" : "bg-paper",
+          )}
+        />
         <button
           type="button"
           aria-pressed={props.mode === "write"}
           onClick={() => props.onModeChange("write")}
-          className={cn(control, props.mode === "write" && "bg-paper shadow-xs")}
+          className={cn(control, "relative hover:bg-transparent")}
         >
           {messages.study.writeMode}
         </button>
@@ -63,7 +70,7 @@ export function NoteTopbar(props: NoteTopbarProps) {
           type="button"
           aria-pressed={props.mode === "study"}
           onClick={() => props.onModeChange("study")}
-          className={cn(control, props.mode === "study" && "bg-marker-soft shadow-xs")}
+          className={cn(control, "relative hover:bg-transparent")}
         >
           {messages.study.studyMode}
         </button>

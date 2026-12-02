@@ -15,6 +15,7 @@ interface MarginLayoutOptions {
   items: MarginItem[];
   editorApi: NoteEditorApi | null;
   enabled: boolean;
+  frozen?: boolean;
 }
 
 function getEditorElement(editorApi: NoteEditorApi): HTMLElement | null {
@@ -53,7 +54,12 @@ function readLayout(
   }
 }
 
-export function useMarginLayout({ items, editorApi, enabled }: MarginLayoutOptions) {
+export function useMarginLayout({
+  items,
+  editorApi,
+  enabled,
+  frozen = false,
+}: MarginLayoutOptions) {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const generalRef = React.useRef<HTMLDivElement>(null);
   const nodesRef = React.useRef(new Map<string, HTMLElement>());
@@ -63,6 +69,7 @@ export function useMarginLayout({ items, editorApi, enabled }: MarginLayoutOptio
   const [layout, setLayout] = React.useState<MarginLayout | null>(null);
 
   const measure = React.useCallback(() => {
+    if (frozen) return;
     const next =
       enabled && editorApi
         ? readLayout(containerRef.current, generalRef.current, nodesRef.current, items, editorApi)
@@ -70,7 +77,7 @@ export function useMarginLayout({ items, editorApi, enabled }: MarginLayoutOptio
     if (sameMarginLayout(layoutRef.current, next)) return;
     layoutRef.current = next;
     setLayout(next);
-  }, [editorApi, enabled, items]);
+  }, [editorApi, enabled, frozen, items]);
 
   const registerCard = React.useCallback((id: string, node: HTMLElement) => {
     nodesRef.current.set(id, node);
@@ -118,5 +125,5 @@ export function useMarginLayout({ items, editorApi, enabled }: MarginLayoutOptio
     };
   }, [editorApi, enabled, measure]);
 
-  return { containerRef, generalRef, registerCard, layout: enabled ? layout : null };
+  return { containerRef, generalRef, registerCard, layout: enabled || frozen ? layout : null };
 }

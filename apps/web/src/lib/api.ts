@@ -231,9 +231,7 @@ export async function deleteNotebook(id: string): Promise<void> {
 
 export async function fetchNote(id: string): Promise<NoteDto> {
   const res = await apiFetch(`/notes/${encodeURIComponent(id)}`, { method: "GET" });
-  if (!res.ok) {
-    throw new Error(`Fetch note failed with status ${res.status}`);
-  }
+  if (!res.ok) await failed(res, "Fetch note");
   const data = (await res.json()) as { note: unknown };
   return noteSchema.parse(data.note);
 }

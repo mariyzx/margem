@@ -28,19 +28,30 @@ export function NotebookSearch({ notebookId, onSelectNote }: NotebookSearchProps
     if (!trimmed) {
       setHits([]);
       setError(null);
+      setLoading(false);
       return;
     }
 
+    let current = true;
     const timer = setTimeout(() => {
       setLoading(true);
       setError(null);
       searchNotebook(notebookId, trimmed)
-        .then((result) => setHits(result))
-        .catch(() => setError(messages.search.error))
-        .finally(() => setLoading(false));
+        .then((result) => {
+          if (current) setHits(result);
+        })
+        .catch(() => {
+          if (current) setError(messages.search.error);
+        })
+        .finally(() => {
+          if (current) setLoading(false);
+        });
     }, 300);
 
-    return () => clearTimeout(timer);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
   }, [notebookId, query]);
 
   return (

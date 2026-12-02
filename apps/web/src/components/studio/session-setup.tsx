@@ -126,7 +126,7 @@ export function SessionSetup({
   return (
     <div className="flex flex-col gap-4 rounded-lg bg-paper p-6 shadow-xs">
       <div className="flex flex-col gap-1.5">
-        <h2 className="font-serif text-xl font-semibold text-ink">{text.setupTitle}</h2>
+        <h3 className="font-serif text-xl font-semibold text-ink">{text.setupTitle}</h3>
         <p className="text-sm text-ink-muted">{text.setupIntro}</p>
       </div>
 

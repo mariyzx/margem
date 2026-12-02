@@ -120,16 +120,22 @@ export function NoteMargin({
   );
   const draftFormRef = React.useRef<HTMLFormElement>(null);
 
+  const positionedDraftRef = React.useRef<QuestionAnchorDraft | null>(null);
+
   React.useLayoutEffect(() => {
-    if (!draft || !open) return;
+    if (!draft || !open || positionedDraftRef.current === draft) return;
+    positionedDraftRef.current = draft;
     const sheet = draftFormRef.current?.closest("article");
-    sheet?.getAnimations?.().forEach((animation) => animation.finish());
+    sheet?.getAnimations?.({ subtree: true }).forEach((animation) => {
+      if (animation.effect?.getComputedTiming().iterations !== Infinity) animation.finish();
+    });
   }, [draft, open]);
 
   const { containerRef, generalRef, registerCard, layout } = useMarginLayout({
     items,
     editorApi,
     enabled: isDesktop && open,
+    frozen: isDesktop && !open,
   });
   const tops = new Map(layout?.positions.map((position) => [position.id, position.top]));
   const order = new Map(layout?.positions.map((position, index) => [position.id, index]));

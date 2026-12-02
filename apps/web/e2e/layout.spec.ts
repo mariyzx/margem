@@ -154,6 +154,7 @@ test("editor layout: focus, study, material, alignment and mobile", async ({ pag
       { wide, marginOpen },
     );
   const expectTextWidth = async (wide: boolean, marginOpen: boolean, fixed?: number) => {
+    await settle(page);
     await expect
       .poll(async () => Math.abs((await textWidth()) - (await widths(wide, marginOpen)).text))
       .toBeLessThanOrEqual(1);
@@ -567,6 +568,53 @@ test("editor layout: focus, study, material, alignment and mobile", async ({ pag
     await expect(title).toHaveValue("Banco de dados");
     await expect(editor).toContainText(FIRST_TEXT);
     await expect(editor).not.toContainText(SECOND_TEXT);
+  });
+
+  await test.step("keeps the sidebar, text and position across screens", async () => {
+    const sidebar = page.getByRole("complementary", { name: "Cadernos" });
+    const marked = "Texto antes de trocar de tela.";
+    const noteUrl = page.url();
+    const address = new URL(noteUrl);
+    expect(address.search).toBe("");
+    expect(new URLSearchParams(address.hash.slice(1)).get("note")).toBeTruthy();
+    await sidebar.evaluate((node) => node.setAttribute("data-same-sidebar", "true"));
+
+    const screens = [
+      ["Estúdio do caderno", "Material do caderno"],
+      ["Revisão do dia", "Revisão do dia"],
+      ["Assistente de IA", "Assistente de IA"],
+    ] as const;
+    for (const [index, [link, heading]] of screens.entries()) {
+      const text = `${marked} ${index}`;
+      const line = editor.locator("p", { hasText: new RegExp(`^Linha ${40 + index}`) });
+      const saved = noteSaved(page, text);
+      await line.click();
+      await page.keyboard.press("End");
+      await page.keyboard.type(` ${text}`);
+      const position = await page.evaluate(() => window.scrollY);
+      expect(position).toBeGreaterThan(300);
+
+      await sidebar.getByRole("link", { name: link }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+      await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+      await expect(sidebar).toHaveAttribute("data-same-sidebar", "true");
+      await expect(sidebar.getByRole("button", { name: /Você estava aqui/ })).toBeVisible();
+      expect((await saved).ok()).toBe(true);
+
+      if (index === 0) await page.goBack();
+      else await sidebar.getByRole("link", { name: "Margem, abrir a última nota" }).click();
+      await expect(page).toHaveURL(noteUrl);
+      await expect(editor).toContainText(text);
+      await expect
+        .poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - position))
+        .toBeLessThanOrEqual(2);
+    }
+
+    await page.reload();
+    await expect(page).toHaveURL(noteUrl);
+    for (const index of screens.keys()) {
+      await expect(editor).toContainText(`${marked} ${index}`);
+    }
   });
 
   await test.step("uses a modal material panel and normal list on mobile", async () => {

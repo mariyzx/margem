@@ -1,20 +1,20 @@
 @theme {
-  --color-ground: #eceef3;
-  --color-paper: #ffffff;
-  --color-margin: #f8f9fc;
-  --color-margin-rule: #dce3f5;
-  --color-ink: #1a1d29;
-  --color-ink-muted: #5b6070;
+  --color-ground: #ebe6db;
+  --color-paper: #faf7f0;
+  --color-margin: #f5f1e7;
+  --color-margin-rule: #ddd5c3;
+  --color-ink: #23211f;
+  --color-ink-muted: #5c574d;
   --color-bic: #2747d9;
   --color-marker: #ffe45c;
-  --color-marker-soft: #fff6c2;
-  --color-correct: #12805c;
+  --color-marker-soft: #fbefb4;
+  --color-correct: #0f7050;
   --color-turma: #7b3fb0;
   --color-danger: #b42318;
-  --color-sidebar: #f6f7fa;
-  --color-line: #dde1ea;
-  --color-hover: #eef1f7;
-  --color-selected: #e3e7f2;
+  --color-sidebar: #f2ede2;
+  --color-line: #ddd6c8;
+  --color-hover: #e9e3d5;
+  --color-selected: #e0d8c7;
 
   --container-note: 680px;
   --container-note-wide: 900px;
@@ -31,8 +31,8 @@
   --text-note-title-compact: 32px;
   --text-note-title-compact--line-height: 38px;
 
-  --shadow-sheet: 0 1px 2px rgb(26 29 41 / 0.06), 0 10px 30px rgb(26 29 41 / 0.06);
-  --shadow-pop: 0 10px 30px rgb(26 29 41 / 0.25);
+  --shadow-sheet: 0 1px 2px var(--shade-near), 0 10px 30px var(--shade-far);
+  --shadow-pop: 0 10px 30px var(--shade-pop);
 
   --font-serif: var(--font-literata), Georgia, serif;
   --font-sans: var(--font-instrument-sans), system-ui, sans-serif;
@@ -56,6 +56,12 @@
   --ease-margem-in-out: var(--ease-in-out);
 }
 
+:root {
+  --shade-near: rgb(35 33 31 / 0.06);
+  --shade-far: rgb(35 33 31 / 0.07);
+  --shade-pop: rgb(35 33 31 / 0.25);
+}
+
 :root[data-theme="dark"] {
   --color-ground: #101218;
   --color-paper: #1c1f29;
@@ -73,6 +79,9 @@
   --color-line: #2c3140;
   --color-hover: #232735;
   --color-selected: #262b3b;
+  --shade-near: rgb(26 29 41 / 0.06);
+  --shade-far: rgb(26 29 41 / 0.06);
+  --shade-pop: rgb(26 29 41 / 0.25);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -93,6 +102,9 @@
     --color-line: #2c3140;
     --color-hover: #232735;
     --color-selected: #262b3b;
+    --shade-near: rgb(26 29 41 / 0.06);
+    --shade-far: rgb(26 29 41 / 0.06);
+    --shade-pop: rgb(26 29 41 / 0.25);
   }
 }
 
