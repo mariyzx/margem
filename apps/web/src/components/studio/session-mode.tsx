@@ -11,6 +11,7 @@ import { Button, Skeleton } from "@margem/ui";
 import { Check } from "lucide-react";
 import * as React from "react";
 import { buildStudioSession, submitReview } from "../../lib/api";
+import { useSingleFlight } from "../../lib/use-single-flight";
 import { messages } from "../../messages/pt-br";
 import { splitBlanks } from "./read-rules";
 import { SessionSetup } from "./session-setup";
@@ -70,21 +71,27 @@ export function SessionMode({
   const [status, setStatus] = React.useState<BuildStatus>("idle");
   const requestRef = React.useRef(0);
 
-  const build = React.useCallback(async () => {
-    const requestId = ++requestRef.current;
-    setStatus("loading");
-    try {
-      const session = await buildStudioSession(notebookId, {
-        sourceIds: chosen,
-        minutes: state.minutes,
-      });
-      if (requestRef.current !== requestId) return;
-      dispatch({ type: "planned", plan: { key, activities: session.activities } });
-      setStatus("idle");
-    } catch {
-      if (requestRef.current === requestId) setStatus("error");
-    }
-  }, [notebookId, chosen, state.minutes, key, dispatch]);
+  const { run } = useSingleFlight();
+
+  const build = React.useCallback(
+    () =>
+      run("build", async () => {
+        const requestId = ++requestRef.current;
+        setStatus("loading");
+        try {
+          const session = await buildStudioSession(notebookId, {
+            sourceIds: chosen,
+            minutes: state.minutes,
+          });
+          if (requestRef.current !== requestId) return;
+          dispatch({ type: "planned", plan: { key, activities: session.activities } });
+          setStatus("idle");
+        } catch {
+          if (requestRef.current === requestId) setStatus("error");
+        }
+      }),
+    [run, notebookId, chosen, state.minutes, key, dispatch],
+  );
 
   const started = sessionStarted(state);
   React.useEffect(() => {
@@ -161,7 +168,13 @@ export function SessionMode({
 
         {stale && started ? (
           <div className="flex flex-col gap-1.5">
-            <Button type="button" variant="secondary" size="sm" onClick={() => void build()}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              loading={status === "loading"}
+              onClick={() => void build()}
+            >
               {text.restart}
             </Button>
             <span className="text-xs text-ink-muted">{text.restartHint}</span>

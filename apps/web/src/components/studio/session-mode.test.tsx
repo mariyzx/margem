@@ -1,9 +1,15 @@
 import type { StudioSourceDto } from "@margem/shared";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+vi.mock("../../lib/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/api")>()),
+  buildStudioSession: vi.fn(),
+}));
+
+import { buildStudioSession } from "../../lib/api";
 import { messages } from "../../messages/pt-br";
 import { SessionMode } from "./session-mode";
-import { initialSessionState } from "./session-state";
+import { initialSessionState, type SessionState } from "./session-state";
 
 const text = messages.studio;
 
@@ -50,5 +56,44 @@ describe("SessionMode setup controls", () => {
       expect(label).toHaveClass("min-h-11", "md:min-h-10");
       expect(label).not.toHaveClass("min-h-10");
     }
+  });
+});
+
+describe("SessionMode restart", () => {
+  it("builds once for two clicks and stays loading until the plan arrives", async () => {
+    let finish: (value: { activities: [] }) => void = () => undefined;
+    vi.mocked(buildStudioSession).mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve as typeof finish;
+      }),
+    );
+    const state: SessionState = {
+      ...initialSessionState,
+      sourceIds: ["s1"],
+      plan: { key: "outra", activities: [] },
+      index: 1,
+    };
+    render(
+      <SessionMode
+        notebookId="nb"
+        sources={[source]}
+        state={state}
+        dispatch={vi.fn()}
+        onGoToRead={vi.fn()}
+        onRated={vi.fn()}
+      />,
+    );
+    const restart = screen.getByRole("button", { name: text.session.restart });
+
+    fireEvent.click(restart);
+    fireEvent.click(restart);
+
+    expect(buildStudioSession).toHaveBeenCalledTimes(1);
+    expect(restart).toBeDisabled();
+    expect(restart).toHaveAttribute("aria-busy", "true");
+
+    await act(async () => finish({ activities: [] }));
+
+    expect(screen.getByRole("button", { name: text.session.restart })).toBeEnabled();
   });
 });
