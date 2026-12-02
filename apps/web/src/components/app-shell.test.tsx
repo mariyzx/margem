@@ -1,5 +1,5 @@
 import type { NotebookDto, NoteDto } from "@margem/shared";
-import { ToastProvider } from "@margem/ui";
+import { ToastProvider, ToastViewport } from "@margem/ui";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { domAnimation, LazyMotion } from "motion/react";
 import * as React from "react";
@@ -155,6 +155,7 @@ function renderShell(href: string, content: React.ReactNode) {
         <Probe />
         <AppShell>{content}</AppShell>
       </WorkspaceProvider>
+      <ToastViewport />
     </ToastProvider>,
   );
 }
@@ -467,6 +468,36 @@ describe("AppShell", () => {
     clickButton(name);
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/entrar"));
     expect(request).toHaveBeenCalledOnce();
+  });
+
+  it("logs out once when the button is clicked twice", async () => {
+    const response = deferred<void>();
+    vi.mocked(logout).mockReturnValueOnce(response.promise);
+    await open();
+    clickButton("Sair");
+    clickButton("Sair");
+    expect(logout).toHaveBeenCalledOnce();
+    await act(async () => response.resolve());
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/entrar"));
+  });
+
+  it("tells the person when logging out fails and stays in the app", async () => {
+    vi.mocked(logout).mockRejectedValueOnce(new Error("offline"));
+    await open();
+    clickButton("Sair");
+    expect(await screen.findByText(messages.auth.logoutError)).toBeInTheDocument();
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Sair" })).toBeEnabled();
+  });
+
+  it("does not restart the focus request on a second click on the plus", async () => {
+    const response = deferred<NoteDto>();
+    vi.mocked(createNote).mockReturnValueOnce(response.promise);
+    await open();
+    clickButton("Nova nota em System Design");
+    clickButton("Nova nota em System Design");
+    expect(createNote).toHaveBeenCalledOnce();
+    await act(async () => response.resolve({ ...note, id: "n3", title: "Criada" }));
   });
 });
 

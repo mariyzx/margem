@@ -76,6 +76,9 @@ const props: SidebarProps = {
   onDeleteNote: vi.fn(async () => undefined),
   onLogout: vi.fn(),
   onLogoutAll: vi.fn(),
+  creatingNoteIn: () => false,
+  deletingNote: () => false,
+  loggingOut: false,
 };
 
 const notes = ["n1", "n2"].map((id) => ({
@@ -672,5 +675,28 @@ describe("mobile menu", () => {
     fireEvent.keyDown(search, { key: "Escape" });
     expect(handle).toHaveBeenCalledOnce();
     expect(onCloseMobile).not.toHaveBeenCalled();
+  });
+});
+
+describe("busy actions", () => {
+  it("disables the plus of the notebook where a note is being created", () => {
+    render(<NotebookSidebar {...withNotes} creatingNoteIn={(id) => id === "nb"} />);
+    const plus = screen.getByRole("button", { name: "Nova nota em System Design" });
+    expect(plus).toHaveAttribute("aria-disabled", "true");
+    expect(plus).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(plus);
+    expect(props.onCreateNote).not.toHaveBeenCalled();
+  });
+
+  it("disables the trash of the note being deleted only", () => {
+    render(<NotebookSidebar {...withNotes} deletingNote={(id) => id === "n1"} />);
+    expect(screen.getByRole("button", { name: "Excluir nota: Nota n1" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Excluir nota: Nota n2" })).toBeEnabled();
+  });
+
+  it("disables both logout buttons while logging out", () => {
+    render(<NotebookSidebar {...props} loggingOut />);
+    expect(screen.getByRole("button", { name: "Sair" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Sair de todos os aparelhos" })).toBeDisabled();
   });
 });

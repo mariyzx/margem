@@ -1264,3 +1264,30 @@ describe("loading the workspace", () => {
     expect(current.noteScroll.read("n1")).toBe(0);
   });
 });
+
+describe("repeated note actions", () => {
+  it("creates one note when creation is requested twice", async () => {
+    await openFirst();
+    const gate = deferred<NoteDto>();
+    vi.mocked(createNote).mockReturnValueOnce(gate.promise);
+    act(() => void current.createNote("nb1"));
+    act(() => void current.createNote("nb1"));
+    expect(createNote).toHaveBeenCalledOnce();
+    expect(current.creatingNoteIn("nb1")).toBe(true);
+    expect(current.creatingNoteIn("other")).toBe(false);
+    await act(async () => gate.resolve(makeNote("n9", "nb1")));
+    expect(current.creatingNoteIn("nb1")).toBe(false);
+  });
+
+  it("deletes one note when deletion is requested twice", async () => {
+    await openFirst();
+    const gate = holdDelete();
+    act(() => void current.deleteNote("nb1", "n1"));
+    act(() => void current.deleteNote("nb1", "n1"));
+    expect(deleteNote).toHaveBeenCalledOnce();
+    expect(current.deletingNote("n1")).toBe(true);
+    expect(current.deletingNote("n2")).toBe(false);
+    await act(async () => gate.resolve());
+    expect(current.deletingNote("n1")).toBe(false);
+  });
+});

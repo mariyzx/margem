@@ -115,6 +115,9 @@ interface NotebookSidebarProps {
   onDeleteNote: (notebookId: string, noteId: string) => Promise<void>;
   onLogout: () => void;
   onLogoutAll: () => void;
+  creatingNoteIn: (notebookId: string) => boolean;
+  deletingNote: (noteId: string) => boolean;
+  loggingOut: boolean;
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
 }
@@ -139,6 +142,9 @@ export function NotebookSidebar({
   onDeleteNote,
   onLogout,
   onLogoutAll,
+  creatingNoteIn,
+  deletingNote,
+  loggingOut,
   mobileOpen = false,
   onCloseMobile,
 }: NotebookSidebarProps) {
@@ -378,9 +384,12 @@ export function NotebookSidebar({
                       <button
                         type="button"
                         onClick={() => {
+                          if (creatingNoteIn(notebook.id)) return;
                           expandNotebook(notebook.id);
                           onCreateNote(notebook.id);
                         }}
+                        aria-disabled={creatingNoteIn(notebook.id) || undefined}
+                        aria-busy={creatingNoteIn(notebook.id) || undefined}
                         aria-label={`${messages.notebooks.newNote} em ${notebook.name}`}
                         className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md p-1.5 text-ink-muted transition-colors duration-fast hover:bg-hover hover:text-ink md:min-h-0 md:min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic"
                       >
@@ -438,6 +447,7 @@ export function NotebookSidebar({
                                   <PopoverTrigger asChild>
                                     <button
                                       type="button"
+                                      disabled={deletingNote(note.id)}
                                       aria-label={`${messages.notebooks.deleteNote}: ${note.title.trim() || messages.notebooks.untitledNote}`}
                                       className={cn(
                                         "absolute top-1/2 right-1 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-md p-1 text-ink-muted md:min-h-0 md:min-w-0 transition-opacity duration-fast hover:bg-hover hover:text-danger focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic",
@@ -540,6 +550,7 @@ export function NotebookSidebar({
                 variant="secondary"
                 size="sm"
                 className="min-h-11 md:min-h-0"
+                disabled={loggingOut}
                 onClick={onLogout}
               >
                 <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -550,6 +561,7 @@ export function NotebookSidebar({
                 variant="ghost"
                 size="sm"
                 className="min-h-11 md:min-h-0"
+                disabled={loggingOut}
                 onClick={onLogoutAll}
               >
                 {messages.auth.logoutAll}

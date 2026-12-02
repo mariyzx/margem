@@ -21,6 +21,7 @@ export const messages = {
     signedInAs: "Conectado como",
     logout: "Sair",
     logoutAll: "Sair de todos os aparelhos",
+    logoutError: "Não foi possível sair. Confira a conexão e tente de novo.",
     continueWithGoogle: "Continuar com Google",
     orWithEmail: "ou entre com seu e-mail",
     googleError: "Não foi possível entrar com o Google. Tente novamente.",

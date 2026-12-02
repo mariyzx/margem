@@ -51,6 +51,7 @@ interface NoteWorkspaceProps {
   onCancelCreateNotebook: () => void;
   onCreateNotebook: (values: { name: string; color: NotebookColor }) => Promise<void>;
   onCreateNote: (notebookId: string, sourceId?: string) => Promise<void>;
+  creatingNoteIn: (notebookId: string) => boolean;
   onSaveNote: (
     noteId: string,
     values: {
@@ -76,6 +77,7 @@ export function NoteWorkspace({
   onCancelCreateNotebook,
   onCreateNotebook,
   onCreateNote,
+  creatingNoteIn,
   onSaveNote,
   layout,
   onLayoutChange,
@@ -385,7 +387,11 @@ export function NoteWorkspace({
           <p className="mt-1 mb-6 text-sm text-ink-muted">
             {messages.notebooks.emptyNotebookDescription}
           </p>
-          <Button type="button" onClick={() => onCreateNote(selectedNotebook.id)}>
+          <Button
+            type="button"
+            loading={creatingNoteIn(selectedNotebook.id)}
+            onClick={() => onCreateNote(selectedNotebook.id)}
+          >
             {messages.notebooks.writeFirstNote}
           </Button>
         </div>

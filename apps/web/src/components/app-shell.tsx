@@ -11,6 +11,7 @@ import { logout, logoutAll } from "../lib/api";
 import { useEditorLayout } from "../lib/use-editor-layout";
 import { useHeaderHeight } from "../lib/use-header-height";
 import { useMediaQuery } from "../lib/use-media-query";
+import { useSingleFlight } from "../lib/use-single-flight";
 import { useWorkspace, type Workspace } from "../lib/use-workspace";
 import { messages } from "../messages/pt-br";
 import { APP_SHELL_ID } from "./editor/material-panel";
@@ -71,6 +72,7 @@ function currentPlace(pathname: string, workspace: Workspace): string {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const accountFlight = useSingleFlight();
   const pathname = usePathname();
   const screen = screenFromPath(pathname);
   const workspace = useWorkspace();
@@ -245,6 +247,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   async function handleCreateNote(notebookId: string) {
+    if (workspace.creatingNoteIn(notebookId)) return;
     const notes = workspace.notebooks.find((item) => item.id === notebookId)?.notes ?? [];
     const knownIds = new Set(notes.map((note) => note.id));
     const request = moveTo(null);
@@ -253,8 +256,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   async function handleLogout(all: boolean) {
-    await (all ? logoutAll() : logout());
-    router.replace("/entrar");
+    await accountFlight.run("logout", async () => {
+      try {
+        await (all ? logoutAll() : logout());
+      } catch {
+        workspace.setError(messages.auth.logoutError);
+        return;
+      }
+      router.replace("/entrar");
+    });
   }
 
   return (
@@ -289,6 +299,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onDeleteNote={workspace.deleteNote}
           onLogout={() => void handleLogout(false)}
           onLogoutAll={() => void handleLogout(true)}
+          creatingNoteIn={workspace.creatingNoteIn}
+          deletingNote={workspace.deletingNote}
+          loggingOut={accountFlight.isBusy("logout")}
           mobileOpen={menuOpen}
           onCloseMobile={dismissMenu}
         />

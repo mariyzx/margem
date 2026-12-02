@@ -150,6 +150,7 @@ function Host({
         onCancelCreateNotebook={() => undefined}
         onCreateNotebook={async () => undefined}
         onCreateNote={async () => undefined}
+        creatingNoteIn={() => false}
         onSaveNote={onSaveNote ?? (async () => true)}
         layout={layout}
         onLayoutChange={(patch) => {
@@ -181,6 +182,7 @@ function renderBare(overrides: Partial<React.ComponentProps<typeof NoteWorkspace
       onCancelCreateNotebook={() => undefined}
       onCreateNotebook={async () => undefined}
       onCreateNote={async () => undefined}
+      creatingNoteIn={() => false}
       onSaveNote={async () => true}
       layout={baseLayout}
       onLayoutChange={() => undefined}
@@ -750,5 +752,20 @@ describe("NoteWorkspace", () => {
     expect(onLayoutChange).not.toHaveBeenCalled();
     expect(document.getElementById("note-margin")).toHaveAttribute("hidden");
     expect(screen.getByText("Pergunta q5")).toBeInTheDocument();
+  });
+});
+
+describe("writing the first note", () => {
+  it("shows the button as busy while a note is being created in that notebook", () => {
+    renderBare({ creatingNoteIn: (id) => id === notebook.id });
+    const button = screen.getByRole("button", { name: messages.notebooks.writeFirstNote });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("keeps the button available when no note is being created", () => {
+    renderBare({});
+    const button = screen.getByRole("button", { name: messages.notebooks.writeFirstNote });
+    expect(button).toBeEnabled();
   });
 });
