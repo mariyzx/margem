@@ -18,6 +18,7 @@ Aceite:
 - Primeiro acesso: estado vazio que leva a criar o primeiro caderno e, em seguida, a primeira nota.
 - Barra lateral com árvore caderno → notas.
 - A barra lateral mostra o total de notas e pode ser fechada no computador. Com ela fechada, "Cadernos" aparece no topo. A escolha fica salva no navegador.
+- A mesma barra aparece na nota, no Estúdio, na Revisão do dia e no Assistente de IA. Fora da nota, a última aparece com "Você estava aqui". Clicar nela ou no logo volta para a mesma nota e o mesmo ponto do texto. Recarregar mantém a nota, mas não o ponto. Sair do Estúdio, da Revisão ou do Assistente apaga o que ainda não foi salvo. Os endereços das notas usam `#` (`/#note=<id>`, `/#notebook=<id>`) (ADR-018).
 
 Aceite:
 - [ ] Criar caderno sem nome mostra erro no campo e não cria.

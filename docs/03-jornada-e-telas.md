@@ -20,6 +20,8 @@ Regra geral: **web pra escrever e organizar** (teclado, depois da aula); **celul
 
 Todas no canvas do protótipo, com o nome da prancha entre parênteses.
 
+A nota, o Estúdio, a Revisão do dia e o Assistente de IA usam a mesma barra ([protótipo aprovado](https://claude.ai/artifact/5tF4LDbSsRm49F9pJaudzQ), ADR-018). No celular, ela é um menu. A nota abre em `/#note=<id>`, e um caderno vazio, em `/#notebook=<id>`.
+
 | Tela | Prancha | Status |
 | --- | --- | --- |
 | Entrar, com abertura do logo | `Entrar` | desenhada |
