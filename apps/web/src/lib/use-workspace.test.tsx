@@ -180,6 +180,20 @@ afterEach(async () => {
   heldSaves = [];
 });
 
+describe("action identity", () => {
+  it("keeps createNote and deleteNote stable across a re-render", async () => {
+    const view = await openFirst();
+    const { createNote: create, deleteNote: remove } = current;
+    view.rerender(
+      <WorkspaceProvider>
+        <Screens />
+      </WorkspaceProvider>,
+    );
+    expect(current.createNote).toBe(create);
+    expect(current.deleteNote).toBe(remove);
+  });
+});
+
 describe("opening from the address", () => {
   it.each([
     ["/", "n1", "nb1"],

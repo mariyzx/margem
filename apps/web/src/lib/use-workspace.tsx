@@ -72,7 +72,7 @@ function useWorkspaceState() {
   const [error, setError] = React.useState<string | null>(null);
   const [noteScroll] = React.useState(createNoteScroll);
 
-  const flight = useSingleFlight();
+  const { run, isBusy } = useSingleFlight();
   const loadIdRef = React.useRef(0);
   const requestIdRef = React.useRef(0);
   const visitRef = React.useRef(0);
@@ -480,7 +480,7 @@ function useWorkspaceState() {
 
   const createNote = React.useCallback(
     (notebookId: string, sourceId?: string) =>
-      flight.run(`create:${notebookId}`, async () => {
+      run(`create:${notebookId}`, async () => {
         const visit = ++visitRef.current;
         if (creatingRef.current) cancelNewNotebook();
         let created: NoteDto;
@@ -513,7 +513,7 @@ function useWorkspaceState() {
         if (onNotesRef.current && sessionCheckedRef.current) showNote(created);
         goTo({ kind: "note", noteId: created.id });
       }),
-    [cancelNewNotebook, creatingRef, flight, goTo, showNote, updateNotebooks],
+    [cancelNewNotebook, creatingRef, run, goTo, showNote, updateNotebooks],
   );
 
   const loadMoreNotes = React.useCallback(
@@ -586,7 +586,7 @@ function useWorkspaceState() {
 
   const deleteNote = React.useCallback(
     (notebookId: string, noteId: string) =>
-      flight.run(`delete:${noteId}`, async () => {
+      run(`delete:${noteId}`, async () => {
         try {
           await deleteNoteRequest(noteId);
         } catch {
@@ -622,7 +622,7 @@ function useWorkspaceState() {
       }),
     [
       creatingRef,
-      flight,
+      run,
       forgetNote,
       notebooksRef,
       resolveAddress,
@@ -661,8 +661,8 @@ function useWorkspaceState() {
     cancelNewNotebook,
     createNotebook,
     createNote,
-    creatingNoteIn: (notebookId: string) => flight.isBusy(`create:${notebookId}`),
-    deletingNote: (noteId: string) => flight.isBusy(`delete:${noteId}`),
+    creatingNoteIn: (notebookId: string) => isBusy(`create:${notebookId}`),
+    deletingNote: (noteId: string) => isBusy(`delete:${noteId}`),
     loadMoreNotes,
     saveNote,
     deleteNote,
