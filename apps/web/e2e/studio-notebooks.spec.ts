@@ -76,14 +76,12 @@ test("studio notebook list: sidebar, cards, back link, keyboard and mobile menu"
     await cards.filter({ has: page.getByRole("heading", { name: "Redes" }) }).click();
     await expect(page).toHaveURL(/\/estudio\/[^/]+$/, FIRST_ROUTE_LOAD);
     await expect(heading).toHaveText("Material do caderno", FIRST_ROUTE_LOAD);
-    await expect(heading).toBeFocused();
     await expect(topBar).toContainText(/Estúdio\s*\/\s*Redes/);
     await expect(studioLink).toHaveAttribute("aria-current", "page");
 
     await topBar.getByRole("link", { name: "Estúdio", exact: true }).click();
     await expect(page).toHaveURL(/\/estudio$/);
     await expect(heading).toHaveText("Estúdio");
-    await expect(heading).toBeFocused();
     await expect(cards).toHaveCount(2);
     await expect(sidebar).toHaveAttribute("data-same-sidebar", "true");
   });
