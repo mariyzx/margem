@@ -5,9 +5,7 @@ import { lastRatings } from "./last-ratings";
 describe("lastRatings", () => {
   it("sends the review item ids as one array value", async () => {
     const ids = Array.from({ length: 40_000 }, (_, index) => `r${index}`);
-    const queryRaw = vi.fn(async (..._args: unknown[]) => [
-      { reviewItemId: "r1", rating: "easy" },
-    ]);
+    const queryRaw = vi.fn(async (..._args: unknown[]) => [{ reviewItemId: "r1", rating: "easy" }]);
     const prisma = { $queryRaw: queryRaw } as unknown as PrismaService;
     const ratings = await lastRatings(prisma, ids);
     const [sql, ...values] = queryRaw.mock.calls[0]!;
