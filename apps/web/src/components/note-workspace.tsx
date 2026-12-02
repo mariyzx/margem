@@ -40,6 +40,7 @@ import { NotebookForm } from "./notebook-form";
 import { NoteTopbar } from "./note-topbar";
 import { Reveal } from "./reveal";
 import { ScreenHeading } from "./screen-title";
+import { useShell } from "./shell-context";
 import { windowTitle } from "../lib/window-title";
 
 interface NoteWorkspaceProps {
@@ -123,7 +124,8 @@ export function NoteWorkspace({
   const handleEditorReady = React.useCallback((api: NoteEditorApi | null) => {
     setEditorApi(api);
   }, []);
-  useNoteScroll(selectedNoteId, editorApi !== null, noteScroll, creatingNotebook);
+  const { screenPending } = useShell();
+  useNoteScroll(selectedNoteId, editorApi !== null, noteScroll, creatingNotebook || screenPending);
   const [materialPanelOpen, setMaterialPanelOpen] = React.useState(false);
   const materialButtonRef = React.useRef<HTMLButtonElement>(null);
   const approvedQuestions = React.useMemo(

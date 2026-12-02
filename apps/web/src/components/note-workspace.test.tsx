@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { QuestionAnchorDraft } from "./editor/selection-toolbar";
 import { createNoteScroll } from "../lib/note-scroll";
 import { NoteWorkspace } from "./note-workspace";
+import { ShellContext } from "./shell-context";
 
 const noteScroll = createNoteScroll();
 
@@ -133,6 +134,7 @@ interface HostProps {
   creatingNotebook?: boolean;
   selectedNote?: NoteDto;
   onError?: (message: string) => void;
+  screenPending?: boolean;
 }
 
 function Host({
@@ -141,32 +143,36 @@ function Host({
   creatingNotebook = false,
   selectedNote = note,
   onError = () => undefined,
+  screenPending = false,
 }: HostProps) {
   const [layout, setLayout] = React.useState(baseLayout);
+  const shell = React.useContext(ShellContext);
   return (
-    <div id="app-shell">
-      <NoteWorkspace
-        notebooks={[notebook]}
-        selectedNotebook={notebook}
-        selectedNote={selectedNote}
-        loadingNote={false}
-        creatingNotebook={creatingNotebook}
-        onCancelCreateNotebook={() => undefined}
-        onCreateNotebook={async () => undefined}
-        onCreateNote={async () => undefined}
-        creatingNoteIn={() => false}
-        onError={onError}
-        onSaveNote={onSaveNote ?? (async () => true)}
-        layout={layout}
-        onLayoutChange={(patch) => {
-          onLayoutChange?.(patch);
-          setLayout((prev) => ({ ...prev, ...patch }));
-        }}
-        topbarSlot={topbarSlot}
-        toolbarSlot={toolbarSlot}
-        noteScroll={noteScroll}
-      />
-    </div>
+    <ShellContext.Provider value={{ ...shell, screenPending }}>
+      <div id="app-shell">
+        <NoteWorkspace
+          notebooks={[notebook]}
+          selectedNotebook={notebook}
+          selectedNote={selectedNote}
+          loadingNote={false}
+          creatingNotebook={creatingNotebook}
+          onCancelCreateNotebook={() => undefined}
+          onCreateNotebook={async () => undefined}
+          onCreateNote={async () => undefined}
+          creatingNoteIn={() => false}
+          onError={onError}
+          onSaveNote={onSaveNote ?? (async () => true)}
+          layout={layout}
+          onLayoutChange={(patch) => {
+            onLayoutChange?.(patch);
+            setLayout((prev) => ({ ...prev, ...patch }));
+          }}
+          topbarSlot={topbarSlot}
+          toolbarSlot={toolbarSlot}
+          noteScroll={noteScroll}
+        />
+      </div>
+    </ShellContext.Provider>
   );
 }
 
@@ -327,6 +333,51 @@ describe("NoteWorkspace", () => {
       });
       view.unmount();
       expect(noteScroll.read("n1")).toBe(800);
+    } finally {
+      if (original) Object.defineProperty(window, "scrollY", original);
+      else Reflect.deleteProperty(window, "scrollY");
+    }
+  });
+
+  it("keeps the note's position while another screen is opening", async () => {
+    const view = await renderReady({});
+    markEditorReady();
+    const original = Object.getOwnPropertyDescriptor(window, "scrollY");
+    try {
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 800 });
+      act(() => {
+        window.dispatchEvent(new Event("scroll"));
+      });
+      view.rerender(<Host screenPending />);
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
+      act(() => {
+        window.dispatchEvent(new Event("scroll"));
+      });
+      view.unmount();
+      expect(noteScroll.read("n1")).toBe(800);
+    } finally {
+      if (original) Object.defineProperty(window, "scrollY", original);
+      else Reflect.deleteProperty(window, "scrollY");
+    }
+  });
+
+  it("returns to the note's position when the other screen is cancelled", async () => {
+    const view = await renderReady({});
+    markEditorReady();
+    const original = Object.getOwnPropertyDescriptor(window, "scrollY");
+    try {
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 800 });
+      act(() => {
+        window.dispatchEvent(new Event("scroll"));
+      });
+      view.rerender(<Host screenPending />);
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
+      act(() => {
+        window.dispatchEvent(new Event("scroll"));
+      });
+      vi.mocked(window.scrollTo).mockClear();
+      view.rerender(<Host />);
+      await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 800));
     } finally {
       if (original) Object.defineProperty(window, "scrollY", original);
       else Reflect.deleteProperty(window, "scrollY");
