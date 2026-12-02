@@ -349,8 +349,13 @@ export const messages = {
     pagePrefix: "p.",
   },
   studio: {
-    navLink: "Estúdio do caderno",
+    navLink: "Estúdio",
     title: "Estúdio",
+    notebookCounts: (sources: number, practices: number) =>
+      `${sources === 1 ? "1 fonte" : `${sources} fontes`} · ${practices === 1 ? "1 prática" : `${practices} práticas`}`,
+    noMaterial: "Ainda sem material",
+    listLoadError: "Não foi possível carregar o resumo dos cadernos. Confira a conexão e tente de novo.",
+    backToStudio: "Voltar ao Estúdio",
     backToNotebooks: "Voltar aos cadernos",
     modesLabel: "Modos do Estúdio",
     modes: {

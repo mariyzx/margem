@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@margem/config/cn";
-import type { AuthUser, NotebookColor, NotebookDto } from "@margem/shared";
+import type { AuthUser, NotebookDto } from "@margem/shared";
 import { Button, Popover, PopoverContent, PopoverTrigger, SidebarItem } from "@margem/ui";
 import {
   BookOpen,
@@ -26,6 +26,7 @@ import { useHasChanged } from "../lib/use-has-changed";
 import { useMediaQuery } from "../lib/use-media-query";
 import { messages } from "../messages/pt-br";
 import { ModalFocusScope } from "./modal-focus-scope";
+import { COLOR_DOT_CLASSES } from "./notebook-colors";
 import { NotebookSearch } from "./notebook-search";
 import { Reveal } from "./reveal";
 import type { ScreenName } from "./shell-context";
@@ -35,14 +36,6 @@ import { Wordmark } from "./wordmark";
 export const SIDEBAR_ID = "notebook-sidebar";
 
 const EASE = [...MOTION_EASINGS.out] as [number, number, number, number];
-
-const COLOR_DOT_CLASSES: Record<NotebookColor, string> = {
-  bic: "bg-bic",
-  correct: "bg-correct",
-  turma: "bg-turma",
-  marker: "bg-marker",
-  ink: "bg-ink",
-};
 
 interface ScreenLinkProps {
   href: string;

@@ -237,7 +237,7 @@ describe("navigation", () => {
 
   it.each([
     ["review", "Revisão do dia"],
-    ["studio", "Estúdio do caderno"],
+    ["studio", "Estúdio"],
     ["assistant", "Assistente de IA"],
   ] as const)("marks only the %s screen", (screenName, label) => {
     render(<NotebookSidebar {...withNotes} screen={screenName} lastNoteId="n1" />);
@@ -266,7 +266,7 @@ describe("navigation", () => {
 
   it.each([
     ["review", "Revisão do dia"],
-    ["studio", "Estúdio do caderno"],
+    ["studio", "Estúdio"],
     ["assistant", "Assistente de IA"],
   ] as const)(
     "moves the mark from the note to the %s screen while the note is still closing",
@@ -331,7 +331,7 @@ describe("navigation", () => {
 
   it.each([
     ["review", "Revisão do dia", "/revisar"],
-    ["studio", "Estúdio do caderno", "/estudio/nb"],
+    ["studio", "Estúdio", "/estudio/nb"],
     ["assistant", "Assistente de IA", "/configuracoes/ia"],
   ] as const)("lets the %s link navigate", (screenName, label, href) => {
     const onNavigate = vi.fn();

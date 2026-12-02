@@ -43,7 +43,9 @@ import {
   gradedAnswerSchema,
   type GradeAnswersInput,
   type GradedAnswerDto,
+  studioNotebooksSchema,
   studioOverviewSchema,
+  type StudioNotebooksDto,
   type StudioOverviewDto,
   sourceChunksSchema,
   type SourceChunksDto,
@@ -579,6 +581,12 @@ export async function fetchStudioOverview(notebookId: string): Promise<StudioOve
   const res = await apiFetch(`/notebooks/${encodeURIComponent(notebookId)}/studio`);
   if (!res.ok) await failed(res, "Studio overview");
   return studioOverviewSchema.parse(await res.json());
+}
+
+export async function fetchStudioNotebooks(): Promise<StudioNotebooksDto> {
+  const res = await apiFetch("/studio");
+  if (!res.ok) await failed(res, "Studio notebooks");
+  return studioNotebooksSchema.parse(await res.json());
 }
 
 export async function fetchSourceChunks(sourceId: string): Promise<SourceChunksDto> {

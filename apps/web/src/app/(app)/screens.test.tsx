@@ -52,6 +52,7 @@ vi.mock("../../lib/api", async (importOriginal) => ({
   fetchDueReviews: vi.fn(),
   fetchNote: vi.fn(),
   fetchNotebooks: vi.fn(),
+  fetchStudioNotebooks: vi.fn(),
   fetchStudioOverview: vi.fn(),
   submitReview: vi.fn(),
 }));
@@ -69,12 +70,14 @@ import {
   fetchDueReviews,
   fetchNote,
   fetchNotebooks,
+  fetchStudioNotebooks,
   fetchStudioOverview,
   submitReview,
 } from "../../lib/api";
 import { useNotesScreen } from "../../lib/use-workspace";
 import { messages } from "../../messages/pt-br";
 import AssistantPage from "./configuracoes/ia/page";
+import StudioNotebooksPage from "./estudio/page";
 import StudioPage from "./estudio/[notebookId]/page";
 import AppLayout from "./layout";
 import ReviewPage from "./revisar/page";
@@ -230,11 +233,12 @@ beforeEach(() => {
     notebook: { id: "nb2", name: "Biologia Molecular" },
     sources: [],
   });
+  vi.mocked(fetchStudioNotebooks).mockResolvedValue({ notebooks: [] });
 });
 
 describe("screens with the shared sidebar", () => {
   it.each([
-    ["/estudio/nb2", <StudioPage key="studio" />, "Material do caderno", /Estúdio do caderno/],
+    ["/estudio/nb2", <StudioPage key="studio" />, "Material do caderno", /^Estúdio/],
     ["/revisar", <ReviewPage key="review" />, "Revisão do dia", "Revisão do dia"],
     ["/configuracoes/ia", <AssistantPage key="ai" />, "Assistente de IA", "Assistente de IA"],
   ])("shows one main, one heading and the current link on %s", async (href, page, title, link) => {
@@ -249,6 +253,7 @@ describe("screens with the shared sidebar", () => {
   });
 
   it.each([
+    ["/estudio", <StudioNotebooksPage key="studio-list" />, "Estúdio", "Estúdio"],
     ["/estudio/nb2", <StudioPage key="studio" />, "Biologia Molecular / Estúdio", "Estúdio"],
     ["/revisar", <ReviewPage key="review" />, "Revisão do dia", "Revisão do dia"],
     ["/configuracoes/ia", <AssistantPage key="ai" />, "Assistente de IA", "Assistente de IA"],
@@ -388,7 +393,7 @@ describe("one main and one heading in every state", () => {
 describe("Studio", () => {
   it("uses the Studio notebook in the sidebar and keeps its keyboard tabs", async () => {
     await open("/estudio/nb2", <StudioPage />);
-    expect(screen.getByRole("link", { name: /Estúdio do caderno/ })).toHaveTextContent(
+    expect(screen.getByRole("link", { name: /^Estúdio/ })).toHaveTextContent(
       "Biologia Molecular",
     );
     const overview = screen.getByRole("tab", { name: "Visão geral" });
@@ -413,7 +418,7 @@ describe("Studio", () => {
     expect(fetchStudioOverview).not.toHaveBeenCalled();
     expect(screen.queryByRole("complementary", { hidden: true })).not.toBeInTheDocument();
     await act(async () => finish(notebooks));
-    expect(screen.getByRole("link", { name: /Estúdio do caderno/ })).toHaveTextContent(
+    expect(screen.getByRole("link", { name: /^Estúdio/ })).toHaveTextContent(
       "Biologia Molecular",
     );
     expect(screen.getByRole("banner")).toHaveTextContent("Biologia Molecular / Estúdio");
@@ -423,12 +428,12 @@ describe("Studio", () => {
   it("follows the notebook in the address", async () => {
     show("/estudio/nb2", <StudioPage />);
     await waitFor(() =>
-      expect(screen.getByRole("link", { name: /Estúdio do caderno/ })).toHaveTextContent(
+      expect(screen.getByRole("link", { name: /^Estúdio/ })).toHaveTextContent(
         "Biologia Molecular",
       ),
     );
     await act(async () => navigation.go("/estudio/nb1"));
-    expect(screen.getByRole("link", { name: /Estúdio do caderno/ })).toHaveTextContent(
+    expect(screen.getByRole("link", { name: /^Estúdio/ })).toHaveTextContent(
       "System Design",
     );
   });
@@ -440,7 +445,7 @@ describe("Studio", () => {
     expect(back).toHaveAttribute("href", "/");
     expect(back).toHaveAttribute("data-scroll", "false");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("link", { name: /Estúdio do caderno/ })).toHaveTextContent(
+    expect(screen.getByRole("link", { name: /^Estúdio/ })).toHaveTextContent(
       "System Design",
     );
   });
@@ -487,6 +492,52 @@ describe("Studio", () => {
     fireEvent.click(screen.getByRole("button", { name: messages.studio.session.skip }));
     expect(screen.getByRole("heading", { level: 3, name: "Pergunta a2" })).toHaveFocus();
     expectOne();
+  });
+});
+
+describe("studio notebook list", () => {
+  it("lists the notebooks in sidebar order with their numbers", async () => {
+    vi.mocked(fetchStudioNotebooks).mockResolvedValue({
+      notebooks: [
+        { id: "nb2", sources: 2, practices: 7, reviewItems: 4, mastered: 3, mastery: 75 },
+        { id: "nb1", sources: 0, practices: 0, reviewItems: 0, mastered: 0, mastery: null },
+      ],
+    });
+    await open("/estudio", <StudioNotebooksPage />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Estúdio");
+    expect(document.title).toBe("Estúdio — Margem");
+    const main = within(screen.getByRole("main"));
+    await main.findByText("75%");
+    const cards = main.getAllByRole("link");
+    expect(cards.map((card) => card.getAttribute("href"))).toEqual(["/estudio/nb1", "/estudio/nb2"]);
+    expect(cards[0]).toHaveAccessibleName(/System Design/);
+    expect(cards[0]).toHaveTextContent("Ainda sem material");
+    expect(cards[1]).toHaveAccessibleName(/Biologia Molecular/);
+    expect(cards[1]).toHaveTextContent("75%");
+    expect(cards[1]).toHaveTextContent("2 fontes · 7 práticas");
+  });
+
+  it("shows the error with a retry and keeps the notebook names", async () => {
+    vi.mocked(fetchStudioNotebooks).mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ notebooks: [] });
+    await open("/estudio", <StudioNotebooksPage />);
+    expect(await screen.findByText(messages.studio.listLoadError)).toBeInTheDocument();
+    const main = within(screen.getByRole("main"));
+    expect(main.getByRole("link", { name: /System Design/ })).toBeInTheDocument();
+    expect(main.getByRole("link", { name: /Biologia Molecular/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: messages.studio.retry }));
+    await waitFor(() => expect(fetchStudioNotebooks).toHaveBeenCalledTimes(2));
+  });
+
+  it("asks for a new sign-in when the summary returns 401", async () => {
+    vi.mocked(fetchStudioNotebooks).mockRejectedValue(new ApiError("expired", 401));
+    show("/estudio", <StudioNotebooksPage />);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/entrar"));
+  });
+
+  it("invites to create a notebook when there is none", async () => {
+    vi.mocked(fetchNotebooks).mockResolvedValue([]);
+    await open("/estudio", <StudioNotebooksPage />);
+    expect(await screen.findByText(messages.notebooks.emptyTitle)).toBeInTheDocument();
   });
 });
 
