@@ -1,16 +1,38 @@
 @theme {
-  --color-ground: #eceef3;
-  --color-paper: #ffffff;
-  --color-margin: #f8f9fc;
-  --color-margin-rule: #dce3f5;
-  --color-ink: #1a1d29;
-  --color-ink-muted: #5b6070;
+  --color-ground: #ebe6db;
+  --color-paper: #faf7f0;
+  --color-margin: #f5f1e7;
+  --color-margin-rule: #ddd5c3;
+  --color-ink: #23211f;
+  --color-ink-muted: #5c574d;
   --color-bic: #2747d9;
   --color-marker: #ffe45c;
-  --color-marker-soft: #fff6c2;
-  --color-correct: #12805c;
+  --color-marker-soft: #fbefb4;
+  --color-correct: #0f7050;
   --color-turma: #7b3fb0;
   --color-danger: #b42318;
+  --color-sidebar: #f2ede2;
+  --color-line: #ddd6c8;
+  --color-hover: #e9e3d5;
+  --color-selected: #e0d8c7;
+
+  --container-note: 680px;
+  --container-note-wide: 900px;
+  --container-margin-column: 300px;
+  --container-sidebar: 260px;
+  --container-material: 360px;
+  --container-sheet: 1092px;
+  --container-sheet-wide: 1312px;
+  --container-sheet-focus: 792px;
+  --container-sheet-focus-wide: 1012px;
+
+  --text-note-title: 46px;
+  --text-note-title--line-height: 50px;
+  --text-note-title-compact: 32px;
+  --text-note-title-compact--line-height: 38px;
+
+  --shadow-sheet: 0 1px 2px var(--shade-near), 0 10px 30px var(--shade-far);
+  --shadow-pop: 0 10px 30px var(--shade-pop);
 
   --font-serif: var(--font-literata), Georgia, serif;
   --font-sans: var(--font-instrument-sans), system-ui, sans-serif;
@@ -34,6 +56,12 @@
   --ease-margem-in-out: var(--ease-in-out);
 }
 
+:root {
+  --shade-near: rgb(35 33 31 / 0.06);
+  --shade-far: rgb(35 33 31 / 0.07);
+  --shade-pop: rgb(35 33 31 / 0.25);
+}
+
 :root[data-theme="dark"] {
   --color-ground: #101218;
   --color-paper: #1c1f29;
@@ -47,6 +75,13 @@
   --color-correct: #4fcb9a;
   --color-turma: #c39bf0;
   --color-danger: #ff8a7a;
+  --color-sidebar: #161921;
+  --color-line: #2c3140;
+  --color-hover: #232735;
+  --color-selected: #262b3b;
+  --shade-near: rgb(26 29 41 / 0.06);
+  --shade-far: rgb(26 29 41 / 0.06);
+  --shade-pop: rgb(26 29 41 / 0.25);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -63,6 +98,13 @@
     --color-correct: #4fcb9a;
     --color-turma: #c39bf0;
     --color-danger: #ff8a7a;
+    --color-sidebar: #161921;
+    --color-line: #2c3140;
+    --color-hover: #232735;
+    --color-selected: #262b3b;
+    --shade-near: rgb(26 29 41 / 0.06);
+    --shade-far: rgb(26 29 41 / 0.06);
+    --shade-pop: rgb(26 29 41 / 0.25);
   }
 }
 

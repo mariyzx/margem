@@ -11,6 +11,8 @@ Session / AuthAccount   (padrão da lib de auth)
 Notebook        ownerId → User, name, color (enum de cores de caderno)
 Note            notebookId, authorId, title, doc (JSON TipTap), materialOpenedAt?, sourceId?
                 // cada bloco no doc tem attrs.blockId (estável) e attrs.origin: 'memory' | 'material'
+                // quando Enter divide um bloco, o novo bloco vazio ganha blockId novo e a origem atual;
+                // no meio do texto, as duas partes mantêm o blockId (pode repetir) e a origem
 
 Anchor          noteId? | sourceChunkId?, blockId, quote (texto citado), prefix, suffix
                 // âncora relativa: reencontra o trecho por quote + contexto quando o doc muda;

@@ -2,6 +2,7 @@ import type { NoteOrigin } from "@margem/shared";
 import { Extension } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
+import { findBlockChanges, setBlockValue } from "./block-changes";
 
 const BLOCK_TYPES = [
   "paragraph",
@@ -35,7 +36,7 @@ function assignMissingOrigins(
 }
 
 export interface BlockOriginOptions {
-  originRef: { current: NoteOrigin };
+  getOrigin: () => NoteOrigin;
 }
 
 export const BlockOrigin = Extension.create<BlockOriginOptions>({
@@ -43,7 +44,7 @@ export const BlockOrigin = Extension.create<BlockOriginOptions>({
 
   addOptions() {
     return {
-      originRef: { current: "memory" },
+      getOrigin: () => "memory",
     };
   },
 
@@ -71,7 +72,7 @@ export const BlockOrigin = Extension.create<BlockOriginOptions>({
   },
 
   addProseMirrorPlugins() {
-    const originRef = this.options.originRef;
+    const { getOrigin } = this.options;
     return [
       new Plugin({
         key: new PluginKey("blockOrigin"),
@@ -79,7 +80,11 @@ export const BlockOrigin = Extension.create<BlockOriginOptions>({
           if (!transactions.some((tr) => tr.docChanged)) return null;
 
           const tr = newState.tr;
-          return assignMissingOrigins(newState.doc, tr, originRef.current) ? tr : null;
+          for (const [pos, kept] of findBlockChanges(transactions)) {
+            setBlockValue(tr, pos, "origin", kept ? kept.origin : getOrigin());
+          }
+          assignMissingOrigins(tr.doc, tr, getOrigin());
+          return tr.docChanged ? tr.setStoredMarks(newState.storedMarks) : null;
         },
       }),
     ];

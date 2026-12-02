@@ -112,7 +112,7 @@ export function SessionMode({
     <div className="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
       <aside className="flex flex-col gap-5 self-start rounded-lg bg-paper p-5 shadow-xs max-lg:order-last">
         <div className="flex flex-col gap-1.5">
-          <h1 className="font-serif text-2xl leading-tight font-semibold text-ink">{text.title}</h1>
+          <h2 className="font-serif text-2xl leading-tight font-semibold text-ink">{text.title}</h2>
           <p className="text-sm leading-relaxed text-ink-muted">{text.intro}</p>
         </div>
 
@@ -123,7 +123,7 @@ export function SessionMode({
           {ready.map((source) => (
             <label
               key={source.id}
-              className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md px-2 text-sm text-ink hover:bg-margin has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-bic"
+              className="flex min-h-11 cursor-pointer items-center gap-2.5 md:min-h-10 rounded-md px-2 text-sm text-ink hover:bg-margin has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-bic"
             >
               <input
                 type="checkbox"
@@ -144,7 +144,7 @@ export function SessionMode({
             {SESSION_MINUTES.map((minutes) => (
               <label
                 key={minutes}
-                className="flex min-h-10 cursor-pointer items-center justify-center rounded-md text-sm font-medium text-ink-muted transition-colors duration-fast has-[:checked]:bg-paper has-[:checked]:text-ink has-[:checked]:shadow-xs has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-bic"
+                className="flex min-h-11 cursor-pointer items-center justify-center md:min-h-10 rounded-md text-sm font-medium text-ink-muted transition-colors duration-fast has-[:checked]:bg-paper has-[:checked]:text-ink has-[:checked]:shadow-xs has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-bic"
               >
                 <input
                   type="radio"
@@ -191,7 +191,7 @@ export function SessionMode({
         ) : null}
       </aside>
 
-      <main className="flex min-w-0 flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-4">
         {chosen.length === 0 ? (
           <Panel>{text.chooseSources}</Panel>
         ) : status === "loading" ? (
@@ -216,7 +216,7 @@ export function SessionMode({
           />
         ) : state.index >= activities.length ? (
           <Panel>
-            <h2 className="font-serif text-2xl font-semibold text-ink">{text.doneTitle}</h2>
+            <h3 className="font-serif text-2xl font-semibold text-ink">{text.doneTitle}</h3>
             <p className="text-sm text-ink">{text.doneSummary(outcomeCounts(state.outcomes))}</p>
             <p>{text.doneHint}</p>
             <Button type="button" size="sm" onClick={() => void build()}>
@@ -226,7 +226,7 @@ export function SessionMode({
         ) : (
           <ActivityView state={state} dispatch={dispatch} onRated={onRated} />
         )}
-      </main>
+      </div>
     </div>
   );
 }
@@ -323,13 +323,13 @@ function ActivityView({
         >
           {text.kinds[activity.kind]}
         </span>
-        <h2
+        <h3
           ref={promptRef}
           tabIndex={-1}
           className="font-serif text-xl leading-snug font-semibold text-ink outline-none"
         >
           {activity.prompt}
-        </h2>
+        </h3>
         {!state.revealed ? (
           <>
             <label htmlFor={answerId} className="text-xs text-ink-muted">

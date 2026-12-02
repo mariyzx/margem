@@ -6,23 +6,24 @@ import { AnimatePresence, m, useReducedMotion, type Variants } from "motion/reac
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import * as React from "react";
-import { ReadMode } from "../../../components/studio/read-mode";
-import type { SheetCache } from "../../../components/studio/source-sheet";
-import { StudioOverview } from "../../../components/studio/studio-overview";
-import type { ReadEvent } from "../../../components/studio/read-state";
-import { SessionMode } from "../../../components/studio/session-mode";
-import type { SessionEvent } from "../../../components/studio/session-state";
+import { ReadMode } from "../../../../components/studio/read-mode";
+import type { SheetCache } from "../../../../components/studio/source-sheet";
+import { StudioOverview } from "../../../../components/studio/studio-overview";
+import type { ReadEvent } from "../../../../components/studio/read-state";
+import { SessionMode } from "../../../../components/studio/session-mode";
+import type { SessionEvent } from "../../../../components/studio/session-state";
 import {
   initialStudioState,
   isStudioMode,
   STUDIO_MODES,
   type StudioMode,
   studioReducer,
-} from "../../../components/studio/studio-state";
-import { ThemeToggle } from "../../../components/theme-toggle";
-import { Wordmark } from "../../../components/wordmark";
-import { ApiError, fetchCurrentUser, fetchStudioOverview } from "../../../lib/api";
-import { messages } from "../../../messages/pt-br";
+} from "../../../../components/studio/studio-state";
+import { ScreenHeading, ScreenMain, ScreenTitle } from "../../../../components/screen-title";
+import { useShell } from "../../../../components/shell-context";
+import { ApiError, fetchCurrentUser, fetchStudioOverview } from "../../../../lib/api";
+import { useWorkspace } from "../../../../lib/use-workspace";
+import { messages } from "../../../../messages/pt-br";
 
 const text = messages.studio;
 const SLIDE_PX = 48;
@@ -42,6 +43,8 @@ const modeVariants: Variants = {
 export default function StudioPage() {
   const router = useRouter();
   const { notebookId } = useParams<{ notebookId: string }>();
+  const { notebooks, visitNotebook } = useWorkspace();
+  const { cancelOpening } = useShell();
   const [load, setLoad] = React.useState<LoadState>({ status: "loading" });
   const [studio, dispatch] = React.useReducer(studioReducer, initialStudioState);
   const reduceMotion = useReducedMotion();
@@ -100,7 +103,13 @@ export default function StudioPage() {
     };
   }, [loadOverview]);
 
+  React.useEffect(() => visitNotebook(notebookId), [notebookId, visitNotebook]);
+
   const sources = load.status === "ready" ? load.overview.sources : [];
+  const notebookName =
+    load.status === "ready"
+      ? load.overview.notebook.name
+      : notebooks.find((notebook) => notebook.id === notebookId)?.name;
 
   const views: Record<StudioMode, React.ReactNode> = {
     overview: (
@@ -134,34 +143,30 @@ export default function StudioPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-ground">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-margin-rule bg-paper px-6 py-3">
-        <div className="flex min-w-0 items-center gap-4">
-          <Wordmark />
-          <p className="truncate text-sm text-ink-muted">
-            {load.status === "ready" ? (
-              <>
-                {load.overview.notebook.name} <span aria-hidden="true">/</span>{" "}
-              </>
-            ) : null}
-            <strong className="font-semibold text-ink">{text.title}</strong>
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <ThemeToggle />
-          <Link
-            href="/"
-            className="text-sm font-medium text-ink-muted transition-colors duration-fast hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic"
-          >
-            {text.backToNotebooks}
-          </Link>
-        </div>
-      </header>
+    <ScreenMain className="flex flex-col">
+      <ScreenTitle windowName={text.title}>
+        {notebookName ? (
+          <span className="max-sm:sr-only">
+            {notebookName} <span aria-hidden="true">/</span>{" "}
+          </span>
+        ) : null}
+        {text.title}
+      </ScreenTitle>
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-1.5">
+        <ScreenHeading className="text-3xl leading-tight md:text-4xl">
+          {text.overviewTitle}
+        </ScreenHeading>
+        {sources.length > 0 ? (
+          <p className="text-[15px] text-ink-muted">{text.overviewSubtitle(sources.length)}</p>
+        ) : null}
+      </div>
 
       {load.status === "notFound" ? (
         <StudioMessage title={text.notFoundTitle} description={text.notFoundDescription}>
           <Button asChild variant="secondary">
-            <Link href="/">{text.backToNotebooks}</Link>
+            <Link href="/" scroll={false} onNavigate={cancelOpening}>
+              {text.backToNotebooks}
+            </Link>
           </Button>
         </StudioMessage>
       ) : load.status === "error" ? (
@@ -176,29 +181,26 @@ export default function StudioPage() {
           onValueChange={(value) => {
             if (isStudioMode(value)) dispatch({ type: "switch", mode: value });
           }}
-          className="flex flex-1 flex-col"
+          className="mx-auto mt-6 flex w-full max-w-6xl flex-1 flex-col"
         >
           <nav
             aria-label={text.modesLabel}
-            className="sticky top-0 z-10 flex justify-center border-b border-margin-rule bg-ground/95 px-4 py-3 backdrop-blur-sm"
+            className="sticky top-(--editor-topbar-height) z-10 border-b border-margin-rule bg-ground/95 py-2 backdrop-blur-sm"
           >
-            <TabsList className="w-full max-w-2xl overflow-x-auto">
+            <TabsList className="w-full overflow-x-auto">
               {STUDIO_MODES.map((mode) => (
                 <TabsTrigger
                   key={mode}
                   value={mode}
-                  className="flex min-h-11 flex-1 flex-col items-start justify-center gap-0.5 px-4 py-2 data-[state=active]:bg-paper data-[state=active]:shadow-xs"
+                  className="flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 px-4 py-2 data-[state=active]:bg-paper data-[state=active]:shadow-xs"
                 >
                   <span className="text-sm font-semibold">{text.modes[mode].label}</span>
-                  <span className="hidden text-xs text-ink-muted sm:block">
-                    {text.modes[mode].sub}
-                  </span>
                 </TabsTrigger>
               ))}
             </TabsList>
           </nav>
 
-          <div className="relative flex-1 overflow-x-clip px-4 pt-8 pb-14 md:px-6">
+          <div className="relative flex-1 overflow-x-clip pt-6 pb-14">
             {load.status === "loading" ? (
               <OverviewSkeleton />
             ) : (
@@ -221,7 +223,7 @@ export default function StudioPage() {
           </div>
         </Tabs>
       )}
-    </div>
+    </ScreenMain>
   );
 }
 
@@ -235,11 +237,11 @@ function StudioMessage({
   children: React.ReactNode;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-4 px-6 py-16">
-      <h1 className="font-serif text-2xl font-semibold text-ink">{title}</h1>
+    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-4 px-6 py-16">
+      <h2 className="font-serif text-2xl font-semibold text-ink">{title}</h2>
       <p className="text-sm text-ink-muted">{description}</p>
-      <div>{children}</div>
-    </main>
+      <div className="flex flex-wrap gap-3">{children}</div>
+    </div>
   );
 }
 

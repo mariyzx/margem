@@ -400,7 +400,7 @@ export function SourcePanel({
               aria-label={messages.source.removeSource}
               title={messages.source.removeSource}
               onClick={() => void handleRemoveClick()}
-              className="rounded p-1 text-ink-muted transition-colors hover:bg-paper hover:text-danger disabled:opacity-50"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded p-1 text-ink-muted transition-colors hover:bg-paper hover:text-danger disabled:opacity-50 md:min-h-0 md:min-w-0"
             >
               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
             </button>
@@ -501,7 +501,7 @@ export function SourcePanel({
                             {gap.point}
                           </p>
                           <details className="text-[11px] text-ink-muted">
-                            <summary className="cursor-pointer">
+                            <summary className="min-h-11 cursor-pointer py-3.5 md:min-h-0 md:py-0">
                               {messages.source.gapsFromSource}
                               {gap.page ? ` · p. ${gap.page}` : ""}
                             </summary>
@@ -511,7 +511,7 @@ export function SourcePanel({
                             <button
                               type="button"
                               onClick={() => onCreateQuestionFromGap(gap.excerpt)}
-                              className="self-start text-[11px] font-medium text-bic hover:underline"
+                              className="inline-flex min-h-11 items-center self-start text-[11px] font-medium text-bic hover:underline md:min-h-0"
                             >
                               {messages.source.gapsTurnIntoQuestion}
                             </button>

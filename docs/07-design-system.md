@@ -4,21 +4,28 @@ Fonte da verdade: https://claude.ai/artifact/GEnbhwddmuG41MvbJrPt9H (tokens, com
 
 ## Ideia
 
-Material de quem estuda: folha branca, caneta azul, marca-texto amarelo e a linha da margem do caderno. A nota é a protagonista; a interface fica quieta em volta.
+Material de quem estuda: folha em tom de papel, caneta azul, marca-texto amarelo e a linha da margem do caderno. A nota é a protagonista; a interface fica quieta em volta.
 
 ## Tokens principais (tema claro)
 
 | Token | Valor | Uso |
 | --- | --- | --- |
-| `ground` | #ECEEF3 | fundo do app |
-| `paper` | #FFFFFF | folha, cartões |
-| `margin` / `margin-rule` | #F8F9FC / #DCE3F5 | coluna da margem e a linha dela |
-| `ink` / `ink-muted` | #1A1D29 / #5B6070 | texto |
+| `ground` | #EBE6DB | fundo do app |
+| `paper` | #FAF7F0 | folha, cartões |
+| `margin` / `margin-rule` | #F5F1E7 / #DDD5C3 | coluna da margem e a linha dela |
+| `ink` / `ink-muted` | #23211F / #5C574D | texto |
 | `bic` | #2747D9 | ação principal, foco, suas perguntas |
-| `marker` / `marker-soft` | #FFE45C / #FFF6C2 | lacunas e modo Estudar, **só isso** |
-| `correct` | #12805C | acerto |
+| `marker` / `marker-soft` | #FFE45C / #FBEFB4 | lacunas e modo Estudar, **só isso** |
+| `correct` | #0F7050 | acerto; não usar em texto sobre `selected` |
 | `turma` | #7B3FB0 | conteúdo de outra pessoa da turma |
 | `danger` | #B42318 | erro de sistema ou formulário, **nunca** resposta errada no estudo |
+| `sidebar` | #F2EDE2 | barra lateral |
+| `line` | #DDD6C8 | bordas e divisórias |
+| `hover` / `selected` | #E9E3D5 / #E0D8C7 | item sob o cursor / item ativo |
+
+As cores do tema claro vêm da paleta Papel (ADR-017). O design system do Claude ainda tem as cores antigas; até ele ser atualizado, vale esta tabela.
+
+Larguras do editor: texto `note` (680px) e `note-wide` (900px), margem `margin-column` (300px), barra lateral `sidebar` (260px) e painel `material` (360px). Os limites da folha usam os tokens `sheet*`. A página sempre reserva o espaço da barra de rolagem (`scrollbar-gutter: stable`, com `overflow-y: scroll` onde não há suporte), para a largura do texto não mudar quando a rolagem aparece.
 
 Tema escuro definido no design system. Implementar os tokens como CSS custom properties num preset do Tailwind em `packages/config`.
 
@@ -37,13 +44,15 @@ Não adicionar outra lib de animação (GSAP, Lottie, react-spring) nem outra li
 
 ## Tipografia
 
-- **Literata** (serif): conteúdo da pessoa (título e corpo da nota, pergunta da revisão). Corpo da nota 18px/1.75, linha máxima de 680px.
+- **Literata** (serif): conteúdo da pessoa (título e corpo da nota, pergunta da revisão). Corpo da nota 18px/1.75. A linha tem até 680px por padrão e até 900px quando a pessoa escolhe "Texto largo" (ADR-015).
 - **Instrument Sans**: toda a interface.
 - **JetBrains Mono**: só blocos de código.
 
 ## Componentes
 
-Button, ModeToggle, Lacuna, MarginQuestion (com trecho citado), SelectionToolbar, Chip, Callout (dúvida), SidebarItem, RatingButtons, Toast, Field, Switch, Skeleton, Wordmark, Motion. Cada um documenta padrão, hover, foco, pressionado, carregando, desabilitado e erro.
+Button, ModeToggle, Lacuna, MarginQuestion (com trecho citado), SelectionToolbar, Chip, Callout (dúvida), SidebarItem, RatingButtons, Toast, Field, Switch, Skeleton, Wordmark, Motion. Cada um documenta padrão, hover, foco, pressionado, carregando, desabilitado e erro. Button e Field têm no mínimo 44px de altura abaixo de 768px (ADR-015).
+
+A nota, o Estúdio, a Revisão do dia e o Assistente de IA usam a mesma barra (ADR-018). Ela não se move ao trocar de tela; só o conteúdo entra, em --dur-slow. A tela aberta usa selected e aria-current="page", e o foco vai para o h1. A tela que conclui a conexão com o OpenRouter não tem barra. Os endereços das notas usam `#` (`/#note=<id>`, `/#notebook=<id>`).
 
 ## Motion
 
@@ -52,7 +61,7 @@ Button, ModeToggle, Lacuna, MarginQuestion (com trecho citado), SelectionToolbar
 | `--dur-instant` | 80ms | pressionar |
 | `--dur-fast` | 140ms | hover, foco, cor |
 | `--dur-base` | 220ms | revelar lacuna, trocar modo, switch |
-| `--dur-slow` | 320ms | entradas, toast |
+| `--dur-slow` | 320ms | entradas, toast, abrir e fechar painéis, texto largo, trocar o tema |
 | `--dur-reveal` | 700ms | abertura do logo |
 | `--ease-out` | cubic-bezier(.2,.8,.2,1) | entradas e respostas a clique |
 | `--ease-in-out` | cubic-bezier(.4,0,.2,1) | mudança de estado no lugar |
@@ -62,12 +71,13 @@ Regras:
 - Troca de modo e de tela sem recarregar: a navegação fica, o conteúdo entra deslizando do lado pra onde se foi.
 - Revelar lacuna muda só a cor, nunca a largura.
 - Animação ao rolar só em página de apresentação.
+- Painéis abrem e fecham com animação só quando a pessoa pede, não a cada nota. O que está fechando recebe `inert` na hora e sai do layout no fim, sem desmontar (ADR-017).
 - `prefers-reduced-motion`: tudo instantâneo, skeleton parado.
 
 ### CSS ou Motion?
 
-- **CSS (transições do Tailwind com as `--dur-*`):** hover, foco, pressionado, troca de cor, revelar lacuna, brilho do skeleton. Sem JavaScript.
-- **Motion:** quando há saída do elemento, mudança de layout ou sequência orquestrada.
+- **CSS (transições do Tailwind com as `--dur-*`):** hover, foco, pressionado, troca de cor, revelar lacuna, brilho do skeleton, seletor Escrever/Estudar e painéis que continuam montados (`starting:` e `transition-discrete`). Sem JavaScript para animar. A troca de tema usa a View Transitions API.
+- **Motion:** quando o elemento é desmontado ao sair, mudança de layout ou sequência orquestrada.
 
 | Caso no Margem | Recurso do Motion |
 | --- | --- |

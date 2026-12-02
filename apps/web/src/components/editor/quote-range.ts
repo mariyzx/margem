@@ -15,8 +15,9 @@ export function findQuoteRange(
   if (!target) return null;
 
   let range: QuoteRange | null = null;
-  doc.forEach((block, offset) => {
-    if (range || block.attrs.blockId !== blockId) return;
+  doc.descendants((block, offset) => {
+    if (range) return false;
+    if (block.attrs.blockId !== blockId) return true;
 
     let text = "";
     let previousText = "";
@@ -39,8 +40,9 @@ export function findQuoteRange(
     });
 
     const index = text.indexOf(target);
-    if (index < 0) return;
+    if (index < 0) return true;
     range = { from: positions[index]!, to: positions[index + target.length - 1]! + 1 };
+    return false;
   });
   return range;
 }

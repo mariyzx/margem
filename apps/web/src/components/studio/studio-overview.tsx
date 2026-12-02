@@ -17,21 +17,13 @@ export function StudioOverview({ sources, onPractice, onOpenMaterial }: StudioOv
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1.5">
-          <h1 className="font-serif text-3xl leading-tight font-semibold text-ink md:text-4xl">
-            {text.overviewTitle}
-          </h1>
-          {sources.length > 0 ? (
-            <p className="text-[15px] text-ink-muted">{text.overviewSubtitle(sources.length)}</p>
-          ) : null}
-        </div>
-        {weakest ? (
+      {weakest ? (
+        <div className="flex justify-end">
           <Button type="button" onClick={() => onPractice([weakest.id], 20)}>
             {text.studyWeakest}
           </Button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       {sources.length === 0 ? (
         <div className="rounded-lg bg-paper p-8 shadow-xs">

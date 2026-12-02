@@ -17,6 +17,8 @@ Aceite:
 - Criar caderno com nome e cor (paleta fechada de cores de caderno do design system).
 - Primeiro acesso: estado vazio que leva a criar o primeiro caderno e, em seguida, a primeira nota.
 - Barra lateral com árvore caderno → notas.
+- A barra lateral mostra o total de notas e pode ser fechada no computador. Com ela fechada, "Cadernos" aparece no topo. A escolha fica salva no navegador.
+- A mesma barra aparece na nota, no Estúdio, na Revisão do dia e no Assistente de IA. Fora da nota, a última aparece com "Você estava aqui". Clicar nela ou no logo volta para a mesma nota e o mesmo ponto do texto. Recarregar mantém a nota, mas não o ponto. Sair do Estúdio, da Revisão ou do Assistente apaga o que ainda não foi salvo. Os endereços das notas usam `#` (`/#note=<id>`, `/#notebook=<id>`) (ADR-018).
 
 Aceite:
 - [ ] Criar caderno sem nome mostra erro no campo e não cria.
@@ -26,8 +28,10 @@ Aceite:
 
 Fluxo em dois passos, numa nota só:
 1. **Material (opcional):** subir arquivo (PDF, slides, documento), colar link (vídeo: transcrição; página: texto) ou colar texto. Vira uma `Source` do caderno.
-2. **Escrever a nota:** o material fica fechado num painel lateral. A pessoa escreve de memória. Quando clica em "Abrir o material", o painel abre e ela **continua na mesma nota**. O editor marca a origem de cada parágrafo: `memory` (barra cinza) antes de abrir, `material` (barra azul) depois. Listas têm uma barra só, à esquerda dos marcadores, com a origem da lista; nada dentro da lista tem barra própria, e linhas vazias ficam sem barra (decisão de 27/11/2026).
+2. **Escrever a nota:** o material fica fechado num painel lateral. A pessoa escreve de memória. Quando clica em "Abrir o material", o conteúdo aparece no painel e ela **continua na mesma nota**. O editor marca a origem de cada parágrafo: `memory` (barra cinza) antes de abrir, `material` (barra azul) depois. Listas têm uma barra só, à esquerda dos marcadores, com a origem da lista; nada dentro da lista tem barra própria, e linhas vazias ficam sem barra (decisão de 27/11/2026).
 3. Com IA conectada, o painel mostra **"O que faltou na sua memória"**: pontos principais da fonte que não aparecem no texto escrito de memória. Cada um tem "Virar pergunta da revisão". Sem IA, mostra o convite pra conectar uma conta e o botão de prompt pronto. A comparação sem IA (similaridade de embeddings) foi tirada em 28/11/2026: devolvia trechos da fonte cortados no meio, que não ajudavam a ver o que faltou.
+- "Material" abre e fecha o painel, sem mudar a origem do texto. Só "Abrir o material", dentro dele, registra a abertura e muda a origem dos próximos blocos.
+- Quando Enter divide um bloco vazio, ou um bloco com texto no começo ou no fim, o novo bloco vazio recebe a origem atual e um `blockId` novo. No meio do texto, as duas partes mantêm a origem e o `blockId`. Mudar o tipo de um bloco mantém os dois. Unir dois blocos inteiros com origens diferentes resulta em `memory`, inclusive no texto que era `material`. Ao colar ou apagar, se sobrar texto `memory` depois da alteração, o bloco onde ele ficar também será `memory`. Uma lista nova segue a origem do texto dela: `memory` se algum texto for `memory`, senão `material`; se for vazia, usa a origem atual. Listas unidas ficam `memory` se uma delas ou algum texto delas for `memory`.
 
 Aceite:
 - [ ] Não existe um segundo campo de texto pra completar: é o mesmo editor.
@@ -42,6 +46,9 @@ Aceite:
 - **Margem** à direita: perguntas presas aos trechos, na altura do trecho. Cada pergunta mostra o **trecho citado** entre aspas, com a cor do autor; clicar destaca o trecho na nota e a borda do cartão.
 - Sugestões da IA aparecem como perguntas "IA, revise" com Aprovar/Descartar. Só entram na revisão depois de aprovadas.
 - Alternância **Escrever / Estudar** (ver 5).
+- Uma barra fixa oferece as formatações principais, além de Lacuna e Pergunta. No celular, só o topo fica fixo e a barra rola junto com a nota.
+- A margem pode ser fechada sem perder o que a pessoa está fazendo. A partir de 1024 px, as perguntas ficam perto dos trechos, sem cobrir umas às outras. Abaixo disso, aparecem em uma lista depois do texto.
+- O texto tem até 680 px por padrão e até 900 px com "Texto largo". Com as duas laterais fechadas, fica centralizado.
 - Presença: avatares de quem está vendo a nota.
 
 Aceite:
@@ -55,6 +62,7 @@ Aceite:
 - Perguntas da margem pedem "Mostrar resposta" e depois "Acertei" / "Errei".
 - Faixa no topo com o progresso (lacunas reveladas, perguntas respondidas) e "Mandar erros pra revisão".
 - Sugestões da IA não aprovadas não aparecem.
+- Entrar no modo Estudar não abre a margem. Se ela estiver fechada, o botão mostra quantas perguntas há.
 
 Aceite:
 - [ ] Revelar uma lacuna não desloca o texto (só cor muda).

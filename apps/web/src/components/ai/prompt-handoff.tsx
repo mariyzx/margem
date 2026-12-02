@@ -8,6 +8,7 @@ import * as React from "react";
 import { fetchAiSettings } from "../../lib/api";
 import { HANDOFF_TARGETS, needsAccountInvite } from "../../lib/prompt-handoff";
 import { messages } from "../../messages/pt-br";
+import { useShell } from "../shell-context";
 
 const text = messages.handoff;
 const DEFAULT_TARGET: AiPromptTarget = "claude";
@@ -48,6 +49,7 @@ interface PromptHandoffProps {
 }
 
 export function PromptHandoff({ prompt }: PromptHandoffProps) {
+  const { cancelOpening } = useShell();
   const settings = useHandoffSettings();
   const target = HANDOFF_TARGETS[settings.target];
   const [copy, setCopy] = React.useState<CopyState>("idle");
@@ -76,7 +78,9 @@ export function PromptHandoff({ prompt }: PromptHandoffProps) {
           <p className="text-xs leading-relaxed text-ink">{text.connectInvite}</p>
           <Link
             href="/configuracoes/ia"
-            className="self-start text-xs font-medium text-bic underline-offset-4 hover:underline"
+            scroll={false}
+            onNavigate={cancelOpening}
+            className="inline-flex min-h-11 items-center self-start text-xs font-medium text-bic underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic md:min-h-0"
           >
             {text.connectAccount}
           </Link>
@@ -102,7 +106,7 @@ export function PromptHandoff({ prompt }: PromptHandoffProps) {
       </p>
       {prompt ? (
         <details open={copy === "failed"} className="text-xs">
-          <summary className="cursor-pointer font-medium text-ink-muted hover:text-ink">
+          <summary className="min-h-11 cursor-pointer py-3.5 font-medium text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic md:min-h-0 md:py-0">
             {text.showPrompt}
           </summary>
           <label htmlFor={fieldId} className="sr-only">
@@ -121,7 +125,9 @@ export function PromptHandoff({ prompt }: PromptHandoffProps) {
       {settings.inviteToConnect ? null : (
         <Link
           href="/configuracoes/ia"
-          className="self-start text-xs font-medium text-bic underline-offset-4 hover:underline"
+          scroll={false}
+          onNavigate={cancelOpening}
+          className="inline-flex min-h-11 items-center self-start text-xs font-medium text-bic underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic md:min-h-0"
         >
           {text.changeTarget}
         </Link>

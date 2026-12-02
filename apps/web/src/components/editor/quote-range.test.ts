@@ -59,6 +59,54 @@ describe("findQuoteRange", () => {
     expect(textAt(findQuoteRange(doc, "b3", "janela deslizante"))).toBe("janela deslizante");
   });
 
+  it("finds a quote by the id of a paragraph inside a list", () => {
+    const nested = schema.nodeFromJSON({
+      type: "doc",
+      content: [
+        {
+          type: "bulletList",
+          attrs: { blockId: "list" },
+          content: [
+            {
+              type: "listItem",
+              content: [
+                {
+                  type: "paragraph",
+                  attrs: { blockId: "item" },
+                  content: [{ type: "text", text: "Atomicity: tudo ou nada" }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const range = findQuoteRange(nested, "item", "tudo ou nada");
+    expect(range ? nested.textBetween(range.from, range.to) : null).toBe("tudo ou nada");
+    const top = findQuoteRange(nested, "list", "tudo ou nada");
+    expect(top ? nested.textBetween(top.from, top.to) : null).toBe("tudo ou nada");
+  });
+
+  it("keeps searching later blocks that share the id when the first one lacks the quote", () => {
+    const dup = schema.nodeFromJSON({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: { blockId: "same" },
+          content: [{ type: "text", text: "primeiro" }],
+        },
+        {
+          type: "paragraph",
+          attrs: { blockId: "same" },
+          content: [{ type: "text", text: "segundo trecho" }],
+        },
+      ],
+    });
+    const range = findQuoteRange(dup, "same", "segundo");
+    expect(range ? dup.textBetween(range.from, range.to) : null).toBe("segundo");
+  });
+
   it("returns null when the text is not in that block anymore", () => {
     expect(findQuoteRange(doc, "b1", "three-way")).toBeNull();
     expect(findQuoteRange(doc, "b9", "UDP")).toBeNull();

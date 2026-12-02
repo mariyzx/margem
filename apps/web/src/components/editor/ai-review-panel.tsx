@@ -5,17 +5,13 @@ import { Button } from "@margem/ui";
 import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
-import {
-  ApiError,
-  approveQuestion,
-  discardQuestion,
-  isAiUnavailable,
-  suggestQuestions,
-} from "../../lib/api";
+import { ApiError, isAiUnavailable, suggestQuestions } from "../../lib/api";
 import { buildHandoffPrompt } from "../../lib/prompt-handoff";
 import { PromptHandoff } from "../ai/prompt-handoff";
 import { createErrorMessage } from "../../lib/errors";
+import type { QuestionReview } from "../../lib/use-question-review";
 import { messages } from "../../messages/pt-br";
+import { useShell } from "../shell-context";
 
 const SETTINGS_REASONS: AiUnavailableReason[] = ["disabled", "feature_disabled"];
 
@@ -26,10 +22,9 @@ interface ClozeSuggestion {
 
 interface AiReviewPanelProps {
   noteId: string;
-  pendingQuestions: QuestionDto[];
+  hasPendingQuestions: boolean;
+  review: QuestionReview;
   onPendingReplaced: (pending: QuestionDto[]) => void;
-  onQuestionApproved: (question: QuestionDto) => void;
-  onQuestionDiscarded: (questionId: string) => void;
   onApplyCloze: (blockId: string, quote: string) => boolean;
   onHighlightBlock: (blockId: string) => void;
   getNoteText: () => string[];
@@ -39,17 +34,16 @@ type Feedback = { tone: "info" | "error"; text: string; settingsLink?: boolean }
 
 export function AiReviewPanel({
   noteId,
-  pendingQuestions,
+  hasPendingQuestions,
+  review,
   onPendingReplaced,
-  onQuestionApproved,
-  onQuestionDiscarded,
   onApplyCloze,
   onHighlightBlock,
   getNoteText,
 }: AiReviewPanelProps) {
+  const { cancelOpening } = useShell();
   const [clozes, setClozes] = React.useState<ClozeSuggestion[]>([]);
   const [suggesting, setSuggesting] = React.useState(false);
-  const [busyId, setBusyId] = React.useState<string | null>(null);
   const [feedback, setFeedback] = React.useState<Feedback>(null);
   const [asked, setAsked] = React.useState(false);
   const [handoff, setHandoff] = React.useState<string | null>(null);
@@ -61,7 +55,26 @@ export function AiReviewPanel({
     setHandoff(null);
   }, [noteId]);
 
+  React.useLayoutEffect(() => {
+    if (review.busyId || review.notice) setFeedback(null);
+  }, [review.busyId, review.notice]);
+
+  const mountedRef = React.useRef(false);
+  React.useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  function showSuggestionFeedback(next: Feedback) {
+    if (!mountedRef.current) return;
+    review.clearNotice();
+    setFeedback(next);
+  }
+
   async function handleSuggest() {
+    review.clearNotice();
     setSuggesting(true);
     setFeedback(null);
     setHandoff(null);
@@ -71,10 +84,10 @@ export function AiReviewPanel({
       onPendingReplaced(result.questions);
       setAsked(true);
       if (result.clozes.length === 0 && result.questions.length === 0) {
-        setFeedback({ tone: "info", text: messages.aiReview.nothingFound });
+        showSuggestionFeedback({ tone: "info", text: messages.aiReview.nothingFound });
       }
     } catch (error) {
-      setFeedback(unavailableFeedback(error));
+      showSuggestionFeedback(unavailableFeedback(error));
       if (isAiUnavailable(error)) {
         setHandoff(buildHandoffPrompt({ kind: "suggest", note: getNoteText() }));
       }
@@ -84,6 +97,7 @@ export function AiReviewPanel({
   }
 
   function handleApproveCloze(cloze: ClozeSuggestion) {
+    review.clearNotice();
     const applied = onApplyCloze(cloze.blockId, cloze.quote);
     setClozes((prev) => prev.filter((item) => item !== cloze));
     setFeedback({
@@ -92,25 +106,7 @@ export function AiReviewPanel({
     });
   }
 
-  async function handleQuestion(question: QuestionDto, action: "approve" | "discard") {
-    setBusyId(question.id);
-    setFeedback(null);
-    try {
-      if (action === "approve") {
-        onQuestionApproved(await approveQuestion(question.id));
-        setFeedback({ tone: "info", text: messages.aiReview.questionApproved });
-      } else {
-        await discardQuestion(question.id);
-        onQuestionDiscarded(question.id);
-      }
-    } catch {
-      setFeedback({ tone: "error", text: messages.aiReview.actionError });
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  const hasSuggestions = clozes.length > 0 || pendingQuestions.length > 0;
+  const hasSuggestions = clozes.length > 0 || hasPendingQuestions;
 
   return (
     <section
@@ -139,7 +135,7 @@ export function AiReviewPanel({
         </Button>
       </div>
 
-      {!hasSuggestions && !feedback ? (
+      {!hasSuggestions && !feedback && !review.notice ? (
         <p className="text-xs leading-relaxed text-ink-muted">{messages.aiReview.intro}</p>
       ) : null}
 
@@ -152,6 +148,8 @@ export function AiReviewPanel({
             {feedback.settingsLink ? (
               <Link
                 href="/configuracoes/ia"
+                scroll={false}
+                onNavigate={cancelOpening}
                 className="font-medium text-bic underline-offset-4 hover:underline"
               >
                 {messages.aiReview.openSettings}
@@ -160,9 +158,20 @@ export function AiReviewPanel({
           </p>
         ) : null}
       </div>
+      <div aria-live="polite" className="empty:hidden">
+        {review.notice ? (
+          <p
+            className={
+              review.notice.tone === "error" ? "text-xs text-danger" : "text-xs text-ink-muted"
+            }
+          >
+            {review.notice.text}
+          </p>
+        ) : null}
+      </div>
       {handoff ? <PromptHandoff prompt={handoff} /> : null}
 
-      {hasSuggestions ? (
+      {clozes.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {clozes.map((cloze) => (
             <li
@@ -175,7 +184,7 @@ export function AiReviewPanel({
               <button
                 type="button"
                 onClick={() => onHighlightBlock(cloze.blockId)}
-                className="text-left font-serif text-sm text-ink hover:underline"
+                className="min-h-11 text-left font-serif text-sm text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic md:min-h-0"
               >
                 “{cloze.quote}”
               </button>
@@ -194,50 +203,6 @@ export function AiReviewPanel({
                   variant="ghost"
                   aria-label={messages.aiReview.discardClozeAria(cloze.quote)}
                   onClick={() => setClozes((prev) => prev.filter((item) => item !== cloze))}
-                >
-                  {messages.aiReview.discard}
-                </Button>
-              </div>
-            </li>
-          ))}
-
-          {pendingQuestions.map((question) => (
-            <li
-              key={question.id}
-              className="flex flex-col gap-2 rounded-md border border-dashed border-bic/50 p-2.5"
-            >
-              <span className="text-[11px] font-medium text-ink-muted">
-                {messages.aiReview.questionLabel}
-              </span>
-              {question.anchor ? (
-                <button
-                  type="button"
-                  onClick={() => question.anchor && onHighlightBlock(question.anchor.blockId)}
-                  className="border-l-2 border-bic pl-2 text-left font-serif text-xs text-ink-muted italic hover:text-ink"
-                >
-                  “{question.anchor.quote}”
-                </button>
-              ) : null}
-              <p className="text-sm font-medium text-ink">{question.text}</p>
-              <p className="text-xs text-ink-muted">{question.answer}</p>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  loading={busyId === question.id}
-                  disabled={busyId !== null && busyId !== question.id}
-                  aria-label={messages.aiReview.approveQuestionAria(question.text)}
-                  onClick={() => void handleQuestion(question, "approve")}
-                >
-                  {messages.aiReview.approve}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={busyId !== null}
-                  aria-label={messages.aiReview.discardQuestionAria(question.text)}
-                  onClick={() => void handleQuestion(question, "discard")}
                 >
                   {messages.aiReview.discard}
                 </Button>
