@@ -580,7 +580,7 @@ test("editor layout: focus, study, material, alignment and mobile", async ({ pag
     await sidebar.evaluate((node) => node.setAttribute("data-same-sidebar", "true"));
 
     const screens = [
-      ["Estúdio do caderno", "Material do caderno"],
+      ["Estúdio", "Estúdio"],
       ["Revisão do dia", "Revisão do dia"],
       ["Assistente de IA", "Assistente de IA"],
     ] as const;
@@ -594,7 +594,7 @@ test("editor layout: focus, study, material, alignment and mobile", async ({ pag
       const position = await page.evaluate(() => window.scrollY);
       expect(position).toBeGreaterThan(300);
 
-      await sidebar.getByRole("link", { name: link }).click();
+      await sidebar.getByRole("link", { name: link, exact: true }).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
       await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
       await expect(sidebar).toHaveAttribute("data-same-sidebar", "true");
