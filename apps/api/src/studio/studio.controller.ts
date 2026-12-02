@@ -17,6 +17,7 @@ import type { AuthenticatedRequest } from "../auth/session";
 import { RequirePolicy } from "../policies/require-policy.decorator";
 import { AskNotebookService } from "./ask-notebook.service";
 import { PracticeService } from "./practice.service";
+import { StudioNotebooksService } from "./studio-notebooks.service";
 import { StudioOverviewService } from "./studio-overview.service";
 import { StudioSessionService } from "./studio-session.service";
 
@@ -25,9 +26,16 @@ export class StudioController {
   constructor(
     private readonly practice: PracticeService,
     private readonly askNotebook: AskNotebookService,
+    private readonly studioNotebooks: StudioNotebooksService,
     private readonly studioOverview: StudioOverviewService,
     private readonly studioSession: StudioSessionService,
   ) {}
+
+  @Get("studio")
+  @RequirePolicy("read", "notebook")
+  notebooks(@Req() req: AuthenticatedRequest) {
+    return this.studioNotebooks.summary(req.user!.id);
+  }
 
   @Post("notebooks/:notebookId/studio/session")
   @HttpCode(200)

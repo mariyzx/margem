@@ -122,3 +122,18 @@ export const studioSessionSchema = z.object({
   activities: z.array(sessionActivitySchema),
 });
 export type StudioSessionDto = z.infer<typeof studioSessionSchema>;
+
+export const studioNotebookSummarySchema = z.object({
+  id: z.string(),
+  sources: z.number().int().nonnegative(),
+  practices: z.number().int().nonnegative(),
+  reviewItems: z.number().int().nonnegative(),
+  mastered: z.number().int().nonnegative(),
+  mastery: z.number().int().min(0).max(100).nullable(),
+});
+export type StudioNotebookSummaryDto = z.infer<typeof studioNotebookSummarySchema>;
+
+export const studioNotebooksSchema = z.object({
+  notebooks: z.array(studioNotebookSummarySchema),
+});
+export type StudioNotebooksDto = z.infer<typeof studioNotebooksSchema>;
