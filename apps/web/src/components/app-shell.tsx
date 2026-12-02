@@ -17,8 +17,10 @@ import { messages } from "../messages/pt-br";
 import { APP_SHELL_ID } from "./editor/material-panel";
 import { NotebookSidebar, SIDEBAR_ID } from "./notebook-sidebar";
 import { OpenSidebarButton } from "./open-sidebar-button";
+import { ScreenSkeleton } from "./screen-skeleton";
 import { screenFromPath, ShellContext, type ScreenName } from "./shell-context";
 
+const PENDING_SCREEN_LIMIT_MS = 15_000;
 const EDITABLE = 'input, textarea, select, [contenteditable="true"]';
 const IGNORED_KEYS = new Set([
   "Control",
@@ -37,6 +39,11 @@ interface FocusRequest {
   place: string | null;
   loading: boolean;
   onlyFromBody: boolean;
+}
+
+interface PendingScreen {
+  screen: ScreenName;
+  from: string;
 }
 
 interface NoteCreation {
@@ -93,6 +100,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const headingRef = React.useRef<{ element: HTMLElement; place: string } | null>(null);
   const focusRequestRef = React.useRef<FocusRequest | null>(null);
   const [creation, setCreation] = React.useState<NoteCreation | null>(null);
+  const [pendingScreen, setPendingScreen] = React.useState<PendingScreen | null>(null);
+  const pending = pendingScreen?.from === pathname ? pendingScreen : null;
   useHeaderHeight(topbar, toolbarSlot);
 
   React.useInsertionEffect(() => {
@@ -140,6 +149,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       window.removeEventListener("popstate", cancel);
     };
   }, []);
+
+  React.useEffect(() => {
+    if (!pendingScreen) return;
+    const clear = () => setPendingScreen(null);
+    if (pendingScreen.from !== pathname) {
+      clear();
+      return;
+    }
+    const timer = window.setTimeout(clear, PENDING_SCREEN_LIMIT_MS);
+    window.addEventListener("popstate", clear);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("popstate", clear);
+    };
+  }, [pathname, pendingScreen]);
 
   const focusRequestedHeading = React.useCallback(() => {
     const request = focusRequestRef.current;
@@ -237,10 +261,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   function handleNavigate(target: ScreenName) {
     if (target !== "notes") {
-      moveTo(screenPath(target, workspace.currentNotebookId));
+      const path = screenPath(target, workspace.currentNotebookId);
+      moveTo(path);
       workspace.cancelOpening();
+      setPendingScreen(path === pathname ? null : { screen: target, from: pathname });
       return;
     }
+    setPendingScreen(screen === "notes" ? null : { screen: "notes", from: pathname });
     const { lastNoteId, notebooks } = workspace;
     moveTo(lastNoteId ? notePlace(lastNoteId) : notebookPlace(notebooks[0]));
     workspace.goToLastNote();
@@ -273,7 +300,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <NotebookSidebar
           user={workspace.user}
           notebooks={workspace.notebooks}
-          screen={screen}
+          screen={pending?.screen ?? screen}
+          screenPending={Boolean(pending)}
           selectedNotebookId={workspace.currentNotebookId}
           selectedNoteId={selectedNoteId}
           lastNoteId={workspace.lastNoteId}
@@ -339,10 +367,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 />
               ) : null}
             </AnimatePresence>
-            <div ref={setTopbarSlot} className="min-w-0 flex-1" />
+            <div ref={setTopbarSlot} hidden={Boolean(pending)} className="min-w-0 flex-1" />
           </header>
-          <div ref={setToolbarSlot} className="md:sticky md:top-(--editor-topbar-height) md:z-10" />
-          {children}
+          <div
+            ref={setToolbarSlot}
+            hidden={Boolean(pending)}
+            className="md:sticky md:top-(--editor-topbar-height) md:z-10"
+          />
+          {pending ? (
+            <main className="flex min-w-0 flex-1 flex-col px-4 py-8 md:px-6">
+              <ScreenSkeleton />
+            </main>
+          ) : null}
+          <div hidden={Boolean(pending)} inert={Boolean(pending)} className="contents">
+            {children}
+          </div>
         </div>
 
         <Toast

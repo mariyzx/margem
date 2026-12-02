@@ -16,14 +16,12 @@ interface LinkStubProps extends Omit<React.ComponentProps<"a">, "href"> {
 
 const navigations = vi.hoisted(() => [] as { href: string; prevented: boolean }[]);
 const currentPath = vi.hoisted(() => ({ value: "/estudio/nb" }));
-const linkStatus = vi.hoisted(() => ({ pending: false }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => currentPath.value,
 }));
 
 vi.mock("next/link", () => ({
-  useLinkStatus: () => ({ pending: linkStatus.pending }),
   default: ({ href, scroll, onNavigate, onClick, ...rest }: LinkStubProps) => (
     <a
       {...rest}
@@ -101,7 +99,6 @@ beforeEach(() => {
   listeners = new Set();
   navigations.length = 0;
   currentPath.value = "/estudio/nb";
-  linkStatus.pending = false;
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("min-width") && desktop,
     addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
@@ -335,14 +332,13 @@ describe("navigation", () => {
     expect(preventedWhenCalled).toEqual([true, true]);
   });
 
-  it("shows a spinner and aria-busy on the screen link while its navigation is pending", () => {
-    linkStatus.pending = true;
+  it("does not show a spinner on a screen link", () => {
     render(<NotebookSidebar {...withNotes} screen="notes" />);
     const link = within(screen.getByRole("complementary", { name: "Cadernos" })).getByRole("link", {
       name: /^Revisão do dia$/,
     });
-    expect(link.querySelector("[aria-busy='true']")).not.toBeNull();
-    expect(link.querySelector("svg[class*='animate-spin']")).not.toBeNull();
+    expect(link.querySelector("[aria-busy='true']")).toBeNull();
+    expect(link.querySelector("svg[class*='animate-spin']")).toBeNull();
   });
 
   it.each([

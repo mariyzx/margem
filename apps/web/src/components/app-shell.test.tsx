@@ -1,6 +1,6 @@
 import type { NotebookDto, NoteDto } from "@margem/shared";
 import { ToastProvider, ToastViewport } from "@margem/ui";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { domAnimation, LazyMotion } from "motion/react";
 import * as React from "react";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
@@ -23,7 +23,6 @@ vi.mock("next/navigation", () => import("../test/navigation"));
 vi.mock("next/link", async () => {
   const { LinkStub } = await import("../test/navigation");
   return {
-    useLinkStatus: () => ({ pending: false }),
     default: ({ onNavigate, ...props }: React.ComponentProps<typeof LinkStub>) => (
       <LinkStub
         {...props}
@@ -1191,4 +1190,105 @@ describe("leaving the notes screen with text that was not saved yet", () => {
       expect(fetchNote).toHaveBeenCalledOnce();
     },
   );
+});
+
+describe("opening a screen from the sidebar", () => {
+  const loadingStatus = () => screen.queryByText("Carregando…");
+  const sidebarLink = (name: string | RegExp) =>
+    within(aside()).getByRole("link", { name, hidden: true });
+
+  it("shows the skeleton and highlights the clicked screen while the route loads", async () => {
+    await open("/");
+    await waitFor(() => expect(heading()).toHaveTextContent("Banco de dados"));
+    link.pending = true;
+    clickLink("Revisão do dia");
+    expect(sidebarLink("Revisão do dia")).toHaveAttribute("aria-current", "page");
+    expect(loadingStatus()).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    const old = document.querySelector("#app-content [inert]");
+    expect(old).toHaveAttribute("hidden");
+    expect(old).toHaveTextContent("Banco de dados");
+  });
+
+  it("swaps the skeleton for the arrived screen and focuses its heading", async () => {
+    await open("/");
+    await waitFor(() => expect(heading()).toHaveTextContent("Banco de dados"));
+    link.pending = true;
+    clickLink("Revisão do dia");
+    act(() => navigation.go("/revisar"));
+    expect(loadingStatus()).toBeNull();
+    expect(document.querySelector("#app-content [inert]")).toBeNull();
+    expect(heading()).toHaveTextContent("Revisão do dia");
+    expect(heading()).toHaveFocus();
+    expect(sidebarLink("Revisão do dia")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("hides the old title in the top bar while pending", async () => {
+    await open("/revisar");
+    link.pending = true;
+    clickLink("Assistente de IA");
+    expect(screen.getByRole("banner")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    const slot = document.querySelector("#app-content header > div:last-child");
+    expect(slot).toHaveAttribute("hidden");
+  });
+
+  it("goes back to the current screen when the browser goes back", async () => {
+    await open("/");
+    await waitFor(() => expect(heading()).toHaveTextContent("Banco de dados"));
+    link.pending = true;
+    clickLink("Revisão do dia");
+    act(() => window.dispatchEvent(new PopStateEvent("popstate")));
+    expect(loadingStatus()).toBeNull();
+    expect(heading()).toHaveTextContent("Banco de dados");
+    expect(sidebarLink("Revisão do dia")).not.toHaveAttribute("aria-current");
+  });
+
+  it("replaces the pending screen when another link is clicked", async () => {
+    await open("/revisar");
+    link.pending = true;
+    clickLink("Assistente de IA");
+    clickLink(/^Estúdio/);
+    expect(sidebarLink(/^Estúdio/)).toHaveAttribute("aria-current", "page");
+    expect(sidebarLink("Assistente de IA")).not.toHaveAttribute("aria-current");
+  });
+
+  it("gives up after 15 seconds without a new address", async () => {
+    await open("/revisar");
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    link.pending = true;
+    clickLink("Assistente de IA");
+    expect(loadingStatus()).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(14_999));
+    expect(loadingStatus()).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1));
+    expect(loadingStatus()).toBeNull();
+    expect(heading()).toHaveTextContent("Revisão do dia");
+  });
+
+  it("does not wait for a modified click that opens elsewhere", async () => {
+    await open("/revisar");
+    link.pending = true;
+    fireEvent.click(screen.getByRole("link", { name: "Assistente de IA" }), { ctrlKey: true });
+    expect(loadingStatus()).toBeNull();
+    expect(heading()).toHaveTextContent("Revisão do dia");
+  });
+
+  it("does not wait when the clicked screen is the current one", async () => {
+    await open("/revisar");
+    link.pending = true;
+    clickLink("Revisão do dia");
+    expect(loadingStatus()).toBeNull();
+    expect(heading()).toHaveTextContent("Revisão do dia");
+  });
+
+  it("does not wait when changing notes inside the notes screen", async () => {
+    await open("/");
+    await waitFor(() => expect(heading()).toHaveTextContent("Banco de dados"));
+    clickButton(/^Redes/);
+    expect(loadingStatus()).toBeNull();
+  });
 });
