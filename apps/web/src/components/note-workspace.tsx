@@ -52,6 +52,7 @@ interface NoteWorkspaceProps {
   onCreateNotebook: (values: { name: string; color: NotebookColor }) => Promise<void>;
   onCreateNote: (notebookId: string, sourceId?: string) => Promise<void>;
   creatingNoteIn: (notebookId: string) => boolean;
+  onError: (message: string) => void;
   onSaveNote: (
     noteId: string,
     values: {
@@ -78,6 +79,7 @@ export function NoteWorkspace({
   onCreateNotebook,
   onCreateNote,
   creatingNoteIn,
+  onError,
   onSaveNote,
   layout,
   onLayoutChange,
@@ -486,8 +488,12 @@ export function NoteWorkspace({
               setQuestionDraft(null);
             }}
             onDeleteQuestion={async (id) => {
-              await deleteQuestion(id);
-              setQuestions((prev) => prev.filter((q) => q.id !== id));
+              try {
+                await deleteQuestion(id);
+                setQuestions((prev) => prev.filter((q) => q.id !== id));
+              } catch {
+                onError(messages.margin.deleteError);
+              }
             }}
             onHighlightBlock={handleHighlightBlock}
             aiReview={

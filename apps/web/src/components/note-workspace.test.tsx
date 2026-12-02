@@ -24,6 +24,7 @@ vi.mock("../lib/api", async (importOriginal) => {
   return {
     ...original,
     fetchQuestions: vi.fn(),
+    deleteQuestion: vi.fn(),
     fetchSource: vi.fn(),
     approveQuestion: vi.fn(),
     discardQuestion: vi.fn(),
@@ -39,6 +40,7 @@ import {
   approveQuestion,
   createLinkSource,
   createTextSource,
+  deleteQuestion,
   deleteSource,
   discardQuestion,
   fetchQuestions,
@@ -130,6 +132,7 @@ interface HostProps {
   onLayoutChange?: (patch: Partial<EditorLayout>) => void;
   creatingNotebook?: boolean;
   selectedNote?: NoteDto;
+  onError?: (message: string) => void;
 }
 
 function Host({
@@ -137,6 +140,7 @@ function Host({
   onLayoutChange,
   creatingNotebook = false,
   selectedNote = note,
+  onError = () => undefined,
 }: HostProps) {
   const [layout, setLayout] = React.useState(baseLayout);
   return (
@@ -151,6 +155,7 @@ function Host({
         onCreateNotebook={async () => undefined}
         onCreateNote={async () => undefined}
         creatingNoteIn={() => false}
+        onError={onError}
         onSaveNote={onSaveNote ?? (async () => true)}
         layout={layout}
         onLayoutChange={(patch) => {
@@ -183,6 +188,7 @@ function renderBare(overrides: Partial<React.ComponentProps<typeof NoteWorkspace
       onCreateNotebook={async () => undefined}
       onCreateNote={async () => undefined}
       creatingNoteIn={() => false}
+      onError={() => undefined}
       onSaveNote={async () => true}
       layout={baseLayout}
       onLayoutChange={() => undefined}
@@ -216,6 +222,25 @@ describe("NoteWorkspace", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Transações");
     expect(screen.getByLabelText(messages.notes.titlePlaceholder)).toHaveValue("Transações");
     expect(screen.getByLabelText(messages.notes.titlePlaceholder)).not.toHaveAttribute("readonly");
+  });
+
+  it("reports a failed question deletion through onError and keeps the question", async () => {
+    vi.mocked(deleteQuestion).mockRejectedValue(new Error("boom"));
+    const onError = vi.fn();
+    await renderReady({ onError });
+    fireEvent.click(screen.getByRole("button", { name: /margem, 3 perguntas/ }));
+
+    const trash = (
+      await screen.findAllByRole("button", {
+        name: messages.margin.deleteAriaLabel,
+      })
+    )[0]!;
+    fireEvent.click(trash);
+
+    await waitFor(() => expect(onError).toHaveBeenCalledWith(messages.margin.deleteError));
+    expect(screen.getAllByRole("button", { name: messages.margin.deleteAriaLabel })).toHaveLength(
+      2,
+    );
   });
 
   it("uses the untitled note name as the heading while the title is empty", async () => {

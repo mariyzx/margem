@@ -69,6 +69,7 @@ export default function HomePage() {
               onCreateNotebook={workspace.createNotebook}
               onCreateNote={workspace.createNote}
               creatingNoteIn={workspace.creatingNoteIn}
+              onError={workspace.setError}
               onSaveNote={workspace.saveNote}
               layout={layout}
               onLayoutChange={updateLayout}

@@ -145,6 +145,7 @@ export const messages = {
     deleteAriaLabel: "Apagar pergunta",
     loadError: "Não foi possível carregar as perguntas.",
     saveError: "Não foi possível salvar a pergunta.",
+    deleteError: "Não foi possível apagar a pergunta. Tente de novo.",
   },
   aiReview: {
     title: "IA, revise",
