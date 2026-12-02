@@ -12,7 +12,11 @@ const base: Omit<NotebookCardModel, "state"> = {
 
 describe("NotebookCard", () => {
   it("is one link named after the notebook, with mastery and counts", () => {
-    render(<NotebookCard card={{ ...base, state: { kind: "ready", mastery: 65, sources: 4, practices: 37 } }} />);
+    render(
+      <NotebookCard
+        card={{ ...base, state: { kind: "ready", mastery: 65, sources: 4, practices: 37 } }}
+      />,
+    );
     const link = screen.getByRole("link", { name: /System Design/ });
     expect(link).toHaveAttribute("href", "/estudio/nb1");
     expect(link).toHaveTextContent("Você domina");
@@ -22,7 +26,11 @@ describe("NotebookCard", () => {
   });
 
   it("hides the percentage when nothing was reviewed yet", () => {
-    render(<NotebookCard card={{ ...base, state: { kind: "ready", mastery: null, sources: 1, practices: 0 } }} />);
+    render(
+      <NotebookCard
+        card={{ ...base, state: { kind: "ready", mastery: null, sources: 1, practices: 0 } }}
+      />,
+    );
     expect(screen.getByRole("link")).not.toHaveTextContent("%");
     expect(screen.getByRole("link")).toHaveTextContent("1 fonte · 0 práticas");
   });

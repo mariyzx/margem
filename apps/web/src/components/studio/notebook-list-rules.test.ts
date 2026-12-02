@@ -5,7 +5,10 @@ import { notebookCards } from "./notebook-list-rules";
 
 const notebook = (id: string, name: string): NotebookDto =>
   ({ id, name, color: "bic" }) as NotebookDto;
-const summary = (id: string, overrides: Partial<StudioNotebookSummaryDto> = {}): StudioNotebookSummaryDto => ({
+const summary = (
+  id: string,
+  overrides: Partial<StudioNotebookSummaryDto> = {},
+): StudioNotebookSummaryDto => ({
   id,
   sources: 2,
   practices: 5,
@@ -24,13 +27,19 @@ describe("notebookCards", () => {
       notebooks: [summary("nb1"), summary("nb 3", { sources: 0 }), summary("nb2")],
     });
     expect(cards.map((card) => card.name)).toEqual(["Redes", "Sistemas", "Vazio"]);
-    expect(cards.map((card) => card.href)).toEqual(["/estudio/nb2", "/estudio/nb1", "/estudio/nb%203"]);
+    expect(cards.map((card) => card.href)).toEqual([
+      "/estudio/nb2",
+      "/estudio/nb1",
+      "/estudio/nb%203",
+    ]);
   });
 
   it("marks a notebook without sources as empty, even when it is missing from the summary", () => {
     const cards = notebookCards(sidebar, {
       status: "ready",
-      notebooks: [summary("nb1", { sources: 0, practices: 0, reviewItems: 0, mastered: 0, mastery: null })],
+      notebooks: [
+        summary("nb1", { sources: 0, practices: 0, reviewItems: 0, mastered: 0, mastery: null }),
+      ],
     });
     expect(cards.find((card) => card.id === "nb1")!.state).toEqual({ kind: "empty" });
     expect(cards.find((card) => card.id === "nb2")!.state).toEqual({ kind: "empty" });

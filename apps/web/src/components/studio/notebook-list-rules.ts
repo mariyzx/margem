@@ -19,7 +19,10 @@ export interface NotebookCardModel {
   state: CardState;
 }
 
-export function notebookCards(notebooks: NotebookDto[], summary: SummaryState): NotebookCardModel[] {
+export function notebookCards(
+  notebooks: NotebookDto[],
+  summary: SummaryState,
+): NotebookCardModel[] {
   const byId =
     summary.status === "ready" ? new Map(summary.notebooks.map((item) => [item.id, item])) : null;
   return notebooks.map((notebook) => ({

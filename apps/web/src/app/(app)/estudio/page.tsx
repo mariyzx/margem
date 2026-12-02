@@ -23,7 +23,8 @@ export default function StudioNotebooksPage() {
     setSummary({ status: "loading" });
     try {
       const result = await fetchStudioNotebooks();
-      if (requestIdRef.current === requestId) setSummary({ status: "ready", notebooks: result.notebooks });
+      if (requestIdRef.current === requestId)
+        setSummary({ status: "ready", notebooks: result.notebooks });
     } catch (error) {
       if (requestIdRef.current !== requestId) return;
       if (error instanceof ApiError && error.status === 401) {
@@ -49,7 +50,10 @@ export default function StudioNotebooksPage() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
         <ScreenHeading className="text-3xl leading-tight md:text-4xl">{text.title}</ScreenHeading>
         {summary.status === "error" ? (
-          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-paper p-4 shadow-xs">
+          <div
+            role="alert"
+            className="flex flex-wrap items-center gap-3 rounded-lg bg-paper p-4 shadow-xs"
+          >
             <p className="text-sm text-ink-muted">{text.listLoadError}</p>
             <Button type="button" variant="secondary" onClick={() => void loadSummary()}>
               {text.retry}
@@ -58,11 +62,18 @@ export default function StudioNotebooksPage() {
         ) : null}
         {status === "ready" && notebooks.length === 0 ? (
           <div className="rounded-lg bg-paper p-8 shadow-xs">
-            <h2 className="font-serif text-xl font-semibold text-ink">{messages.notebooks.emptyTitle}</h2>
-            <p className="mt-2 max-w-prose text-sm text-ink-muted">{messages.notebooks.emptyDescription}</p>
+            <h2 className="font-serif text-xl font-semibold text-ink">
+              {messages.notebooks.emptyTitle}
+            </h2>
+            <p className="mt-2 max-w-prose text-sm text-ink-muted">
+              {messages.notebooks.emptyDescription}
+            </p>
           </div>
         ) : (
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(17.5rem,1fr))] gap-5" aria-busy={status !== "ready" || undefined}>
+          <ul
+            className="grid grid-cols-[repeat(auto-fill,minmax(17.5rem,1fr))] gap-5"
+            aria-busy={status !== "ready" || undefined}
+          >
             {cards.map((card) => (
               <li key={card.id}>
                 <NotebookCard card={card} />

@@ -517,7 +517,10 @@ describe("studio notebook list", () => {
     const main = within(screen.getByRole("main"));
     await main.findByText("75%");
     const cards = main.getAllByRole("link");
-    expect(cards.map((card) => card.getAttribute("href"))).toEqual(["/estudio/nb1", "/estudio/nb2"]);
+    expect(cards.map((card) => card.getAttribute("href"))).toEqual([
+      "/estudio/nb1",
+      "/estudio/nb2",
+    ]);
     expect(cards[0]).toHaveAccessibleName(/System Design/);
     expect(cards[0]).toHaveTextContent("Ainda sem material");
     expect(cards[1]).toHaveAccessibleName(/Biologia Molecular/);
@@ -526,7 +529,9 @@ describe("studio notebook list", () => {
   });
 
   it("shows the error with a retry and keeps the notebook names", async () => {
-    vi.mocked(fetchStudioNotebooks).mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ notebooks: [] });
+    vi.mocked(fetchStudioNotebooks)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue({ notebooks: [] });
     await open("/estudio", <StudioNotebooksPage />);
     expect(await screen.findByText(messages.studio.listLoadError)).toBeInTheDocument();
     const main = within(screen.getByRole("main"));

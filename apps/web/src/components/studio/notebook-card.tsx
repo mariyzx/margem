@@ -25,8 +25,14 @@ export function NotebookCard({ card }: { card: NotebookCardModel }) {
       )}
     >
       <span className="flex items-center gap-2">
-        <span aria-hidden="true" className={cn("h-2.5 w-2.5 shrink-0 rounded-full", COLOR_DOT_CLASSES[card.color])} />
-        <h2 id={titleId} className="truncate font-serif text-xl leading-snug font-semibold text-ink">
+        <span
+          aria-hidden="true"
+          className={cn("h-2.5 w-2.5 shrink-0 rounded-full", COLOR_DOT_CLASSES[card.color])}
+        />
+        <h2
+          id={titleId}
+          className="truncate font-serif text-xl leading-snug font-semibold text-ink"
+        >
           {card.name}
         </h2>
       </span>
@@ -46,17 +52,22 @@ function CardBody({ card }: { card: NotebookCardModel }) {
     );
   }
   if (state.kind === "unavailable") return null;
-  if (state.kind === "empty") return <span className="text-sm text-ink-muted">{text.noMaterial}</span>;
+  if (state.kind === "empty")
+    return <span className="text-sm text-ink-muted">{text.noMaterial}</span>;
   const level = masteryLevel(state.mastery);
   return (
     <span className="flex flex-col gap-1">
       {state.mastery === null ? null : (
         <span className="text-sm text-ink-muted">
           {text.mastery}{" "}
-          <span className={cn("font-serif text-2xl font-semibold", VALUE_COLOR[level])}>{state.mastery}%</span>
+          <span className={cn("font-serif text-2xl font-semibold", VALUE_COLOR[level])}>
+            {state.mastery}%
+          </span>
         </span>
       )}
-      <span className="text-sm text-ink-muted">{text.notebookCounts(state.sources, state.practices)}</span>
+      <span className="text-sm text-ink-muted">
+        {text.notebookCounts(state.sources, state.practices)}
+      </span>
     </span>
   );
 }
