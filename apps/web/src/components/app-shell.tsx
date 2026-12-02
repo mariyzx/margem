@@ -214,8 +214,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const { cancelOpening } = workspace;
   const shell = React.useMemo(
-    () => ({ layout, updateLayout, topbarSlot, toolbarSlot, registerHeading, cancelOpening }),
-    [cancelOpening, layout, registerHeading, toolbarSlot, topbarSlot, updateLayout],
+    () => ({
+      layout,
+      updateLayout,
+      topbarSlot,
+      toolbarSlot,
+      screenPending: Boolean(pending),
+      registerHeading,
+      cancelOpening,
+    }),
+    [cancelOpening, layout, pending, registerHeading, toolbarSlot, topbarSlot, updateLayout],
   );
 
   if (workspace.status === "error") {
@@ -259,6 +267,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return request;
   }
 
+  function leaveForNotes() {
+    setPendingScreen(screen === "notes" ? null : { screen: "notes", from: pathname });
+  }
+
   function handleNavigate(target: ScreenName) {
     if (target !== "notes") {
       const path = screenPath(target, workspace.currentNotebookId);
@@ -267,7 +279,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       setPendingScreen(path === pathname ? null : { screen: target, from: pathname });
       return;
     }
-    setPendingScreen(screen === "notes" ? null : { screen: "notes", from: pathname });
+    leaveForNotes();
     const { lastNoteId, notebooks } = workspace;
     moveTo(lastNoteId ? notePlace(lastNoteId) : notebookPlace(notebooks[0]));
     workspace.goToLastNote();
@@ -311,14 +323,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onCollapse={() => updateLayout({ sidebarOpen: false })}
           onNavigate={handleNavigate}
           onSelectNotebook={(notebookId) => {
+            leaveForNotes();
             moveTo(notebookPlace(workspace.notebooks.find((item) => item.id === notebookId)));
             workspace.goToNotebook(notebookId);
           }}
           onSelectNote={(_notebookId, noteId) => {
+            leaveForNotes();
             moveTo(notePlace(noteId));
             workspace.goToNote(noteId);
           }}
           onStartNewNotebook={() => {
+            leaveForNotes();
             moveTo("form");
             workspace.startNewNotebook();
           }}
@@ -367,7 +382,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 />
               ) : null}
             </AnimatePresence>
-            <div ref={setTopbarSlot} hidden={Boolean(pending)} className="min-w-0 flex-1" />
+            <div
+              ref={setTopbarSlot}
+              data-topbar-title
+              hidden={Boolean(pending)}
+              className="min-w-0 flex-1"
+            />
           </header>
           <div
             ref={setToolbarSlot}
@@ -379,7 +399,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <ScreenSkeleton />
             </main>
           ) : null}
-          <div hidden={Boolean(pending)} inert={Boolean(pending)} className="contents">
+          <div
+            data-pending-screen={pending ? "" : undefined}
+            hidden={Boolean(pending)}
+            inert={Boolean(pending)}
+            className="contents"
+          >
             {children}
           </div>
         </div>

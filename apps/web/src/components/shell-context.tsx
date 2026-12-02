@@ -11,6 +11,7 @@ export interface Shell {
   updateLayout: (patch: EditorLayoutPatch) => void;
   topbarSlot: HTMLElement | null;
   toolbarSlot: HTMLElement | null;
+  screenPending: boolean;
   registerHeading: (element: HTMLElement) => () => void;
   cancelOpening: () => void;
 }
@@ -20,6 +21,7 @@ export const ShellContext = React.createContext<Shell>({
   updateLayout: () => undefined,
   topbarSlot: null,
   toolbarSlot: null,
+  screenPending: false,
   registerHeading: () => () => undefined,
   cancelOpening: () => undefined,
 });

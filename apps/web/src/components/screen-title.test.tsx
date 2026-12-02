@@ -11,6 +11,7 @@ function shellWith(patch: Partial<Shell>): Shell {
     updateLayout: vi.fn(),
     topbarSlot: null,
     toolbarSlot: null,
+    screenPending: false,
     registerHeading: () => () => undefined,
     cancelOpening: () => undefined,
     ...patch,

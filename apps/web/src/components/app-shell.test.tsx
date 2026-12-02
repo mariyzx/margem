@@ -1205,7 +1205,7 @@ describe("opening a screen from the sidebar", () => {
     expect(sidebarLink("Revisão do dia")).toHaveAttribute("aria-current", "page");
     expect(loadingStatus()).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
-    const old = document.querySelector("#app-content [inert]");
+    const old = document.querySelector("[data-pending-screen]");
     expect(old).toHaveAttribute("hidden");
     expect(old).toHaveTextContent("Banco de dados");
   });
@@ -1217,7 +1217,7 @@ describe("opening a screen from the sidebar", () => {
     clickLink("Revisão do dia");
     act(() => navigation.go("/revisar"));
     expect(loadingStatus()).toBeNull();
-    expect(document.querySelector("#app-content [inert]")).toBeNull();
+    expect(document.querySelector("[data-pending-screen]")).toBeNull();
     expect(heading()).toHaveTextContent("Revisão do dia");
     expect(heading()).toHaveFocus();
     expect(sidebarLink("Revisão do dia")).toHaveAttribute("aria-current", "page");
@@ -1227,10 +1227,12 @@ describe("opening a screen from the sidebar", () => {
     await open("/revisar");
     link.pending = true;
     clickLink("Assistente de IA");
-    expect(screen.getByRole("banner")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
-    const slot = document.querySelector("#app-content header > div:last-child");
-    expect(slot).toHaveAttribute("hidden");
+    const slot = document.querySelector<HTMLElement>("[data-topbar-title]")!;
+    expect(slot).not.toBeVisible();
+    expect(within(slot).getByText("Revisão do dia")).not.toBeVisible();
+    act(() => navigation.go("/configuracoes/ia"));
+    expect(slot).toBeVisible();
+    expect(within(slot).getByText("Assistente de IA")).toBeVisible();
   });
 
   it("goes back to the current screen when the browser goes back", async () => {
@@ -1267,6 +1269,72 @@ describe("opening a screen from the sidebar", () => {
     act(() => vi.advanceTimersByTime(1));
     expect(loadingStatus()).toBeNull();
     expect(heading()).toHaveTextContent("Revisão do dia");
+  });
+
+  it("covers a navigation to notes from another screen with the router held", async () => {
+    await open("/revisar");
+    const release = navigation.hold();
+    onTestFinished(release);
+    clickLink(LOGO);
+    expect(loadingStatus()).toBeInTheDocument();
+    expect(sidebarLink("Revisão do dia")).not.toHaveAttribute("aria-current");
+  });
+
+  it("covers selecting a note from another screen and shows it on arrival", async () => {
+    await open("/revisar");
+    const release = navigation.hold();
+    clickButton(NOTE_ITEM);
+    expect(loadingStatus()).toBeInTheDocument();
+    expect(sidebarLink("Revisão do dia")).not.toHaveAttribute("aria-current");
+    act(() => release());
+    await waitFor(() => expect(heading()).toHaveTextContent("Banco de dados"));
+    expect(loadingStatus()).toBeNull();
+  });
+
+  it.each([
+    ["a notebook", () => clickButton(/^Redes/)],
+    ["a new notebook", () => clickButton("Novo caderno")],
+  ])("covers selecting %s from another screen", async (_name, act_) => {
+    await open("/revisar");
+    const release = navigation.hold();
+    onTestFinished(release);
+    act_();
+    expect(loadingStatus()).toBeInTheDocument();
+  });
+
+  it("replaces a pending Studio with the notes screen when a note is chosen", async () => {
+    await open("/revisar");
+    const release = navigation.hold();
+    onTestFinished(release);
+    link.pending = true;
+    clickLink(/^Estúdio/);
+    expect(sidebarLink(/^Estúdio/)).toHaveAttribute("aria-current", "page");
+    clickButton(NOTE_ITEM);
+    expect(sidebarLink(/^Estúdio/)).not.toHaveAttribute("aria-current");
+    expect(loadingStatus()).toBeInTheDocument();
+  });
+
+  it("hides the material panel while pending without closing it", async () => {
+    await open(
+      "/",
+      <>
+        <Screen />
+        <MaterialPanel open onClose={() => undefined}>
+          Material
+        </MaterialPanel>
+      </>,
+    );
+    const panel = () =>
+      screen.queryByRole("complementary", { name: messages.layout.materialTitle });
+    expect(panel()).toBeInTheDocument();
+    link.pending = true;
+    clickLink("Revisão do dia");
+    expect(panel()).toBeNull();
+    const hiddenPanel = document.getElementById("material-panel")!;
+    expect(hiddenPanel).toHaveAttribute("hidden");
+    expect(hiddenPanel).toHaveAttribute("inert");
+    act(() => window.dispatchEvent(new PopStateEvent("popstate")));
+    expect(panel()).toBeInTheDocument();
   });
 
   it("does not wait for a modified click that opens elsewhere", async () => {
