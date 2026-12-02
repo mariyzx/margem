@@ -44,13 +44,10 @@ interface NoteCreation {
   knownIds: Set<string>;
 }
 
-function screenPath(
-  screen: Exclude<ScreenName, "notes">,
-  currentNotebookId: string | null,
-): string {
+function screenPath(screen: Exclude<ScreenName, "notes">): string {
   if (screen === "review") return "/revisar";
   if (screen === "assistant") return "/configuracoes/ia";
-  return `/estudio/${encodeURIComponent(currentNotebookId ?? "")}`;
+  return "/estudio";
 }
 
 const notePlace = (noteId: string) => `note:${noteId}`;
@@ -235,7 +232,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   function handleNavigate(target: ScreenName) {
     if (target !== "notes") {
-      moveTo(screenPath(target, workspace.currentNotebookId));
+      moveTo(screenPath(target));
       workspace.cancelOpening();
       return;
     }

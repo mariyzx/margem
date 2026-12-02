@@ -19,4 +19,5 @@ Cada arquivo registra uma decisão: contexto, o que foi decidido, alternativas e
 | [013](013-ia-so-com-conta-da-pessoa.md) | IA só com a conta da pessoa, sem Ollama em produção | Aceita |
 | [015](015-layout-do-editor.md) | Editor com laterais recolhíveis e texto largo opcional | Aceita |
 | [017](017-papel-e-transicoes.md) | Tema claro em tom de papel e transições nos painéis | Aceita |
-| [018](018-barra-em-todas-as-telas.md) | Barra de cadernos em todas as telas | Aceita |
+| [018](018-barra-em-todas-as-telas.md) | Barra de cadernos em todas as telas | Aceita; decisão 8 substituída por 019 |
+| [019](019-estudio-lista-de-cadernos.md) | Estúdio abre a lista de cadernos | Aceita |

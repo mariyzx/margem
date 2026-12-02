@@ -13,7 +13,7 @@ const BAR_COLOR: Record<MasteryLevel, string> = {
   strong: "bg-correct",
 };
 
-const VALUE_COLOR: Record<MasteryLevel, string> = {
+export const VALUE_COLOR: Record<MasteryLevel, string> = {
   none: "text-ink-muted",
   weak: "text-ink",
   growing: "text-bic",

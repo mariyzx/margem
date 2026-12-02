@@ -124,7 +124,8 @@ test("phase 3 AI journey with a simulated provider: suggest -> source -> studio 
   await page.getByRole("button", { name: "Anexar material à nota" }).click();
   await expect(page.getByRole("button", { name: "Abrir o material" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Estúdio do caderno" }).click();
+  await page.getByRole("link", { name: "Estúdio", exact: true }).click();
+  await page.getByRole("link", { name: /Sistemas Distribuídos/ }).click();
   await expect(page.getByRole("heading", { name: "Material do caderno" })).toBeVisible(
     FIRST_ROUTE_LOAD,
   );

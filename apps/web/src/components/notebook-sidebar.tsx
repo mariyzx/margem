@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@margem/config/cn";
-import type { AuthUser, NotebookColor, NotebookDto } from "@margem/shared";
+import type { AuthUser, NotebookDto } from "@margem/shared";
 import { Button, Popover, PopoverContent, PopoverTrigger, SidebarItem } from "@margem/ui";
 import {
   BookOpen,
@@ -19,13 +19,13 @@ import {
 import { MOTION_DURATIONS, MOTION_EASINGS } from "@margem/config/motion";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import * as React from "react";
 import { noteHref } from "../lib/note-address";
 import { useHasChanged } from "../lib/use-has-changed";
 import { useMediaQuery } from "../lib/use-media-query";
 import { messages } from "../messages/pt-br";
 import { ModalFocusScope } from "./modal-focus-scope";
+import { COLOR_DOT_CLASSES } from "./notebook-colors";
 import { NotebookSearch } from "./notebook-search";
 import { Reveal } from "./reveal";
 import type { ScreenName } from "./shell-context";
@@ -36,24 +36,15 @@ export const SIDEBAR_ID = "notebook-sidebar";
 
 const EASE = [...MOTION_EASINGS.out] as [number, number, number, number];
 
-const COLOR_DOT_CLASSES: Record<NotebookColor, string> = {
-  bic: "bg-bic",
-  correct: "bg-correct",
-  turma: "bg-turma",
-  marker: "bg-marker",
-  ink: "bg-ink",
-};
-
 interface ScreenLinkProps {
   href: string;
   current: boolean;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-  detail?: string;
   onNavigate: () => void;
   children: React.ReactNode;
 }
 
-function ScreenLink({ href, current, icon: Icon, detail, onNavigate, children }: ScreenLinkProps) {
+function ScreenLink({ href, current, icon: Icon, onNavigate, children }: ScreenLinkProps) {
   return (
     <Link
       href={href}
@@ -66,14 +57,7 @@ function ScreenLink({ href, current, icon: Icon, detail, onNavigate, children }:
       )}
     >
       <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-      <span className="min-w-0">
-        <span className="block">{children}</span>
-        {detail ? (
-          <span className="block truncate text-xs font-normal text-ink-muted" title={detail}>
-            {detail}
-          </span>
-        ) : null}
-      </span>
+      <span className="min-w-0">{children}</span>
     </Link>
   );
 }
@@ -141,10 +125,7 @@ export function NotebookSidebar({
   };
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const menuOpen = !isDesktop && mobileOpen;
-  const currentNotebook = notebooks.find((item) => item.id === selectedNotebookId);
   const currentNoteId = screen === "notes" ? selectedNoteId : null;
-  const pathname = usePathname();
-  const studioHref = currentNotebook ? `/estudio/${encodeURIComponent(currentNotebook.id)}` : "";
   const toggled = useHasChanged(desktopOpen);
   const [confirmingNoteId, setConfirmingNoteId] = React.useState<string | null>(null);
   const [loadingMoreIds, setLoadingMoreIds] = React.useState<Set<string>>(() => new Set());
@@ -271,17 +252,14 @@ export function NotebookSidebar({
               >
                 {messages.review.navLink}
               </ScreenLink>
-              {currentNotebook ? (
-                <ScreenLink
-                  href={studioHref}
-                  current={screen === "studio" && pathname === studioHref}
-                  icon={LibraryBig}
-                  detail={currentNotebook.name}
-                  onNavigate={() => onNavigate("studio")}
-                >
-                  {messages.studio.navLink}
-                </ScreenLink>
-              ) : null}
+              <ScreenLink
+                href="/estudio"
+                current={screen === "studio"}
+                icon={LibraryBig}
+                onNavigate={() => onNavigate("studio")}
+              >
+                {messages.studio.navLink}
+              </ScreenLink>
               <ScreenLink
                 href="/configuracoes/ia"
                 current={screen === "assistant"}

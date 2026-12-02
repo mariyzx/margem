@@ -29,7 +29,7 @@ export function useShell(): Shell {
 }
 
 export function screenFromPath(pathname: string): ScreenName {
-  if (pathname.startsWith("/estudio/")) return "studio";
+  if (pathname === "/estudio" || pathname.startsWith("/estudio/")) return "studio";
   if (pathname === "/revisar") return "review";
   if (pathname === "/configuracoes/ia") return "assistant";
   return "notes";

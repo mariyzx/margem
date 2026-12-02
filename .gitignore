@@ -22,3 +22,7 @@ playwright-report/
 
 # Caddy IP blocklist: lives only on the VPS (see infra/caddy/blocklist/README.md)
 infra/caddy/blocklist/*.caddy
+
+# Superpowers specs, plans and agent scratch (local only)
+docs/superpowers/
+.superpowers/

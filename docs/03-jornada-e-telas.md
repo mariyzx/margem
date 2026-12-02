@@ -20,7 +20,7 @@ Regra geral: **web pra escrever e organizar** (teclado, depois da aula); **celul
 
 Todas no canvas do protótipo, com o nome da prancha entre parênteses.
 
-A nota, o Estúdio, a Revisão do dia e o Assistente de IA usam a mesma barra ([protótipo aprovado](https://claude.ai/artifact/5tF4LDbSsRm49F9pJaudzQ), ADR-018). No celular, ela é um menu. A nota abre em `/#note=<id>`, e um caderno vazio, em `/#notebook=<id>`.
+A nota, o Estúdio, a Revisão do dia e o Assistente de IA usam a mesma barra ([protótipo aprovado](https://claude.ai/artifact/5tF4LDbSsRm49F9pJaudzQ), ADR-018). No celular, ela é um menu. A nota abre em `/#note=<id>`, e um caderno vazio, em `/#notebook=<id>`. O Estúdio abre em `/estudio` (lista de cadernos) e `/estudio/<id>` (um caderno).
 
 | Tela | Prancha | Status |
 | --- | --- | --- |
@@ -29,6 +29,7 @@ A nota, o Estúdio, a Revisão do dia e o Assistente de IA usam a mesma barra ([
 | Nova nota (material + escrita contínua) | `NovaNota` | desenhada |
 | Editor com margem, modo Estudar, revisão (web) | `Web` | desenhada |
 | Estúdio (visão geral, ler e praticar, sessão guiada) | `Estudio` | desenhada |
+| Estúdio: lista de cadernos | — | sem protótipo, spec 2026-12-02 |
 | Turma | `Turma` | desenhada |
 | Configurações: assistente de IA | `Configuracoes` | desenhada |
 | Celular: início com revisão do dia | `CelularInicio` | desenhada |

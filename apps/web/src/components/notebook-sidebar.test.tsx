@@ -237,7 +237,7 @@ describe("navigation", () => {
 
   it.each([
     ["review", "Revisão do dia"],
-    ["studio", "Estúdio do caderno"],
+    ["studio", "Estúdio"],
     ["assistant", "Assistente de IA"],
   ] as const)("marks only the %s screen", (screenName, label) => {
     render(<NotebookSidebar {...withNotes} screen={screenName} lastNoteId="n1" />);
@@ -248,12 +248,17 @@ describe("navigation", () => {
     expect(screen.getByRole("button", { name: /^Nota n1.*Você estava aqui/ })).toBeInTheDocument();
   });
 
-  it("shows the notebook in a single Studio link", () => {
+  it("opens the Studio notebook list from a single link without the notebook name", () => {
     render(<NotebookSidebar {...withNotes} screen="studio" />);
     const links = screen.getAllByRole("link", { name: /Estúdio/ });
     expect(links).toHaveLength(1);
-    expect(links[0]).toHaveTextContent("System Design");
-    expect(links[0]).toHaveAttribute("href", "/estudio/nb");
+    expect(links[0]).toHaveAttribute("href", "/estudio");
+    expect(links[0]).not.toHaveTextContent("System Design");
+  });
+
+  it("shows the Studio link without notebooks", () => {
+    render(<NotebookSidebar {...withNotes} notebooks={[]} selectedNotebookId={null} />);
+    expect(screen.getByRole("link", { name: "Estúdio" })).toHaveAttribute("href", "/estudio");
   });
 
   it("marks the open note, without saying the person was there", () => {
@@ -266,7 +271,7 @@ describe("navigation", () => {
 
   it.each([
     ["review", "Revisão do dia"],
-    ["studio", "Estúdio do caderno"],
+    ["studio", "Estúdio"],
     ["assistant", "Assistente de IA"],
   ] as const)(
     "moves the mark from the note to the %s screen while the note is still closing",
@@ -282,31 +287,18 @@ describe("navigation", () => {
     },
   );
 
-  it("does not mark the Studio link while the Studio of a missing notebook is open", () => {
-    currentPath.value = "/estudio/missing";
-    render(<NotebookSidebar {...withNotes} screen="studio" selectedNoteId={null} />);
-    const link = screen.getByRole("link", { name: /Estúdio/ });
-    expect(link).toHaveAttribute("href", "/estudio/nb");
-    expect(link).not.toHaveAttribute("aria-current");
-    expect(link).not.toHaveClass("bg-selected");
-    expect(document.querySelectorAll("[aria-current]")).toHaveLength(0);
-  });
-
-  it("compares the encoded path the Studio link uses", () => {
-    currentPath.value = "/estudio/a%20b%2Fc";
-    const notebook = { ...withNotes.notebooks[0]!, id: "a b/c" };
-    render(
-      <NotebookSidebar
-        {...withNotes}
-        screen="studio"
-        notebooks={[notebook]}
-        selectedNotebookId={notebook.id}
-      />,
-    );
-    const link = screen.getByRole("link", { name: /Estúdio/ });
-    expect(link).toHaveAttribute("href", "/estudio/a%20b%2Fc");
-    expect(link).toHaveAttribute("aria-current", "page");
-  });
+  it.each(["/estudio", "/estudio/nb", "/estudio/missing"])(
+    "marks the Studio link on %s",
+    (path) => {
+      currentPath.value = path;
+      render(<NotebookSidebar {...withNotes} screen="studio" selectedNoteId={null} />);
+      const link = screen.getByRole("link", { name: "Estúdio" });
+      expect(link).toHaveAttribute("href", "/estudio");
+      expect(link).toHaveAttribute("aria-current", "page");
+      expect(link).toHaveClass("bg-selected");
+      expect(document.querySelectorAll("[aria-current]")).toHaveLength(1);
+    },
+  );
 
   it("always prevents the logo navigation before asking for the last note", () => {
     const preventedWhenCalled: (boolean | undefined)[] = [];
@@ -331,7 +323,7 @@ describe("navigation", () => {
 
   it.each([
     ["review", "Revisão do dia", "/revisar"],
-    ["studio", "Estúdio do caderno", "/estudio/nb"],
+    ["studio", "Estúdio", "/estudio"],
     ["assistant", "Assistente de IA", "/configuracoes/ia"],
   ] as const)("lets the %s link navigate", (screenName, label, href) => {
     const onNavigate = vi.fn();
@@ -366,11 +358,7 @@ describe("navigation", () => {
         ]}
       />,
     );
-    const studio = screen.getByRole("link", { name: /Estúdio/ });
-    const detail = within(studio).getByText(longName);
-    expect(detail).toHaveClass("truncate");
-    expect(detail).toHaveAttribute("title", longName);
-    expect(detail.parentElement).toHaveClass("min-w-0");
+    const studio = screen.getByRole("link", { name: "Estúdio" });
     expect(studio.querySelector("svg")).toHaveClass("shrink-0");
 
     const item = screen.getByText("Você estava aqui").closest("button")!;
