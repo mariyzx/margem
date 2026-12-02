@@ -679,6 +679,13 @@ describe("mobile menu", () => {
 });
 
 describe("busy actions", () => {
+  it("shows the plus, not a spinner, when no note is being created", () => {
+    render(<NotebookSidebar {...withNotes} />);
+    const plus = screen.getByRole("button", { name: "Nova nota em System Design" });
+    expect(plus.querySelector(".lucide-plus")).toBeInTheDocument();
+    expect(plus.querySelector("[class*='animate-spin']")).not.toBeInTheDocument();
+  });
+
   it("disables the plus of the notebook where a note is being created", () => {
     render(<NotebookSidebar {...withNotes} creatingNoteIn={(id) => id === "nb"} />);
     const plus = screen.getByRole("button", { name: "Nova nota em System Design" });
@@ -686,6 +693,8 @@ describe("busy actions", () => {
     expect(plus).toHaveAttribute("aria-busy", "true");
     fireEvent.click(plus);
     expect(props.onCreateNote).not.toHaveBeenCalled();
+    expect(plus.querySelector(".lucide-loader-circle, .lucide-loader-2")).toBeInTheDocument();
+    expect(plus.querySelector(".lucide-plus")).not.toBeInTheDocument();
   });
 
   it("disables the trash of the note being deleted only", () => {

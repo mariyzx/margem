@@ -489,16 +489,6 @@ describe("AppShell", () => {
     expect(router.replace).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Sair" })).toBeEnabled();
   });
-
-  it("does not restart the focus request on a second click on the plus", async () => {
-    const response = deferred<NoteDto>();
-    vi.mocked(createNote).mockReturnValueOnce(response.promise);
-    await open();
-    clickButton("Nova nota em System Design");
-    clickButton("Nova nota em System Design");
-    expect(createNote).toHaveBeenCalledOnce();
-    await act(async () => response.resolve({ ...note, id: "n3", title: "Criada" }));
-  });
 });
 
 describe("choosing another place", () => {
@@ -838,6 +828,21 @@ describe("focus after a choice, with the real notes page", () => {
     chooseButton("Novo caderno");
     const button = screen.getByRole("button", { name: "Nova nota em System Design" });
     choose(button);
+    expect(await noteHeading("Banco de dados")).not.toHaveFocus();
+    expect(button).toHaveFocus();
+    await act(async () => response.resolve(created));
+    expect(await noteHeading("Criada")).toHaveFocus();
+  });
+
+  it("keeps the focus request when the plus is clicked a second time", async () => {
+    await openFirstNote();
+    const response = deferred<NoteDto>();
+    vi.mocked(createNote).mockReturnValueOnce(response.promise);
+    chooseButton("Novo caderno");
+    const button = screen.getByRole("button", { name: "Nova nota em System Design" });
+    choose(button);
+    fireEvent.click(button);
+    expect(createNote).toHaveBeenCalledOnce();
     expect(await noteHeading("Banco de dados")).not.toHaveFocus();
     expect(button).toHaveFocus();
     await act(async () => response.resolve(created));

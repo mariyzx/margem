@@ -391,9 +391,17 @@ export function NotebookSidebar({
                         aria-disabled={creatingNoteIn(notebook.id) || undefined}
                         aria-busy={creatingNoteIn(notebook.id) || undefined}
                         aria-label={`${messages.notebooks.newNote} em ${notebook.name}`}
-                        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md p-1.5 text-ink-muted transition-colors duration-fast hover:bg-hover hover:text-ink md:min-h-0 md:min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic"
+                        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md p-1.5 text-ink-muted transition-colors duration-fast hover:bg-hover hover:text-ink aria-disabled:cursor-progress aria-disabled:opacity-50 md:min-h-0 md:min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bic"
                       >
-                        <Plus className="h-4 w-4" strokeWidth={1.5} />
+                        {creatingNoteIn(notebook.id) ? (
+                          <Loader2
+                            className="h-4 w-4 motion-safe:animate-spin"
+                            strokeWidth={1.5}
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Plus className="h-4 w-4" strokeWidth={1.5} />
+                        )}
                       </button>
                     </div>
 
