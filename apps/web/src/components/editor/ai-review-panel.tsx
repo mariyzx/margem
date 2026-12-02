@@ -28,6 +28,7 @@ interface AiReviewPanelProps {
   onApplyCloze: (blockId: string, quote: string) => boolean;
   onHighlightBlock: (blockId: string) => void;
   getNoteText: () => string[];
+  suggestionPending?: boolean;
   onSuggestingChange?: (suggesting: boolean) => void;
 }
 
@@ -41,20 +42,16 @@ export function AiReviewPanel({
   onApplyCloze,
   onHighlightBlock,
   getNoteText,
+  suggestionPending = false,
   onSuggestingChange,
 }: AiReviewPanelProps) {
   const { cancelOpening } = useShell();
   const [clozes, setClozes] = React.useState<ClozeSuggestion[]>([]);
-  const [suggesting, setSuggesting] = React.useState(false);
+  const [requesting, setRequesting] = React.useState(false);
+  const suggesting = requesting || suggestionPending;
   const [feedback, setFeedback] = React.useState<Feedback>(null);
   const [asked, setAsked] = React.useState(false);
   const [handoff, setHandoff] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    onSuggestingChange?.(suggesting);
-  }, [suggesting, onSuggestingChange]);
-
-  React.useEffect(() => () => onSuggestingChange?.(false), [onSuggestingChange]);
 
   React.useEffect(() => {
     setClozes([]);
@@ -83,7 +80,8 @@ export function AiReviewPanel({
 
   async function handleSuggest() {
     review.clearNotice();
-    setSuggesting(true);
+    setRequesting(true);
+    onSuggestingChange?.(true);
     setFeedback(null);
     setHandoff(null);
     try {
@@ -100,7 +98,8 @@ export function AiReviewPanel({
         setHandoff(buildHandoffPrompt({ kind: "suggest", note: getNoteText() }));
       }
     } finally {
-      setSuggesting(false);
+      setRequesting(false);
+      onSuggestingChange?.(false);
     }
   }
 

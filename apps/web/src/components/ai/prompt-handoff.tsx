@@ -6,8 +6,8 @@ import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 import { fetchAiSettings } from "../../lib/api";
-import { useSingleFlight } from "../../lib/use-single-flight";
 import { HANDOFF_TARGETS, needsAccountInvite } from "../../lib/prompt-handoff";
+import { useSingleFlight } from "../../lib/use-single-flight";
 import { messages } from "../../messages/pt-br";
 import { useShell } from "../shell-context";
 

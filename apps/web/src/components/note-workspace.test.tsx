@@ -692,36 +692,39 @@ describe("NoteWorkspace", () => {
       expect(screen.getByText("Pergunta aprovada")).toBeInTheDocument();
       expect(screen.queryByText(suggestionText)).toBeNull();
     });
+  });
 
-    it("keeps a newer review message when the request came from a closed panel", async () => {
-      vi.mocked(fetchQuestions).mockResolvedValue([
-        question("q1", "approved"),
-        question("q2", "approved"),
-        question("q3", "pending"),
-      ]);
-      let finishSuggestion: () => void = () => undefined;
-      vi.mocked(suggestQuestions).mockImplementation(
-        () =>
-          new Promise((resolve, reject) => {
-            finishSuggestion = () =>
-              fails ? reject(new Error("offline")) : resolve({ clozes: [], questions: [] });
-          }),
-      );
-      vi.mocked(approveQuestion).mockResolvedValue(question("q3", "approved"));
-      await renderReady();
-      fireEvent.click(screen.getByRole("button", { name: /Abrir margem/ }));
-      fireEvent.click(screen.getByRole("button", { name: "Sugerir de novo" }));
-      fireEvent.click(screen.getByRole("button", { name: "Estudar" }));
-      await waitFor(() => expect(screen.queryByText("IA, revise")).toBeNull());
-      fireEvent.click(screen.getByRole("button", { name: "Escrever" }));
-      fireEvent.click(await screen.findByRole("button", { name: "Aprovar pergunta: Pergunta q3" }));
-      expect(await screen.findByText("Pergunta aprovada")).toBeInTheDocument();
+  it("keeps the suggestion lock across a mode switch until the request settles", async () => {
+    let finishSuggestion: (value: { clozes: never[]; questions: QuestionDto[] }) => void = () =>
+      undefined;
+    vi.mocked(suggestQuestions).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishSuggestion = resolve;
+        }),
+    );
+    await renderReady();
+    fireEvent.click(screen.getByRole("button", { name: /Abrir margem/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Sugerir de novo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Estudar" }));
+    await waitFor(() => expect(screen.queryByText("IA, revise")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Escrever" }));
 
-      await act(async () => finishSuggestion());
+    const approve = await screen.findByRole("button", { name: "Aprovar pergunta: Pergunta q3" });
+    expect(approve).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Descartar pergunta: Pergunta q3" })).toBeDisabled();
+    const suggest = screen.getByRole("button", { name: messages.aiReview.suggesting });
+    expect(suggest).toBeDisabled();
+    expect(suggest).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(suggest);
+    expect(suggestQuestions).toHaveBeenCalledTimes(1);
 
-      expect(screen.getByText("Pergunta aprovada")).toBeInTheDocument();
-      expect(screen.queryByText(suggestionText)).toBeNull();
-    });
+    await act(async () => finishSuggestion({ clozes: [], questions: [question("q9", "pending")] }));
+
+    expect(screen.queryByText("Pergunta q3")).toBeNull();
+    expect(screen.getByRole("button", { name: "Aprovar pergunta: Pergunta q9" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Descartar pergunta: Pergunta q9" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Sugerir de novo" })).toBeEnabled();
   });
 
   it("does not bring an old review notice back after the new notebook form", async () => {

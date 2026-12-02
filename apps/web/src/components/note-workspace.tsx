@@ -503,6 +503,7 @@ export function NoteWorkspace({
                 noteId={selectedNote.id}
                 hasPendingQuestions={pendingQuestions.length > 0}
                 review={review}
+                suggestionPending={suggestingQuestions}
                 onSuggestingChange={setSuggestingQuestions}
                 onPendingReplaced={(pending) =>
                   setQuestions((prev) => [
