@@ -172,11 +172,7 @@ export function PomodoroTimer() {
           </button>
         </PopoverTrigger>
 
-        <PopoverContent
-          align="end"
-          className="w-80 p-4"
-          aria-label={messages.pomodoro.label}
-        >
+        <PopoverContent align="end" className="w-80 p-4" aria-label={messages.pomodoro.label}>
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <div
@@ -219,10 +215,7 @@ export function PomodoroTimer() {
 
             <div className="flex flex-col items-center gap-1 rounded-md border border-line bg-margin/60 py-3">
               <span
-                className={cn(
-                  "text-xs font-medium",
-                  isBreak ? "text-correct" : "text-ink-muted",
-                )}
+                className={cn("text-xs font-medium", isBreak ? "text-correct" : "text-ink-muted")}
               >
                 {phaseLabel}
               </span>
@@ -243,13 +236,7 @@ export function PomodoroTimer() {
             </div>
 
             <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={toggle}
-                className="flex-1"
-              >
+              <Button type="button" variant="primary" size="sm" onClick={toggle} className="flex-1">
                 {isRunning ? (
                   <Pause className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                 ) : (
@@ -364,9 +351,17 @@ export function PomodoroTimer() {
                 >
                   <span className="flex items-center gap-2">
                     {state.settings.soundEnabled ? (
-                      <Volume2 className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.5} aria-hidden="true" />
+                      <Volume2
+                        className="h-3.5 w-3.5 text-ink-muted"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
                     ) : (
-                      <VolumeX className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.5} aria-hidden="true" />
+                      <VolumeX
+                        className="h-3.5 w-3.5 text-ink-muted"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
                     )}
                     {messages.pomodoro.soundLabel}
                   </span>

@@ -48,9 +48,7 @@ function clampInt(value: number, min: number, max: number, fallback: number): nu
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
-export function normalizePomodoroSettings(
-  input?: Partial<PomodoroSettings>,
-): PomodoroSettings {
+export function normalizePomodoroSettings(input?: Partial<PomodoroSettings>): PomodoroSettings {
   return {
     focusMinutes: clampInt(
       input?.focusMinutes ?? DEFAULT_POMODORO_SETTINGS.focusMinutes,
@@ -124,8 +122,7 @@ export function startPomodoro(state: PomodoroState, now: number): PomodoroState 
 
 export function pausePomodoro(state: PomodoroState, now: number): PomodoroState {
   if (state.status !== "running") return state;
-  const remaining =
-    state.endsAt !== null ? Math.max(0, state.endsAt - now) : state.remainingMs;
+  const remaining = state.endsAt !== null ? Math.max(0, state.endsAt - now) : state.remainingMs;
   return {
     ...state,
     status: "paused",
@@ -262,7 +259,11 @@ export function parsePomodoroState(raw: string | null, now: number): PomodoroSta
     const completedFocusCount = clampInt(parsed.completedFocusCount ?? 0, 0, 999, 0);
     const defaultDuration = phaseDurationMs(phase, settings);
 
-    if (status === "running" && typeof parsed.endsAt === "number" && Number.isFinite(parsed.endsAt)) {
+    if (
+      status === "running" &&
+      typeof parsed.endsAt === "number" &&
+      Number.isFinite(parsed.endsAt)
+    ) {
       const runningState: PomodoroState = {
         phase,
         status: "running",
@@ -275,7 +276,9 @@ export function parsePomodoroState(raw: string | null, now: number): PomodoroSta
     }
 
     const remainingMs =
-      status === "paused" && typeof parsed.remainingMs === "number" && Number.isFinite(parsed.remainingMs)
+      status === "paused" &&
+      typeof parsed.remainingMs === "number" &&
+      Number.isFinite(parsed.remainingMs)
         ? Math.min(defaultDuration, Math.max(1000, parsed.remainingMs))
         : defaultDuration;
 
