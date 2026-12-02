@@ -64,7 +64,7 @@ function DurationField({ label, value, min, max, onCommit }: DurationFieldProps)
   }
 
   return (
-    <label className="flex flex-col gap-1 text-xs text-ink-muted">
+    <label className="flex flex-col justify-between gap-1 text-xs text-ink-muted">
       <span>{label}</span>
       <input
         type="number"
