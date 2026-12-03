@@ -4,6 +4,7 @@ import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
 import { PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { register } from "import-in-the-middle/register-hooks.mjs";
+import { PrismaInstrumentation } from "@prisma/instrumentation";
 
 function startTelemetry(): void {
   if (!process.env.OTEL_EXPORTER_OTLP_ENDPOINT) {
@@ -27,6 +28,7 @@ function startTelemetry(): void {
         "@opentelemetry/instrumentation-dns": { enabled: false },
         "@opentelemetry/instrumentation-net": { enabled: false },
       }),
+      new PrismaInstrumentation(),
     ],
   });
 
