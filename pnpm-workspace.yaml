@@ -9,6 +9,7 @@ allowBuilds:
   esbuild: false
   msgpackr-extract: false
   prisma: false
+  protobufjs: false
 
 blockExoticSubdeps: true
 minimumReleaseAge: 10080
