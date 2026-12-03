@@ -1,5 +1,4 @@
 import { Injectable, Logger } from "@nestjs/common";
-import * as Sentry from "@sentry/nestjs";
 import type { AiFeatures, AiUnavailableReason, AiUsageFeature } from "@margem/shared";
 import type { ZodType } from "zod";
 import { PrismaService } from "../prisma/prisma.service";
@@ -20,6 +19,7 @@ import {
   remoteTarget,
   type ProviderTarget,
 } from "./provider-client";
+import { withSpan } from "../observability/tracing";
 import { parseStructured } from "./structured-output";
 
 const FEATURE_TOGGLE: Record<AiUsageFeature, keyof AiFeatures | null> = {
@@ -193,19 +193,21 @@ export class AiService {
     maxTokens: number,
   ): Promise<CompletionResult> {
     const attempt = () =>
-      Sentry.startSpan(
-        {
-          name: "ai.complete",
-          op: "ai.complete",
-          attributes: { "ai.provider": target.id, "ai.model": target.model, "ai.feature": feature },
-        },
+      withSpan(
+        "ai.complete",
+        { "ai.provider": target.id, "ai.model": target.model, "ai.feature": feature },
         async (span) => {
-          const result = await this.withTransientRetry(() =>
-            this.providers.complete(target, messages, { json, maxTokens }),
-          );
-          span.setAttribute("ai.tokens_in", result.tokensIn);
-          span.setAttribute("ai.tokens_out", result.tokensOut);
-          return result;
+          try {
+            const result = await this.withTransientRetry(() =>
+              this.providers.complete(target, messages, { json, maxTokens }),
+            );
+            span.setAttribute("ai.tokens_in", result.tokensIn);
+            span.setAttribute("ai.tokens_out", result.tokensOut);
+            return result;
+          } catch (error) {
+            if (error instanceof AiProviderError) span.setAttribute("ai.error", error.kind);
+            throw error;
+          }
         },
       );
 
