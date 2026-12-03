@@ -16,6 +16,8 @@ import { StorageService } from "./storage.service";
 import { EmbeddingsService } from "../search/embeddings.service";
 import { SearchIndexService } from "../search/search-index.service";
 import { BullMQOtel } from "bullmq-otel";
+import type { Source } from "@prisma/client";
+import { withSpan } from "../observability/tracing";
 
 export const SOURCE_INGEST_QUEUE = "source-ingest";
 export const SOURCE_INGEST_DLQ = "source-ingest-dlq";
@@ -103,43 +105,15 @@ export class SourceIngestQueue implements OnModuleInit, OnModuleDestroy, OnAppli
       data: { status: "processing", failureReason: null },
     });
 
-    const chunkEntries: Array<{ text: string; page: number | null }> = [];
-    let resolvedTitle: string | undefined;
-
-    if (source.type === "text") {
-      const text = source.content ?? "";
-      if (!text.trim()) {
-        throw new Error('Empty source content for type "text"');
-      }
-      for (const piece of chunkText(text)) {
-        chunkEntries.push({ text: piece, page: null });
-      }
-    } else if (source.type === "file") {
-      if (!source.storageKey) {
-        throw new Error("Missing storageKey for file source");
-      }
-      const pdfChunks = await this.extractPdfChunks(source.storageKey);
-      chunkEntries.push(...pdfChunks);
-    } else if (source.type === "link") {
-      if (!source.url) {
-        throw new Error("Missing url for link source");
-      }
-      const fetched = await fetchSafeUrl(source.url);
-      const isHtml =
-        fetched.contentType === "text/html" || fetched.contentType === "application/xhtml+xml";
-      const extracted = isHtml
-        ? extractTextFromHtml(fetched.body)
-        : { title: null, text: fetched.body.trim() };
-
-      if (extracted.title && source.title === new URL(source.url).hostname) {
-        resolvedTitle = extracted.title.slice(0, 120);
-      }
-      for (const piece of chunkText(extracted.text)) {
-        chunkEntries.push({ text: piece, page: null });
-      }
-    } else {
-      throw new Error(`Unsupported source type "${source.type}"`);
-    }
+    const { chunkEntries, resolvedTitle } = await withSpan(
+      "ingest.extract",
+      { "source.type": source.type },
+      async (span) => {
+        const result = await this.extractChunks(source);
+        span.setAttribute("ingest.chunk_count", result.chunkEntries.length);
+        return result;
+      },
+    );
 
     if (chunkEntries.length === 0) {
       throw new Error("Source has no extractable text");
@@ -172,18 +146,28 @@ export class SourceIngestQueue implements OnModuleInit, OnModuleDestroy, OnAppli
           orderBy: { ord: "asc" },
           select: { id: true, ord: true, page: true, text: true },
         });
-        const vectors = await this.embeddings?.embed(savedChunks.map((c) => c.text));
-        await this.searchIndex.indexChunks(
-          savedChunks.map((chunk, i) => ({
-            id: chunk.id,
-            sourceId,
-            notebookId: source.notebookId,
-            ord: chunk.ord,
-            page: chunk.page,
-            text: chunk.text,
-            ...(vectors?.[i] ? { embedding: vectors[i] } : {}),
-          })),
+        const vectors = await withSpan(
+          "ingest.embed",
+          { "ingest.chunk_count": savedChunks.length },
+          async (span) => {
+            const result = await this.embeddings?.embed(savedChunks.map((c) => c.text));
+            span.setAttribute("ingest.embedded", Boolean(result && result.length > 0));
+            return result;
+          },
         );
+        await withSpan("ingest.index", { "ingest.chunk_count": savedChunks.length }, async () => {
+          await this.searchIndex?.indexChunks(
+            savedChunks.map((chunk, i) => ({
+              id: chunk.id,
+              sourceId,
+              notebookId: source.notebookId,
+              ord: chunk.ord,
+              page: chunk.page,
+              text: chunk.text,
+              ...(vectors?.[i] ? { embedding: vectors[i] } : {}),
+            })),
+          );
+        });
       } catch (err) {
         this.logger.warn(
           { sourceId, error: err instanceof Error ? err.message : String(err) },
@@ -193,6 +177,45 @@ export class SourceIngestQueue implements OnModuleInit, OnModuleDestroy, OnAppli
     }
 
     this.logger.log({ sourceId, chunkCount: chunkEntries.length }, "Source ingested");
+  }
+
+  private async extractChunks(source: Source): Promise<{
+    chunkEntries: Array<{ text: string; page: number | null }>;
+    resolvedTitle?: string;
+  }> {
+    if (source.type === "text") {
+      const text = source.content ?? "";
+      if (!text.trim()) {
+        throw new Error('Empty source content for type "text"');
+      }
+      return { chunkEntries: chunkText(text).map((piece) => ({ text: piece, page: null })) };
+    }
+    if (source.type === "file") {
+      if (!source.storageKey) {
+        throw new Error("Missing storageKey for file source");
+      }
+      return { chunkEntries: await this.extractPdfChunks(source.storageKey) };
+    }
+    if (source.type === "link") {
+      if (!source.url) {
+        throw new Error("Missing url for link source");
+      }
+      const fetched = await fetchSafeUrl(source.url);
+      const isHtml =
+        fetched.contentType === "text/html" || fetched.contentType === "application/xhtml+xml";
+      const extracted = isHtml
+        ? extractTextFromHtml(fetched.body)
+        : { title: null, text: fetched.body.trim() };
+      const resolvedTitle =
+        extracted.title && source.title === new URL(source.url).hostname
+          ? extracted.title.slice(0, 120)
+          : undefined;
+      return {
+        chunkEntries: chunkText(extracted.text).map((piece) => ({ text: piece, page: null })),
+        resolvedTitle,
+      };
+    }
+    throw new Error(`Unsupported source type "${source.type}"`);
   }
 
   private async extractPdfChunks(
