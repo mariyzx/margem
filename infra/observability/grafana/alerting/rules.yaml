@@ -1,0 +1,143 @@
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: margem-slo
+    folder: Margem
+    interval: 1m
+    rules:
+      - uid: api-error-rate
+        title: Erros da api acima de 2%
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 900
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: '(sum(rate(margem_http_server_request_duration_seconds_count{http_response_status_code=~"5.."}[5m])) or vector(0)) / sum(rate(margem_http_server_request_duration_seconds_count[5m]))'
+              instant: true
+              range: false
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0.02]
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: "Mais de 2% das requisições da api deram 5xx nos últimos 5 minutos."
+          description: 'O que conferir primeiro: Painel API, ''Erros 5xx por rota'': qual rota concentra os erros. Depois Loki: {service_name="margem-api"} | detected_level="error" e o trace de uma linha.'
+          __dashboardUid__: margem-overview
+          __panelId__: "6"
+        labels:
+          team: margem
+      - uid: review-due-latency
+        title: Revisão do dia lenta (p95 > 1 s)
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 900
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 'histogram_quantile(0.95, sum by (le) (rate(margem_http_server_request_duration_seconds_bucket{http_route="/reviews/due",http_request_method="GET"}[10m])))'
+              instant: true
+              range: false
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [1]
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        annotations:
+          summary: "O p95 de abrir a revisão do dia passou de 1 s por 10 minutos."
+          description: 'O que conferir primeiro: Tempo: {span.http.route = "/reviews/due" && duration > 1s} e ver se o tempo está no Postgres (prisma:engine:db_query) ou no Redis. Conferir CPU da VPS.'
+          __dashboardUid__: margem-overview
+          __panelId__: "2"
+        labels:
+          team: margem
+      - uid: ingest-queue-stuck
+        title: Fila de ingestão parada
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 900
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 'min_over_time(sum(margem_queue_jobs{queue="source-ingest",state="waiting"})[10m:1m])'
+              instant: true
+              range: false
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0]
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: "Há jobs esperando na fila de ingestão há pelo menos 10 minutos sem a fila esvaziar."
+          description: "O que conferir primeiro: Painel Filas e ingestão: se 'active' está em 0, o worker parou (logs da api). Se está cheio, ver 'Tempo por etapa' (normalmente o Ollama em ingest.embed)."
+          __dashboardUid__: margem-queues
+          __panelId__: "1"
+        labels:
+          team: margem
+      - uid: ingest-dlq-growing
+        title: Fontes indo pra DLQ
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 900
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: "sum(increase(margem_ingest_failures_total[30m])) or vector(0)"
+              instant: true
+              range: false
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0]
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: "Pelo menos uma fonte esgotou as tentativas e foi pra DLQ nos últimos 30 minutos."
+          description: 'O que conferir primeiro: Painel Filas e ingestão, ''Falhas de ingestão por motivo''. Loki: {service_name="margem-api"} |= "moved to DLQ" traz o sourceId e o motivo.'
+          __dashboardUid__: margem-queues
+          __panelId__: "6"
+        labels:
+          team: margem

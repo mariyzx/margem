@@ -78,7 +78,7 @@ Nomes no Prometheus (o Collector prefixa `margem_`):
 
 ## Alertas
 
-Alertar por **sintoma que a pessoa sente**, não por causa provável. Mandar pro Telegram ou Discord via Grafana Alerting.
+Alertar por **sintoma que a pessoa sente**, não por causa provável. Os alertas vão pro Discord via Grafana Alerting (webhook em `DISCORD_WEBHOOK_URL`).
 
 - Erros da api acima de 2% por 5 minutos.
 - p95 da revisão do dia acima de 1 s por 10 minutos.
@@ -89,6 +89,8 @@ Alertar por **sintoma que a pessoa sente**, não por causa provável. Mandar pro
 
 Cada alerta tem um link pro painel e uma linha dizendo o que conferir primeiro.
 
+Estado atual: as regras ficam versionadas em `infra/observability/grafana/alerting/` (provisioning). Já existem as de erros da api, p95 da revisão do dia, fila de ingestão parada há 10 minutos e fontes indo pra DLQ. Disco e heap do Elasticsearch entram junto com o node_exporter e o cAdvisor na stack de produção. O `/health` é coberto pelo monitor externo (`infra/monitoring.md`), e o alerta de lembretes atrasados fica pra quando o lembrete existir.
+
 ## Painéis
 
 1. **Visão geral:** SLOs, erros, latência e filas.
@@ -97,6 +99,8 @@ Cada alerta tem um link pro painel e uma linha dizendo o que conferir primeiro.
 4. **IA:** por provedor e feature, fallbacks.
 5. **Infra:** VPS, containers, bancos.
 6. **Front:** Web Vitals e erros por tela.
+
+Os painéis 1 a 4 ficam versionados em `infra/observability/grafana/dashboards/` e são carregados pelo provisioning, sem edição pela interface. Infra e Front entram com as etapas de produção e de front.
 
 ## Health checks
 
