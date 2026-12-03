@@ -162,7 +162,7 @@ services:
       - margem_tempo_data:/var/tempo
     networks:
       - margem_local
-  
+
   loki:
     image: grafana/loki:3.3.2
     container_name: margem-loki
