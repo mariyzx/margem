@@ -5,6 +5,40 @@ groups:
     folder: Margem
     interval: 1m
     rules:
+      - uid: disk-low
+        title: Disco da VPS acima de 80%
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 900
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 'min(node_filesystem_avail_bytes{fstype=~"ext4|xfs|btrfs"} / node_filesystem_size_bytes{fstype=~"ext4|xfs|btrfs"})'
+              instant: true
+              range: false
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: lt
+                    params: [0.2]
+        noDataState: OK
+        execErrState: Error
+        for: 15m
+        annotations:
+          summary: "Menos de 20% de disco livre na VPS."
+          description: "O que conferir primeiro: Painel Infra. Na VPS: docker system df (imagens e build cache), du -sh nos volumes do Prometheus, Loki e Tempo, e os backups locais."
+          __dashboardUid__: margem-infra
+          __panelId__: "1"
+        labels:
+          team: margem
       - uid: api-error-rate
         title: Erros da api acima de 2%
         condition: B

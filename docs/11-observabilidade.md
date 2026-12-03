@@ -18,7 +18,7 @@ Padrão aberto e auto-hospedado, sem custo:
 | **node_exporter + cAdvisor** | Métricas da VPS e dos containers. |
 | **Monitor externo de disponibilidade** | Um serviço gratuito fora da VPS (ex.: UptimeRobot ou Better Stack) pingando `/health`. Se a VPS cair, quem está nela não consegue avisar. |
 
-Tudo roda no Compose numa rede `observability`, sem porta pública. O Grafana fica atrás do Caddy com login, ou só pela Tailscale. Memória: reservar uns 1,5 a 2 GB pra essa stack; definir retenção curta (ex.: 7 dias de logs e traces, 30 de métricas) pra caber no disco.
+Tudo roda no Compose numa rede `observability`, sem porta pública. O Grafana fica só na Tailscale (`tailscale serve` pro `127.0.0.1:3030`), com login; passo a passo em `infra/monitoring.md`. Memória: reservar uns 1,5 a 2 GB pra essa stack; definir retenção curta (ex.: 7 dias de logs e traces, 30 de métricas) pra caber no disco.
 
 Alternativa mais simples, se a stack completa pesar: **SigNoz** (tudo em um, nativo de OpenTelemetry) ou o plano gratuito do **Grafana Cloud**. Como a instrumentação é OTel, trocar o destino é só configurar o Collector.
 
@@ -110,6 +110,8 @@ Os painéis 1 a 4 ficam versionados em `infra/observability/grafana/dashboards/`
 ## Privacidade
 
 O Collector remove atributos sensíveis antes de exportar (processador de atributos e redaction): conteúdo, e-mail, IP completo, cabeçalhos de autorização. Nenhum span leva texto de nota, de fonte ou de prompt. `userId` vai como hash.
+
+No Collector (`infra/observability/otel-collector.yaml`), `resource/privacy` tira `host.name`, `host.id`, dono e linha de comando do processo, e `attributes/privacy` tira IP do cliente, query string e URL completa, cabeçalhos de autorização e cookie, e user agent, em traces e logs. O log de requisição da api também grava o caminho sem a query string. Em produção, `tail_sampling` guarda 100% dos traces com erro, lentos (> 1 s) ou de ingestão, e 20% dos demais.
 
 ## Trilha de aprendizado
 

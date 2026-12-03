@@ -26,7 +26,7 @@ export function createLoggerParams(env: Env): Params {
           return {
             id: req.id,
             method: req.method,
-            url: req.url,
+            url: req.url?.split("?")[0],
           };
         },
         res(res: { statusCode?: number }) {
