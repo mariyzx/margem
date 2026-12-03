@@ -95,7 +95,10 @@ importers:
         version: 11.13.0(@nestjs/common@12.5.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.5.1)(rollup@4.68.5)
       bullmq:
         specifier: ^6.7.7
-        version: 6.7.7(ioredis@6.0.0)
+        version: 6.7.7(bullmq-otel@2.0.1)(ioredis@6.0.0)
+      bullmq-otel:
+        specifier: 2.0.1
+        version: 2.0.1(bullmq@6.7.7)
       cookie-parser:
         specifier: ^1.4.7
         version: 1.4.7
@@ -3541,6 +3544,11 @@ packages:
   brace-expansion@5.0.13:
     resolution: {integrity: sha512-Vh3dmFbc4wZeox7M9I/0L9GfFd83Su4+yCck/OF9Gi/P/dAHn0RT7X4K9R7gMNMhDck3DvhR6QXsnQdjjgwNvQ==}
     engines: {node: 20 || >=22}
+
+  bullmq-otel@2.0.1:
+    resolution: {integrity: sha512-w+nO+oo3VBL62z2oVlqIPgc2g5+CNy6O3FQEy+M/220togI/NBaqanGdTQt0pvzE8o++oz5D+GtROuRqD9+8qg==}
+    peerDependencies:
+      bullmq: '>=6.0.0'
 
   bullmq@6.7.7:
     resolution: {integrity: sha512-UYCta40FLxOTEYqFZmwvQhnqqYbUCkYRsjOhCyQ6/fH5vbRsHvQPEljorbE7Jm4w5uyfZV9ri3N1U95mskGgLg==}
@@ -8602,7 +8610,13 @@ snapshots:
     dependencies:
       balanced-match: 4.0.4
 
-  bullmq@6.7.7(ioredis@6.0.0):
+  bullmq-otel@2.0.1(bullmq@6.7.7):
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      bullmq: 6.7.7(bullmq-otel@2.0.1)(ioredis@6.0.0)
+      tslib: 2.9.1
+
+  bullmq@6.7.7(bullmq-otel@2.0.1)(ioredis@6.0.0):
     dependencies:
       cron-parser: 5.10.5
       msgpackr: 2.1.4
@@ -8610,6 +8624,7 @@ snapshots:
       semver: 7.8.6
       tslib: 2.9.1
     optionalDependencies:
+      bullmq-otel: 2.0.1(bullmq@6.7.7)
       ioredis: 6.0.0
 
   busboy@1.6.0:
