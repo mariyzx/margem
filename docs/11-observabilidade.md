@@ -46,9 +46,22 @@ Método **RED** pra tudo que atende pedidos (Rate, Errors, Duration) e **USE** p
 
 Métricas de produto são sempre agregadas, nunca por pessoa identificável.
 
+Nomes no Prometheus (o Collector prefixa `margem_`):
+
+| Métrica | O que mede |
+| --- | --- |
+| `margem_http_server_request_duration_seconds` | RED da api por `http_route` e `http_response_status_code` |
+| `margem_queue_jobs` | jobs por `queue` e `state` (`waiting`, `active`, `delayed`, `failed`), inclusive a DLQ |
+| `margem_queue_wait_duration_seconds` | espera na fila até a primeira tentativa |
+| `margem_bullmq_job_duration_milliseconds`, `margem_bullmq_jobs_completed_total`, `margem_bullmq_jobs_failed_total` | processamento por job, do próprio BullMQ |
+| `margem_ingest_failures_total` | fontes que foram pra DLQ, por `reason` (`empty_content`, `invalid_source`, `pdf_error`, `timeout`, `fetch_error`, `link_blocked`, `other`) |
+| `margem_traces_span_metrics_duration_milliseconds` | latência dos spans manuais (`ingest.*`, `ai.complete`, `search.hybrid`) por `span_name`, gerada pelo conector `spanmetrics` do Collector |
+| `margem_ai_tokens_total`, `margem_ai_fallbacks_total` | tokens por `provider`, `feature` e `direction`; respostas vindas de um provedor que não era o primeiro |
+| `margem_reviews_submitted_total`, `margem_notes_created_total` | revisões por `rating` e notas criadas |
+
 ### Traces
 - Auto-instrumentação do OTel pra HTTP, NestJS, Prisma/pg, ioredis e fetch.
-- Spans manuais nos pontos que importam: `ai.complete` (provedor, modelo, feature, tokens, sem conteúdo), `search.hybrid`, `ingest.extract`, `ingest.embed`, `srs.schedule`.
+- Spans manuais nos pontos que importam: `ai.complete` (provedor, modelo, feature, tokens, sem conteúdo), `search.hybrid`, `ingest.extract`, `ingest.embed`, `ingest.index`.
 - **Trace atravessando a fila:** a api grava o contexto do trace nos dados do job; o worker continua o mesmo trace. Assim dá pra ver "upload do PDF → fila → extração → embeddings → indexação" numa linha só.
 - Do navegador até a api: o front manda o cabeçalho `traceparent`, então um clique lento no celular aparece ligado ao que aconteceu no servidor.
 - Amostragem: 100% dos traces com erro ou lentos, uma fração dos normais (no Collector, por cauda).

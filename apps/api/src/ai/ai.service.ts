@@ -20,6 +20,7 @@ import {
   type ProviderTarget,
 } from "./provider-client";
 import { context } from "@opentelemetry/api";
+import { margemMetrics } from "../observability/metrics";
 import { withSpan } from "../observability/tracing";
 import { parseStructured } from "./structured-output";
 
@@ -140,6 +141,7 @@ export class AiService {
         await this.recordUsage(userId, feature, target.id, result, parsed !== null);
         if (parsed !== null) {
           if (target !== targets[0]) {
+            margemMetrics().aiFallbacks.add(1, { provider: target.id, feature });
             this.logger.warn({ provider: target.id, feature }, "ai.fallback_used");
           }
           return { data: parsed, provider: target.id };
@@ -244,6 +246,11 @@ export class AiService {
     result: CompletionResult | null,
     ok: boolean,
   ): Promise<void> {
+    if (result) {
+      const { aiTokens } = margemMetrics();
+      aiTokens.add(result.tokensIn, { provider, feature, direction: "in" });
+      aiTokens.add(result.tokensOut, { provider, feature, direction: "out" });
+    }
     try {
       await this.prisma.aiUsage.create({
         data: {
