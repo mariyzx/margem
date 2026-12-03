@@ -19,6 +19,7 @@ import {
   remoteTarget,
   type ProviderTarget,
 } from "./provider-client";
+import { context } from "@opentelemetry/api";
 import { withSpan } from "../observability/tracing";
 import { parseStructured } from "./structured-output";
 
@@ -192,23 +193,26 @@ export class AiService {
     feature: AiUsageFeature,
     maxTokens: number,
   ): Promise<CompletionResult> {
+    const callerContext = context.active();
     const attempt = () =>
-      withSpan(
-        "ai.complete",
-        { "ai.provider": target.id, "ai.model": target.model, "ai.feature": feature },
-        async (span) => {
-          try {
-            const result = await this.withTransientRetry(() =>
-              this.providers.complete(target, messages, { json, maxTokens }),
-            );
-            span.setAttribute("ai.tokens_in", result.tokensIn);
-            span.setAttribute("ai.tokens_out", result.tokensOut);
-            return result;
-          } catch (error) {
-            if (error instanceof AiProviderError) span.setAttribute("ai.error", error.kind);
-            throw error;
-          }
-        },
+      context.with(callerContext, () =>
+        withSpan(
+          "ai.complete",
+          { "ai.provider": target.id, "ai.model": target.model, "ai.feature": feature },
+          async (span) => {
+            try {
+              const result = await this.withTransientRetry(() =>
+                this.providers.complete(target, messages, { json, maxTokens }),
+              );
+              span.setAttribute("ai.tokens_in", result.tokensIn);
+              span.setAttribute("ai.tokens_out", result.tokensOut);
+              return result;
+            } catch (error) {
+              if (error instanceof AiProviderError) span.setAttribute("ai.error", error.kind);
+              throw error;
+            }
+          },
+        ),
       );
 
     if (target.id !== "local") return attempt();
