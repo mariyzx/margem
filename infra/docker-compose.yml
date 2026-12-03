@@ -144,8 +144,11 @@ services:
     image: grafana/grafana:11.4.0
     container_name: margem-grafana
     restart: unless-stopped
+    environment:
+      GF_SERVER_ROOT_URL: http://localhost:3030
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-http://127.0.0.1:9/discord-disabled}
     volumes:
-      - ./observability/grafana/datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+      - ./observability/grafana:/etc/grafana/provisioning:ro
       - margem_grafana_data:/var/lib/grafana
     ports:
       - "127.0.0.1:3030:3000"
