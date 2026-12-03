@@ -163,6 +163,17 @@ services:
     networks:
       - margem_local
 
+  loki:
+    image: grafana/loki:3.3.2
+    container_name: margem-loki
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes:
+      - ./observability/loki.yaml:/etc/loki/config.yaml:ro
+      - margem_loki_data:/loki
+    networks:
+      - margem_local
+
 volumes:
   margem_postgres_data:
   margem_redis_data:
@@ -172,6 +183,7 @@ volumes:
   margem_prometheus_data:
   margem_grafana_data:
   margem_tempo_data:
+  margem_loki_data:
 
 networks:
   margem_local:

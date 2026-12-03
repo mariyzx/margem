@@ -15,6 +15,7 @@ import { extractTextFromHtml, fetchSafeUrl } from "./ssrf-guard";
 import { StorageService } from "./storage.service";
 import { EmbeddingsService } from "../search/embeddings.service";
 import { SearchIndexService } from "../search/search-index.service";
+import { BullMQOtel } from "bullmq-otel";
 
 export const SOURCE_INGEST_QUEUE = "source-ingest";
 export const SOURCE_INGEST_DLQ = "source-ingest-dlq";
@@ -46,10 +47,12 @@ export class SourceIngestQueue implements OnModuleInit, OnModuleDestroy, OnAppli
 
     const connection = { url: env.REDIS_URL, maxRetriesPerRequest: null as null };
 
-    this.queue = new Queue<SourceIngestJobData>(SOURCE_INGEST_QUEUE, { connection });
+    const telemetry = new BullMQOtel({ tracerName: "margem-api" });
+
+    this.queue = new Queue<SourceIngestJobData>(SOURCE_INGEST_QUEUE, { connection, telemetry });
     this.dlq = new Queue<SourceIngestJobData & { reason: string; failedAt: string }>(
       SOURCE_INGEST_DLQ,
-      { connection },
+      { connection, telemetry },
     );
 
     this.worker = new Worker<SourceIngestJobData>(
@@ -57,7 +60,7 @@ export class SourceIngestQueue implements OnModuleInit, OnModuleDestroy, OnAppli
       async (job) => {
         await this.processJob(job.data.sourceId);
       },
-      { connection, concurrency: 2 },
+      { connection, concurrency: 2, telemetry },
     );
 
     this.worker.on("failed", (job, err) => {
