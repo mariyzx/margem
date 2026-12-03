@@ -17,10 +17,12 @@ import { EmbeddingsService } from "../search/embeddings.service";
 import { SearchIndexService } from "../search/search-index.service";
 import { BullMQOtel } from "bullmq-otel";
 import type { Source } from "@prisma/client";
+import { ingestFailureReason, margemMetrics, observeQueueJobs } from "../observability/metrics";
 import { withSpan } from "../observability/tracing";
 
 export const SOURCE_INGEST_QUEUE = "source-ingest";
 export const SOURCE_INGEST_DLQ = "source-ingest-dlq";
+const OBSERVED_JOB_STATES = ["waiting", "active", "delayed", "failed"] as const;
 
 export interface SourceIngestJobData {
   sourceId: string;
@@ -32,6 +34,7 @@ export class SourceIngestQueue implements OnModuleInit, OnModuleDestroy, OnAppli
   private queue: Queue<SourceIngestJobData> | null = null;
   private dlq: Queue<SourceIngestJobData & { reason: string; failedAt: string }> | null = null;
   private worker: Worker<SourceIngestJobData> | null = null;
+  private stopObservingJobs: (() => void) | null = null;
 
   /** Swappable in tests; production parses in a worker_thread (pdf-text-extractor.ts). */
   extractPages: (buffer: Buffer) => Promise<PdfPageText[]> = extractPdfPages;
@@ -49,7 +52,11 @@ export class SourceIngestQueue implements OnModuleInit, OnModuleDestroy, OnAppli
 
     const connection = { url: env.REDIS_URL, maxRetriesPerRequest: null as null };
 
-    const telemetry = new BullMQOtel({ tracerName: "margem-api" });
+    const telemetry = new BullMQOtel({
+      tracerName: "margem-api",
+      meterName: "margem-api",
+      enableMetrics: true,
+    });
 
     this.queue = new Queue<SourceIngestJobData>(SOURCE_INGEST_QUEUE, { connection, telemetry });
     this.dlq = new Queue<SourceIngestJobData & { reason: string; failedAt: string }>(
@@ -60,6 +67,11 @@ export class SourceIngestQueue implements OnModuleInit, OnModuleDestroy, OnAppli
     this.worker = new Worker<SourceIngestJobData>(
       SOURCE_INGEST_QUEUE,
       async (job) => {
+        if (job.attemptsMade === 0) {
+          margemMetrics().queueWait.record((Date.now() - job.timestamp) / 1000, {
+            queue: SOURCE_INGEST_QUEUE,
+          });
+        }
         await this.processJob(job.data.sourceId);
       },
       { connection, concurrency: 2, telemetry },
@@ -68,6 +80,16 @@ export class SourceIngestQueue implements OnModuleInit, OnModuleDestroy, OnAppli
     this.worker.on("failed", (job, err) => {
       void this.handleJobFailure(job, err);
     });
+
+    const observed = [this.queue, this.dlq];
+    this.stopObservingJobs = observeQueueJobs(async (result) => {
+      for (const queue of observed) {
+        const counts = await queue.getJobCounts(...OBSERVED_JOB_STATES);
+        for (const state of OBSERVED_JOB_STATES) {
+          result.observe(counts[state] ?? 0, { queue: queue.name, state });
+        }
+      }
+    });
   }
 
   async onModuleDestroy() {
@@ -75,6 +97,7 @@ export class SourceIngestQueue implements OnModuleInit, OnModuleDestroy, OnAppli
   }
 
   async onApplicationShutdown() {
+    this.stopObservingJobs?.();
     await this.queue?.close();
     await this.dlq?.close();
   }
@@ -242,6 +265,7 @@ export class SourceIngestQueue implements OnModuleInit, OnModuleDestroy, OnAppli
     if (job.attemptsMade < maxAttempts) return;
 
     const reason = err.message.slice(0, 300);
+    margemMetrics().ingestFailures.add(1, { reason: ingestFailureReason(err) });
     await this.prisma.source.updateMany({
       where: { id: job.data.sourceId },
       data: { status: "failed", failureReason: reason },

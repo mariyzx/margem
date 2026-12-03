@@ -4,6 +4,7 @@ import type { CreateNoteInput, NoteDto, UpdateNoteInput } from "@margem/shared";
 import { PolicyService } from "../policies/policy.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { assertWithinQuota } from "../quotas/quota";
+import { margemMetrics } from "../observability/metrics";
 import { withAuditContext } from "../security/request-context";
 
 const EMPTY_TIPTAP_DOC: Prisma.InputJsonValue = {
@@ -74,6 +75,7 @@ export class NotesService {
       return created;
     });
 
+    margemMetrics().notesCreated.add(1);
     this.logger.log({ noteId: note.id, notebookId: note.notebookId, userId }, "Note created");
 
     return this.toDto(note);

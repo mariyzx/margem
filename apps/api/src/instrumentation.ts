@@ -2,9 +2,13 @@ import { NodeSDK } from "@opentelemetry/sdk-node";
 import { getNodeAutoInstrumentations } from "@opentelemetry/auto-instrumentations-node";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
-import { PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
+import { AggregationType, PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { register } from "import-in-the-middle/register-hooks.mjs";
 import { PrismaInstrumentation } from "@prisma/instrumentation";
+
+const JOB_DURATION_BUCKETS_MS = [
+  100, 500, 1_000, 2_500, 5_000, 10_000, 30_000, 60_000, 120_000, 300_000,
+];
 
 function startTelemetry(): void {
   if (!process.env.OTEL_EXPORTER_OTLP_ENDPOINT) {
@@ -21,6 +25,15 @@ function startTelemetry(): void {
         exporter: new OTLPMetricExporter(),
         exportIntervalMillis: 15_000,
       }),
+    ],
+    views: [
+      {
+        instrumentName: "bullmq.job.duration",
+        aggregation: {
+          type: AggregationType.EXPLICIT_BUCKET_HISTOGRAM,
+          options: { boundaries: JOB_DURATION_BUCKETS_MS },
+        },
+      },
     ],
     instrumentations: [
       getNodeAutoInstrumentations({

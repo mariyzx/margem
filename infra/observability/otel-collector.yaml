@@ -11,13 +11,29 @@ processors:
     check_interval: 1s
     limit_mib: 256
   batch: {}
+  filter/manual-spans:
+    error_mode: ignore
+    traces:
+      span:
+        - 'not IsMatch(name, "^(ingest|ai|search)\\.")'
+
+connectors:
+  spanmetrics:
+    histogram:
+      explicit:
+        buckets: [10ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s, 5s, 10s, 30s, 60s, 120s]
+    dimensions:
+      - name: ai.provider
+      - name: ai.feature
+      - name: ai.error
+      - name: search.backend
+      - name: source.type
+    metrics_flush_interval: 15s
 
 exporters:
   prometheus:
     endpoint: 0.0.0.0:8889
     namespace: margem
-  debug:
-    verbosity: basic
   otlp/tempo:
     endpoint: tempo:4317
     tls:
@@ -28,13 +44,17 @@ exporters:
 service:
   pipelines:
     metrics:
-      receivers: [otlp]
+      receivers: [otlp, spanmetrics]
       processors: [memory_limiter, batch]
       exporters: [prometheus]
     traces:
       receivers: [otlp]
       processors: [memory_limiter, batch]
       exporters: [otlp/tempo]
+    traces/spanmetrics:
+      receivers: [otlp]
+      processors: [memory_limiter, filter/manual-spans]
+      exporters: [spanmetrics]
     logs:
       receivers: [otlp]
       processors: [memory_limiter, batch]
