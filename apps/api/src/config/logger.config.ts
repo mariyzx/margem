@@ -21,17 +21,12 @@ export function createLoggerParams(env: Env): Params {
     pinoHttp: {
       level: env.LOG_LEVEL,
       genReqId,
-      customProps(req: IncomingMessage & { id?: unknown }) {
-        return {
-          trace_id: typeof req.id === "string" ? req.id : undefined,
-        };
-      },
       serializers: {
         req(req: IncomingMessage & { id?: unknown; method?: string; url?: string }) {
           return {
             id: req.id,
             method: req.method,
-            url: req.url,
+            url: req.url?.split("?")[0],
           };
         },
         res(res: { statusCode?: number }) {

@@ -18,7 +18,7 @@ Padrão aberto e auto-hospedado, sem custo:
 | **node_exporter + cAdvisor** | Métricas da VPS e dos containers. |
 | **Monitor externo de disponibilidade** | Um serviço gratuito fora da VPS (ex.: UptimeRobot ou Better Stack) pingando `/health`. Se a VPS cair, quem está nela não consegue avisar. |
 
-Tudo roda no Compose numa rede `observability`, sem porta pública. O Grafana fica atrás do Caddy com login, ou só pela Tailscale. Memória: reservar uns 1,5 a 2 GB pra essa stack; definir retenção curta (ex.: 7 dias de logs e traces, 30 de métricas) pra caber no disco.
+Tudo roda no Compose numa rede `observability`, sem porta pública. O Grafana fica só na Tailscale (`tailscale serve` pro `127.0.0.1:3030`), com login; passo a passo em `infra/monitoring.md`. Memória: reservar uns 1,5 a 2 GB pra essa stack; definir retenção curta (ex.: 7 dias de logs e traces, 30 de métricas) pra caber no disco.
 
 Alternativa mais simples, se a stack completa pesar: **SigNoz** (tudo em um, nativo de OpenTelemetry) ou o plano gratuito do **Grafana Cloud**. Como a instrumentação é OTel, trocar o destino é só configurar o Collector.
 
@@ -46,9 +46,22 @@ Método **RED** pra tudo que atende pedidos (Rate, Errors, Duration) e **USE** p
 
 Métricas de produto são sempre agregadas, nunca por pessoa identificável.
 
+Nomes no Prometheus (o Collector prefixa `margem_`):
+
+| Métrica | O que mede |
+| --- | --- |
+| `margem_http_server_request_duration_seconds` | RED da api por `http_route` e `http_response_status_code` |
+| `margem_queue_jobs` | jobs por `queue` e `state` (`waiting`, `active`, `delayed`, `failed`), inclusive a DLQ |
+| `margem_queue_wait_duration_seconds` | espera na fila até a primeira tentativa |
+| `margem_bullmq_job_duration_milliseconds`, `margem_bullmq_jobs_completed_total`, `margem_bullmq_jobs_failed_total` | processamento por job, do próprio BullMQ |
+| `margem_ingest_failures_total` | fontes que foram pra DLQ, por `reason` (`empty_content`, `invalid_source`, `pdf_error`, `timeout`, `fetch_error`, `link_blocked`, `other`) |
+| `margem_traces_span_metrics_duration_milliseconds` | latência dos spans manuais (`ingest.*`, `ai.complete`, `search.hybrid`) por `span_name`, gerada pelo conector `spanmetrics` do Collector |
+| `margem_ai_tokens_total`, `margem_ai_fallbacks_total` | tokens por `provider`, `feature` e `direction`; respostas vindas de um provedor que não era o primeiro |
+| `margem_reviews_submitted_total`, `margem_notes_created_total` | revisões por `rating` e notas criadas |
+
 ### Traces
 - Auto-instrumentação do OTel pra HTTP, NestJS, Prisma/pg, ioredis e fetch.
-- Spans manuais nos pontos que importam: `ai.complete` (provedor, modelo, feature, tokens, sem conteúdo), `search.hybrid`, `ingest.extract`, `ingest.embed`, `srs.schedule`.
+- Spans manuais nos pontos que importam: `ai.complete` (provedor, modelo, feature, tokens, sem conteúdo), `search.hybrid`, `ingest.extract`, `ingest.embed`, `ingest.index`.
 - **Trace atravessando a fila:** a api grava o contexto do trace nos dados do job; o worker continua o mesmo trace. Assim dá pra ver "upload do PDF → fila → extração → embeddings → indexação" numa linha só.
 - Do navegador até a api: o front manda o cabeçalho `traceparent`, então um clique lento no celular aparece ligado ao que aconteceu no servidor.
 - Amostragem: 100% dos traces com erro ou lentos, uma fração dos normais (no Collector, por cauda).
@@ -65,7 +78,7 @@ Métricas de produto são sempre agregadas, nunca por pessoa identificável.
 
 ## Alertas
 
-Alertar por **sintoma que a pessoa sente**, não por causa provável. Mandar pro Telegram ou Discord via Grafana Alerting.
+Alertar por **sintoma que a pessoa sente**, não por causa provável. Os alertas vão pro Discord via Grafana Alerting (webhook em `DISCORD_WEBHOOK_URL`).
 
 - Erros da api acima de 2% por 5 minutos.
 - p95 da revisão do dia acima de 1 s por 10 minutos.
@@ -76,6 +89,8 @@ Alertar por **sintoma que a pessoa sente**, não por causa provável. Mandar pro
 
 Cada alerta tem um link pro painel e uma linha dizendo o que conferir primeiro.
 
+Estado atual: as regras ficam versionadas em `infra/observability/grafana/alerting/` (provisioning). Já existem as de erros da api, p95 da revisão do dia, fila de ingestão parada há 10 minutos e fontes indo pra DLQ. Disco e heap do Elasticsearch entram junto com o node_exporter e o cAdvisor na stack de produção. O `/health` é coberto pelo monitor externo (`infra/monitoring.md`), e o alerta de lembretes atrasados fica pra quando o lembrete existir.
+
 ## Painéis
 
 1. **Visão geral:** SLOs, erros, latência e filas.
@@ -85,6 +100,8 @@ Cada alerta tem um link pro painel e uma linha dizendo o que conferir primeiro.
 5. **Infra:** VPS, containers, bancos.
 6. **Front:** Web Vitals e erros por tela.
 
+Os painéis 1 a 4 ficam versionados em `infra/observability/grafana/dashboards/` e são carregados pelo provisioning, sem edição pela interface. Infra e Front entram com as etapas de produção e de front.
+
 ## Health checks
 
 - `/health/live`: o processo está de pé.
@@ -93,6 +110,8 @@ Cada alerta tem um link pro painel e uma linha dizendo o que conferir primeiro.
 ## Privacidade
 
 O Collector remove atributos sensíveis antes de exportar (processador de atributos e redaction): conteúdo, e-mail, IP completo, cabeçalhos de autorização. Nenhum span leva texto de nota, de fonte ou de prompt. `userId` vai como hash.
+
+No Collector (`infra/observability/otel-collector.yaml`), `resource/privacy` tira `host.name`, `host.id`, dono e linha de comando do processo, e `attributes/privacy` tira IP do cliente, query string e URL completa, cabeçalhos de autorização e cookie, e user agent, em traces e logs. O log de requisição da api também grava o caminho sem a query string. Em produção, `tail_sampling` guarda 100% dos traces com erro, lentos (> 1 s) ou de ingestão, e 20% dos demais.
 
 ## Trilha de aprendizado
 

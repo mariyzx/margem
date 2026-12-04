@@ -9,6 +9,7 @@ import {
 import type { EnqueueStudyErrorsInput, ReviewCardDto } from "@margem/shared";
 import { PolicyService } from "../policies/policy.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { margemMetrics } from "../observability/metrics";
 import { withAuditContext } from "../security/request-context";
 
 @Injectable()
@@ -177,6 +178,7 @@ export class ReviewsService {
       });
     });
 
+    margemMetrics().reviewsSubmitted.add(1, { rating });
     this.logger.log({ reviewItemId, userId, rating, scheduledDays }, "Review submitted");
 
     return {

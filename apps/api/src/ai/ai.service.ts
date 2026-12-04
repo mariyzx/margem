@@ -1,5 +1,4 @@
 import { Injectable, Logger } from "@nestjs/common";
-import * as Sentry from "@sentry/nestjs";
 import type { AiFeatures, AiUnavailableReason, AiUsageFeature } from "@margem/shared";
 import type { ZodType } from "zod";
 import { PrismaService } from "../prisma/prisma.service";
@@ -20,6 +19,9 @@ import {
   remoteTarget,
   type ProviderTarget,
 } from "./provider-client";
+import { context } from "@opentelemetry/api";
+import { margemMetrics } from "../observability/metrics";
+import { withSpan } from "../observability/tracing";
 import { parseStructured } from "./structured-output";
 
 const FEATURE_TOGGLE: Record<AiUsageFeature, keyof AiFeatures | null> = {
@@ -139,6 +141,7 @@ export class AiService {
         await this.recordUsage(userId, feature, target.id, result, parsed !== null);
         if (parsed !== null) {
           if (target !== targets[0]) {
+            margemMetrics().aiFallbacks.add(1, { provider: target.id, feature });
             this.logger.warn({ provider: target.id, feature }, "ai.fallback_used");
           }
           return { data: parsed, provider: target.id };
@@ -192,21 +195,26 @@ export class AiService {
     feature: AiUsageFeature,
     maxTokens: number,
   ): Promise<CompletionResult> {
+    const callerContext = context.active();
     const attempt = () =>
-      Sentry.startSpan(
-        {
-          name: "ai.complete",
-          op: "ai.complete",
-          attributes: { "ai.provider": target.id, "ai.model": target.model, "ai.feature": feature },
-        },
-        async (span) => {
-          const result = await this.withTransientRetry(() =>
-            this.providers.complete(target, messages, { json, maxTokens }),
-          );
-          span.setAttribute("ai.tokens_in", result.tokensIn);
-          span.setAttribute("ai.tokens_out", result.tokensOut);
-          return result;
-        },
+      context.with(callerContext, () =>
+        withSpan(
+          "ai.complete",
+          { "ai.provider": target.id, "ai.model": target.model, "ai.feature": feature },
+          async (span) => {
+            try {
+              const result = await this.withTransientRetry(() =>
+                this.providers.complete(target, messages, { json, maxTokens }),
+              );
+              span.setAttribute("ai.tokens_in", result.tokensIn);
+              span.setAttribute("ai.tokens_out", result.tokensOut);
+              return result;
+            } catch (error) {
+              if (error instanceof AiProviderError) span.setAttribute("ai.error", error.kind);
+              throw error;
+            }
+          },
+        ),
       );
 
     if (target.id !== "local") return attempt();
@@ -238,6 +246,11 @@ export class AiService {
     result: CompletionResult | null,
     ok: boolean,
   ): Promise<void> {
+    if (result) {
+      const { aiTokens } = margemMetrics();
+      aiTokens.add(result.tokensIn, { provider, feature, direction: "in" });
+      aiTokens.add(result.tokensOut, { provider, feature, direction: "out" });
+    }
     try {
       await this.prisma.aiUsage.create({
         data: {

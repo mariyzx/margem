@@ -1,0 +1,82 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+  batch: {}
+  resource/privacy:
+    attributes:
+      - { key: host.name, action: delete }
+      - { key: host.id, action: delete }
+      - { key: process.owner, action: delete }
+      - { key: process.command, action: delete }
+      - { key: process.command_args, action: delete }
+      - { key: process.command_line, action: delete }
+      - { key: process.executable.path, action: delete }
+  attributes/privacy:
+    actions:
+      - { key: client.address, action: delete }
+      - { key: network.peer.address, action: delete }
+      - { key: http.client_ip, action: delete }
+      - { key: url.query, action: delete }
+      - { key: url.full, action: delete }
+      - { key: http.url, action: delete }
+      - { key: http.target, action: delete }
+      - { key: http.request.header.authorization, action: delete }
+      - { key: http.request.header.cookie, action: delete }
+      - { key: user_agent.original, action: delete }
+  filter/manual-spans:
+    error_mode: ignore
+    traces:
+      span:
+        - 'not IsMatch(name, "^(ingest|ai|search)\\.")'
+
+connectors:
+  spanmetrics:
+    histogram:
+      explicit:
+        buckets: [10ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s, 5s, 10s, 30s, 60s, 120s]
+    dimensions:
+      - name: ai.provider
+      - name: ai.feature
+      - name: ai.error
+      - name: search.backend
+      - name: source.type
+    metrics_flush_interval: 15s
+
+exporters:
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    namespace: margem
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp, spanmetrics]
+      processors: [memory_limiter, resource/privacy, batch]
+      exporters: [prometheus]
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/privacy, attributes/privacy, batch]
+      exporters: [otlp/tempo]
+    traces/spanmetrics:
+      receivers: [otlp]
+      processors: [memory_limiter, filter/manual-spans]
+      exporters: [spanmetrics]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/privacy, attributes/privacy, batch]
+      exporters: [otlphttp/loki]

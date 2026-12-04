@@ -112,12 +112,81 @@ services:
     networks:
       - margem_local
 
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.116.1
+    container_name: margem-otel-collector
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./observability/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    networks:
+      - margem_local
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: margem-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - margem_prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    networks:
+      - margem_local
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: margem-grafana
+    restart: unless-stopped
+    environment:
+      GF_SERVER_ROOT_URL: http://localhost:3030
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-http://127.0.0.1:9/discord-disabled}
+    volumes:
+      - ./observability/grafana:/etc/grafana/provisioning:ro
+      - margem_grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3030:3000"
+    networks:
+      - margem_local
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    container_name: margem-tempo
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./observability/tempo.yaml:/etc/tempo.yaml:ro
+      - margem_tempo_data:/var/tempo
+    networks:
+      - margem_local
+
+  loki:
+    image: grafana/loki:3.3.2
+    container_name: margem-loki
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes:
+      - ./observability/loki.yaml:/etc/loki/config.yaml:ro
+      - margem_loki_data:/loki
+    networks:
+      - margem_local
+
 volumes:
   margem_postgres_data:
   margem_redis_data:
   margem_s3_data:
   margem_es_data:
   margem_ollama_data:
+  margem_prometheus_data:
+  margem_grafana_data:
+  margem_tempo_data:
+  margem_loki_data:
 
 networks:
   margem_local:

@@ -1,0 +1,35 @@
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 200
+    spike_limit_mib: 50
+  tail_sampling:
+    decision_wait: 30s
+    num_traces: 20000
+    decision_cache:
+      sampled_cache_size: 20000
+    policies:
+      - name: errors
+        type: status_code
+        status_code:
+          status_codes: [ERROR]
+      - name: slow
+        type: latency
+        latency:
+          threshold_ms: 1000
+      - name: queue
+        type: string_attribute
+        string_attribute:
+          key: bullmq.queue.name
+          values: [source-ingest]
+      - name: baseline
+        type: probabilistic
+        probabilistic:
+          sampling_percentage: 20
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/privacy, attributes/privacy, tail_sampling, batch]
+      exporters: [otlp/tempo]
