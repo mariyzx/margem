@@ -39,6 +39,7 @@ O Margem foi feito em cima dessas duas ideias. A pesquisa que embasa as decisõe
 | 1. Núcleo sem IA: cadernos, editor, lacunas, perguntas, revisão            | ✅ pronta |
 | 2. Fontes e busca: PDF, links anti-SSRF, fila BullMQ, busca híbrida        | ✅ pronta |
 | 3. IA do usuário e Estúdio: OpenRouter/Groq, práticas, Pergunte ao caderno | ✅ pronta |
+| Observabilidade: traces, métricas, logs, SLOs e alertas no Discord         | ✅ pronta |
 | 4. Turma: tema da semana, edição colaborativa, quiz ao vivo                | 🔜        |
 
 Roadmap completo em [`docs/09-roadmap.md`](docs/09-roadmap.md).
@@ -61,7 +62,8 @@ TypeScript de ponta a ponta, num monorepo pnpm + Turborepo.
 | `packages/shared`                | Schemas Zod usados pela web e pela API                                                 |
 | `packages/ui`, `packages/config` | Componentes e tokens do design system                                                  |
 | Infra                            | Docker Compose, Caddy, GitHub Actions, VPS ARM (Oracle Always Free)                    |
-| Qualidade                        | Vitest, Playwright, ESLint, Semgrep, GlitchTip                                         |
+| Observabilidade                  | OpenTelemetry, OTel Collector, Prometheus, Tempo, Loki, Grafana, GlitchTip             |
+| Qualidade                        | Vitest, Playwright, ESLint, Semgrep                                                    |
 
 ## Decisões de arquitetura
 
@@ -83,7 +85,7 @@ git clone https://github.com/mariyzx/margem.git
 cd margem
 cp .env.example .env
 
-docker compose -f infra/docker-compose.yml up -d   # postgres, redis, mailpit, s3 (RustFS), elasticsearch e ollama
+docker compose -f infra/docker-compose.yml up -d   # postgres, redis, mailpit, s3 (RustFS), elasticsearch, ollama e a stack de observabilidade
 pnpm install
 
 set -a && source .env && set +a                     # o Prisma não lê o .env da raiz sozinho
@@ -95,6 +97,12 @@ pnpm dev
 - Web: http://localhost:3000
 - API: http://localhost:3001
 - E-mails do link mágico (Mailpit): http://localhost:8025
+
+### Observabilidade local
+
+Com `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` no `.env`, a API manda traces, métricas e logs pro OTel Collector. O Grafana fica em http://localhost:3030 (`admin`/`admin` no primeiro acesso), com os painéis da pasta **Margem**: visão geral dos SLOs, API, filas e ingestão, IA e busca. Dá pra ir de uma linha de log direto pro trace da requisição, inclusive atravessando a fila de ingestão. Sem a variável, a telemetria fica desligada.
+
+Em produção, a mesma stack roda na VPS com amostragem por cauda, remoção de dados sensíveis no Collector e alertas no Discord; o Grafana só é acessível pela Tailscale. Detalhes em [`docs/11-observabilidade.md`](docs/11-observabilidade.md) e [`infra/monitoring.md`](infra/monitoring.md).
 
 ### Outros comandos
 
