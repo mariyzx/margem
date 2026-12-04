@@ -62,7 +62,7 @@ TypeScript de ponta a ponta, num monorepo pnpm + Turborepo.
 | `packages/shared`                | Schemas Zod usados pela web e pela API                                                 |
 | `packages/ui`, `packages/config` | Componentes e tokens do design system                                                  |
 | Infra                            | Docker Compose, Caddy, GitHub Actions, VPS ARM (Oracle Always Free)                    |
-| Observabilidade                  | OpenTelemetry, OTel Collector, Prometheus, Tempo, Loki, Grafana, GlitchTip             |
+| Observabilidade                  | OpenTelemetry, OTel Collector, Prometheus, Tempo, Loki, Grafana, Sentry                |
 | Qualidade                        | Vitest, Playwright, ESLint, Semgrep                                                    |
 
 ## Decisões de arquitetura

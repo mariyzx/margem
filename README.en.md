@@ -62,7 +62,7 @@ TypeScript end to end, in a pnpm + Turborepo monorepo.
 | `packages/shared`                | Zod schemas shared by web and API                                                      |
 | `packages/ui`, `packages/config` | Design system components and tokens                                                    |
 | Infra                            | Docker Compose, Caddy, GitHub Actions, ARM VPS (Oracle Always Free)                    |
-| Observability                    | OpenTelemetry, OTel Collector, Prometheus, Tempo, Loki, Grafana, GlitchTip             |
+| Observability                    | OpenTelemetry, OTel Collector, Prometheus, Tempo, Loki, Grafana, Sentry                |
 | Quality                          | Vitest, Playwright, ESLint, Semgrep                                                    |
 
 ## Architecture decisions
