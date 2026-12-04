@@ -8,11 +8,26 @@ contactPoints:
         settings:
           url: ${DISCORD_WEBHOOK_URL}
           use_discord_username: false
+          title: >-
+            {{ if eq .CommonLabels.alertname "TestAlert" }}🧪 Margem: teste de notificação{{ else if eq .Status "firing" }}🔴 Margem: {{ len .Alerts.Firing }} alerta(s) disparado(s){{ else }}✅ Margem: tudo normalizado{{ end }}
           message: |
-            {{ range .Alerts }}{{ if eq .Status "firing" }}🔴{{ else }}✅{{ end }} **{{ .Labels.alertname }}**
-            {{ .Annotations.summary }}
-            {{ .Annotations.description }}
-            {{ if .DashboardURL }}Painel: {{ .DashboardURL }}{{ end }}
+            {{ range .Alerts }}{{ if eq .Labels.alertname "TestAlert" -}}
+            🧪 **Teste de notificação**
+            Se você está lendo isto, os alertas do Margem chegam neste canal.
+            {{- else -}}
+            {{ if eq .Status "firing" }}🔴{{ else }}✅{{ end }} **{{ .Labels.alertname }}**{{ if eq .Status "resolved" }} (resolvido){{ end }}
+            {{- with .Annotations.summary }}
+            {{ . }}{{ end }}
+            {{- with .Annotations.description }}
+            🔎 {{ . }}{{ end }}
+            🕒 Desde {{ .StartsAt | tz "America/Sao_Paulo" | date "02/01 às 15:04" }}
+            {{- if .PanelURL }}
+            📊 [Abrir painel]({{ .PanelURL }}){{ else if .DashboardURL }}
+            📊 [Abrir painel]({{ .DashboardURL }}){{ end }}
+            {{- if .SilenceURL }}
+            🔕 [Silenciar]({{ .SilenceURL }}){{ end }}
+            {{- end }}
+
             {{ end }}
 policies:
   - orgId: 1
