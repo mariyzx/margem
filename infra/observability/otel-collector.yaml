@@ -11,6 +11,27 @@ processors:
     check_interval: 1s
     limit_mib: 256
   batch: {}
+  resource/privacy:
+    attributes:
+      - { key: host.name, action: delete }
+      - { key: host.id, action: delete }
+      - { key: process.owner, action: delete }
+      - { key: process.command, action: delete }
+      - { key: process.command_args, action: delete }
+      - { key: process.command_line, action: delete }
+      - { key: process.executable.path, action: delete }
+  attributes/privacy:
+    actions:
+      - { key: client.address, action: delete }
+      - { key: network.peer.address, action: delete }
+      - { key: http.client_ip, action: delete }
+      - { key: url.query, action: delete }
+      - { key: url.full, action: delete }
+      - { key: http.url, action: delete }
+      - { key: http.target, action: delete }
+      - { key: http.request.header.authorization, action: delete }
+      - { key: http.request.header.cookie, action: delete }
+      - { key: user_agent.original, action: delete }
   filter/manual-spans:
     error_mode: ignore
     traces:
@@ -45,11 +66,11 @@ service:
   pipelines:
     metrics:
       receivers: [otlp, spanmetrics]
-      processors: [memory_limiter, batch]
+      processors: [memory_limiter, resource/privacy, batch]
       exporters: [prometheus]
     traces:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
+      processors: [memory_limiter, resource/privacy, attributes/privacy, batch]
       exporters: [otlp/tempo]
     traces/spanmetrics:
       receivers: [otlp]
@@ -57,5 +78,5 @@ service:
       exporters: [spanmetrics]
     logs:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
+      processors: [memory_limiter, resource/privacy, attributes/privacy, batch]
       exporters: [otlphttp/loki]
