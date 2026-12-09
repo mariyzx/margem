@@ -20,20 +20,15 @@ Análise de ameaças e controles do Margem. Leia antes de mexer em auth, permiss
 4. **Vazamento de chave de IA** por log, resposta de API ou banco.
 5. **XSS** pelo conteúdo da nota, por HTML colado ou pelo texto devolvido pela IA.
 6. **Prompt injection** por instruções escondidas em PDFs, páginas ou notas da turma.
-7. **Abuso de login por link mágico** (spam de e-mail, enumeração de contas, link reaproveitado).
+7. **Abuso do login** (OAuth com `state` forjado, conta Google com e-mail não verificado, sessão roubada ou reaproveitada).
 8. **Upload malicioso** (PDF que trava o parser, arquivo gigante, tipo falso).
 9. **Segredo commitado** ou dependência comprometida, mais provável num projeto escrito com agentes de IA.
 
 ## Controles por área
 
 ### Autenticação — obrigatório
-- [ ] Token do link mágico com 32 bytes aleatórios, guardado **só como hash**, uso único, expira em 15 minutos.
-- [ ] Resposta igual pra e-mail cadastrado ou não ("se a conta existir, mandamos o link"), pra não revelar quem usa o app.
-- [ ] Limite de pedidos de link por e-mail e por IP (ex.: 5 por hora).
-  - Por IP: 5 por hora no `POST /auth/magic-link` (throttler), com 429.
-  - Por e-mail: 60 s de intervalo entre envios e no máximo 5 por hora. A chave do limite normaliza aliases (minúsculas, sem `+sufixo`; no Gmail, sem pontos e com `googlemail.com` = `gmail.com`). Estourou, responde o mesmo 200 genérico sem enviar, pra não revelar nada sobre o endereço.
-  - Teto global: `MAGIC_LINK_DAILY_CAP` e-mails por dia UTC (padrão 300). Acima disso, mesmo 200 genérico e log `auth.magic_link_global_cap_reached` (warn) no máximo uma vez por hora.
-  - Pedir um link novo invalida os links ainda válidos daquele e-mail.
+- [ ] Entrada só com Google ([ADR-021](decisoes/021-login-so-com-google.md)). Não há senha, link por e-mail nem envio de e-mail de login, e a api não tem rota de entrada por e-mail.
+- [ ] Só entra conta Google com `email_verified`; a conta é ligada pelo `sub` do Google (`AuthAccount`).
 - [ ] OAuth com `state` e PKCE.
 - [ ] Sessão em cookie `HttpOnly`, `Secure`, `SameSite=Lax`, rotacionada no login. "Sair de todos os aparelhos" disponível.
 - [ ] Proteção CSRF nas rotas que mudam dados (token ou checagem de `Origin`), já que a sessão é por cookie.
@@ -126,10 +121,16 @@ Análise de ameaças e controles do Margem. Leia antes de mexer em auth, permiss
 - [ ] Agentes de IA nunca escrevem segredos em arquivos, não desligam verificações de segurança e marcam no PR qualquer mudança em auth, permissão ou criptografia, pra revisão humana.
 
 ### Privacidade e LGPD
-- [ ] Página de privacidade simples: o que é guardado, onde (Brasil, Oracle São Paulo) e que, com IA ligada, o conteúdo enviado vai pro provedor escolhido pela pessoa.
+- [x] Página de privacidade simples (`/privacidade`): o que é guardado, onde (Brasil, Oracle São Paulo) e que, com IA ligada, o conteúdo enviado vai pro provedor escolhido pela pessoa.
 - [ ] Aviso na configuração de IA: alguns planos gratuitos podem usar o conteúdo pra treinar modelos.
 - [ ] Exportar os próprios dados e apagar a conta (apaga notas, fontes, chaves, arquivos e embeddings).
-- [ ] Logs sem conteúdo de nota, sem prompt e sem chave; retenção curta.
+  - Exportar: `GET /me/export` (Configurações › Conta) devolve um JSON (`dataExportSchema`, com `version`) só com o que é da pessoa e não está apagado: perfil, cadernos, notas, materiais (texto extraído; dos PDFs só nome, tamanho e tipo, sem os bytes nem a `storageKey`), âncoras, lacunas, perguntas, itens do estúdio, revisões com histórico (nota e data; só itens cuja lacuna, pergunta ou item do estúdio também foi exportado, porque apagar conteúdo arquiva o item de revisão sem marcar `deletedAt`), configurações de IA com provedor e `keyLast4` e contagem de uso de IA. Sessões, tokens, AuditLog e `ipHash` ficam de fora. Limite de 5 por hora por pessoa (chave `throttle:account-export:<userId>` no Redis, contada depois da sessão; o limite padrão por IP continua valendo), `Cache-Control: no-store` e registro `account.exported` no AuditLog.
+  - Apagar a conta: `DELETE /me` (CSRF, sessão, 5 por hora), com a pessoa digitando o próprio e-mail no corpo (`deleteAccountSchema`); e-mail diferente responde 400 `confirmation_mismatch` e não apaga nada.
+  - Numa transação, com o usuário e os cadernos travados (`FOR UPDATE`) pra nada novo entrar no meio: apaga o `User`, que leva em cascata cadernos, notas, âncoras, lacunas, perguntas, fontes, trechos, práticas, revisões, configurações e chaves de IA, uso de IA, sessões e contas OAuth. O teste `account-cascade.spec.ts` falha se um modelo novo não for classificado.
+  - O AuditLog antigo da pessoa fica com `userId` nulo (`onDelete: SetNull`) e sai pela retenção normal de `AUDIT_RETENTION_DAYS`. A exclusão grava `account.deleted` sem `userId`, só com o `emailHash` e as contagens.
+  - Depois do commit: descarta os jobs de ingestão pendentes e as entradas da DLQ das fontes e entrega à fila `account-cleanup` (6 tentativas, backoff exponencial) a limpeza dos objetos de todas as fontes do tipo arquivo (inclusive as que já estavam na lixeira) e dos documentos dos índices `chunks` e `notes` dos cadernos (se o Elasticsearch estiver configurado), sem segurar a resposta. Agenda também uma segunda varredura do índice 5 minutos depois, pra pegar o que um job de ingestão já em andamento ainda indexar. Cada tentativa refaz só o que falhou; o `_delete_by_query` só conta como feito sem `failures` nem `version_conflicts`. Sem Redis, a limpeza roda na própria requisição. Esgotou as tentativas ou nem a limpeza na requisição terminou: log de erro, métrica e Sentry. A conta já some pra pessoa antes dessa limpeza.
+  - A resposta limpa o cookie de sessão e o front leva pra `/entrar`.
+- [x] Logs sem conteúdo de nota, sem prompt e sem chave; retenção curta.
 - [ ] Registro de auditoria pra ações sensíveis: login, troca de chave de IA, exclusão de conta, mudança de membros da turma.
 
 ## Checklist de PR (segurança)

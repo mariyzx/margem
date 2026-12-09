@@ -6,25 +6,14 @@ export const messages = {
   },
   auth: {
     title: "Entrar no Margem",
-    subtitle: "Enviamos um link de uso único para o seu e-mail.",
-    emailLabel: "E-mail",
-    emailPlaceholder: "voce@exemplo.com",
-    submitButton: "Enviar link de entrada",
-    sendingButton: "Enviando link",
-    sentTitle: "Link enviado",
-    sentDescription: "Se o endereço existir, enviamos um link válido por 15 minutos.",
-    genericError: "Não foi possível enviar o link agora. Tente novamente.",
-    verifying: "Confirmando seu acesso",
-    invalidLinkTitle: "Link inválido ou expirado",
-    invalidLinkDescription: "Peça um novo link para entrar.",
-    requestNewLink: "Pedir novo link",
+    subtitle: "Entre com a sua conta Google.",
     signedInAs: "Conectado como",
     logout: "Sair",
     logoutAll: "Sair de todos os aparelhos",
     logoutError: "Não foi possível sair. Confira a conexão e tente de novo.",
     continueWithGoogle: "Continuar com Google",
-    orWithEmail: "ou entre com seu e-mail",
     googleError: "Não foi possível entrar com o Google. Tente novamente.",
+    privacyLink: "Como cuidamos dos seus dados",
   },
   notebooks: {
     sectionTitle: "Cadernos",
@@ -280,6 +269,37 @@ export const messages = {
     loadError: "Não foi possível carregar as configurações de IA.",
     saveError: "Não foi possível salvar a mudança. Tente de novo.",
     removeError: "Não foi possível remover a chave. Tente de novo.",
+  },
+  account: {
+    navLink: "Conta",
+    title: "Conta",
+    intro: "Seus dados são seus: aqui você baixa tudo o que escreveu no Margem ou apaga a conta.",
+    loadError: "Não foi possível carregar a sua conta. Confira a conexão e recarregue a página.",
+    export: {
+      title: "Exportar meus dados",
+      description:
+        "Baixe um arquivo JSON com seu perfil, cadernos, notas, materiais, lacunas, perguntas e histórico de revisão. As chaves de IA não vão no arquivo, só os 4 últimos caracteres.",
+      button: "Baixar meus dados",
+      preparing: "Preparando o arquivo",
+      done: "Arquivo baixado. Guarde num lugar seguro: ele tem tudo o que você escreveu.",
+      tooMany: "Você já baixou várias vezes na última hora. Tente de novo mais tarde.",
+      error: "Não foi possível gerar o arquivo agora. Tente de novo.",
+    },
+    delete: {
+      title: "Apagar conta",
+      description:
+        "Apaga seus cadernos, notas, materiais e arquivos enviados, perguntas, revisões e as chaves de IA salvas.",
+      openButton: "Apagar conta",
+      dialogTitle: "Apagar sua conta?",
+      dialogDescription:
+        "Não tem como desfazer. Tudo o que está na sua conta é apagado agora e não dá para recuperar depois.",
+      confirmLabel: (email: string) => `Digite ${email} para confirmar`,
+      cancelButton: "Cancelar",
+      confirmButton: "Apagar para sempre",
+      deletingButton: "Apagando",
+      mismatchError: "O e-mail digitado não é o da sua conta. Confira e digite de novo.",
+      error: "Não foi possível apagar a conta. Confira a conexão e tente de novo.",
+    },
   },
   review: {
     title: "Revisão do dia",
@@ -555,6 +575,59 @@ export const messages = {
     showPrompt: "Ver o pedido",
     promptLabel: "Pedido pronto",
     changeTarget: "Trocar de assistente",
+  },
+  privacy: {
+    metaTitle: "Privacidade · Margem",
+    title: "Privacidade",
+    updatedAt: "Atualizada em 9 de dezembro de 2026",
+    intro:
+      "O Margem guarda o mínimo pra funcionar como seu caderno de estudo. Esta página diz o que fica guardado, onde, quem mais recebe alguma coisa e por quanto tempo.",
+    backToSignIn: "Voltar para a entrada",
+    sections: [
+      {
+        title: "O que guardamos",
+        items: [
+          "Conta: nome, e-mail e foto que o Google envia quando você entra.",
+          "Seu estudo: cadernos, notas, fontes (arquivos, links e textos que você adiciona), perguntas, lacunas e o histórico de revisões.",
+          "IA: a chave do Groq ou a conexão do OpenRouter, se você conectar. A chave fica criptografada e só mostramos os 4 últimos caracteres. Do uso, guardamos a contagem de tokens, não o texto.",
+          "Segurança: um código gerado a partir do seu IP (o IP em si não é guardado) e o tipo de navegador, nos registros de login e de ações sensíveis.",
+        ],
+      },
+      {
+        title: "Onde fica",
+        items: [
+          "Banco de dados, arquivos e backups ficam na Oracle Cloud, em São Paulo.",
+          "Os backups do banco são diários e criptografados.",
+          "Os cookies servem só pra manter você conectado e proteger o login. Não usamos cookies de anúncio nem de rastreamento.",
+        ],
+      },
+      {
+        title: "Quem mais recebe alguma coisa",
+        items: [
+          "Google: faz o seu login. O Margem recebe nome, e-mail e foto, e nunca a sua senha.",
+          "Provedor de IA que você escolher (Groq ou OpenRouter): quando você usa um recurso de IA, o trecho necessário da nota ou da fonte vai pra ele. Sem conta conectada, o Margem não envia nada a nenhuma IA. Alguns planos gratuitos podem usar o que você envia pra treinar modelos; confira os termos do provedor.",
+          "Sentry (Estados Unidos): recebe relatórios de erro técnicos pra gente corrigir falhas. Eles vão sem e-mail, sem IP, sem cookies e sem o conteúdo das suas notas.",
+        ],
+      },
+      {
+        title: "Por quanto tempo",
+        items: [
+          "Seu conteúdo e sua conta: enquanto a conta existir.",
+          "Registros de login e de ações sensíveis: 90 dias.",
+          "Logs técnicos do servidor: por pouco tempo, apagados automaticamente. Eles não têm conteúdo de nota, pedido à IA nem chave.",
+        ],
+      },
+      {
+        title: "Seus direitos",
+        items: [
+          "Exportar tudo o que é seu, nas configurações da conta.",
+          "Apagar a conta: some com notas, fontes, arquivos, chaves e o resto do seu estudo.",
+          "Qualquer dúvida ou pedido sobre seus dados vai pro e-mail abaixo.",
+        ],
+      },
+    ],
+    contactLabel: "Contato",
+    contactEmail: "privacidade@margem.mwv.dev",
   },
   pomodoro: {
     label: "Pomodoro",

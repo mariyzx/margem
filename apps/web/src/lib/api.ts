@@ -1,5 +1,6 @@
 import {
   authUserSchema,
+  dataExportFileName,
   nextCursorSchema,
   noteSummarySchema,
   quotaExceededErrorSchema,
@@ -125,26 +126,12 @@ async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
   });
 }
 
-export async function requestMagicLink(email: string): Promise<void> {
-  const res = await apiFetch("/auth/magic-link", {
-    method: "POST",
-    body: JSON.stringify({ email }),
-  });
-  if (!res.ok) {
-    throw new Error(`Request failed with status ${res.status}`);
-  }
-}
-
-export async function verifyMagicLink(token: string): Promise<AuthUser> {
-  const res = await apiFetch("/auth/verify", {
-    method: "POST",
-    body: JSON.stringify({ token }),
-  });
-  if (!res.ok) {
-    throw new Error(`Verify failed with status ${res.status}`);
-  }
-  const data = (await res.json()) as { user: unknown };
-  return authUserSchema.parse(data.user);
+export async function downloadDataExport(): Promise<{ blob: Blob; fileName: string }> {
+  const res = await apiFetch("/me/export", { method: "GET" });
+  if (!res.ok) return failed(res, "Export data");
+  const disposition = res.headers.get("Content-Disposition") ?? "";
+  const fileName = /filename="([^"]+)"/.exec(disposition)?.[1] ?? dataExportFileName(new Date());
+  return { blob: await res.blob(), fileName };
 }
 
 export async function fetchCurrentUser(): Promise<AuthUser | null> {
@@ -162,6 +149,14 @@ export async function logout(): Promise<void> {
   if (!res.ok) {
     throw new Error(`Logout failed with status ${res.status}`);
   }
+}
+
+export async function deleteAccount(confirmation: string): Promise<void> {
+  const res = await apiFetch("/me", {
+    method: "DELETE",
+    body: JSON.stringify({ confirmation }),
+  });
+  if (!res.ok) await failed(res, "Delete account");
 }
 
 export async function logoutAll(): Promise<void> {

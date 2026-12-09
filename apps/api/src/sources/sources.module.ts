@@ -12,6 +12,6 @@ import { SearchModule } from "../search/search.module";
   imports: [PoliciesModule, SearchModule, AiModule],
   controllers: [SourcesController],
   providers: [SourcesService, SourceIngestQueue, StorageService, MemoryGapsAiService],
-  exports: [SourceIngestQueue],
+  exports: [SourceIngestQueue, StorageService],
 })
 export class SourcesModule {}

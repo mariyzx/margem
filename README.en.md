@@ -31,7 +31,7 @@ Margem is built around those two ideas. The research behind the product decision
 - **Studio:** mastery overview per source, practice decks (quiz, flashcards, cloze, "why?"), guided sessions, and "Ask the notebook".
 - **Optional bring-your-own AI:** connect OpenRouter (OAuth PKCE) or Groq (server-encrypted key) to suggest gaps/questions, grade answers and generate practice — or use the ready-to-paste prompt button without any key.
 - **Daily review** scheduled with FSRS (`ts-fsrs`). The app decides when each gap, question and practice item comes back.
-- Magic-link or Google sign-in, light (paper) and dark themes, visible focus and reduced-motion support.
+- Google sign-in, light (paper) and dark themes, visible focus and reduced-motion support.
 
 ### Roadmap
 
@@ -78,7 +78,7 @@ git clone https://github.com/mariyzx/margem.git
 cd margem
 cp .env.example .env
 
-docker compose -f infra/docker-compose.yml up -d   # postgres, redis, mailpit, s3 (RustFS), elasticsearch, ollama and the observability stack
+docker compose -f infra/docker-compose.yml up -d   # postgres, redis, s3 (RustFS), elasticsearch, ollama and the observability stack
 pnpm install
 
 set -a && source .env && set +a                     # Prisma doesn't read the root .env on its own
@@ -89,7 +89,8 @@ pnpm dev
 
 - Web: http://localhost:3000
 - API: http://localhost:3001
-- Magic-link emails (Mailpit): http://localhost:8025
+
+To sign in locally, create an OAuth client in Google Cloud with the redirect `http://localhost:3001/auth/google/callback` and fill in `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REDIRECT_URI` in `.env`.
 
 ### Local observability
 

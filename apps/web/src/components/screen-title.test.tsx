@@ -130,6 +130,7 @@ describe("screenFromPath", () => {
     ["/estudiox", "notes"],
     ["/revisar", "review"],
     ["/configuracoes/ia", "assistant"],
+    ["/configuracoes/conta", "account"],
   ])("maps %s to %s", (pathname, name) => {
     expect(screenFromPath(pathname)).toBe(name);
   });

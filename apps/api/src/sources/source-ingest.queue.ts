@@ -123,6 +123,18 @@ export class SourceIngestQueue implements OnModuleInit, OnModuleDestroy, OnAppli
     );
   }
 
+  async discardJobs(sourceIds: string[]): Promise<void> {
+    if (!this.queue || sourceIds.length === 0) return;
+    for (const sourceId of sourceIds) {
+      await this.queue.remove(sourceId);
+    }
+    const owned = new Set(sourceIds);
+    const deadLetters = (await this.dlq?.getJobs(["waiting", "delayed", "failed"])) ?? [];
+    await Promise.all(
+      deadLetters.filter((job) => owned.has(job.data.sourceId)).map((job) => job.remove()),
+    );
+  }
+
   async processJob(sourceId: string): Promise<void> {
     const source = await this.prisma.source.findUnique({
       where: { id: sourceId },

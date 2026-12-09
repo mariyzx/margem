@@ -76,6 +76,7 @@ import {
 } from "../../lib/api";
 import { useNotesScreen } from "../../lib/use-workspace";
 import { messages } from "../../messages/pt-br";
+import AccountPage from "./configuracoes/conta/page";
 import AssistantPage from "./configuracoes/ia/page";
 import StudioNotebooksPage from "./estudio/page";
 import StudioPage from "./estudio/[notebookId]/page";
@@ -242,6 +243,7 @@ describe("screens with the shared sidebar", () => {
     ["/estudio/nb2", <StudioPage key="studio" />, "Material do caderno", /^Estúdio$/],
     ["/revisar", <ReviewPage key="review" />, "Revisão do dia", "Revisão do dia"],
     ["/configuracoes/ia", <AssistantPage key="ai" />, "Assistente de IA", "Assistente de IA"],
+    ["/configuracoes/conta", <AccountPage key="account" />, "Conta", "Conta"],
   ])("shows one main, one heading and the current link on %s", async (href, page, title, link) => {
     await open(href, page);
     expect(screen.getAllByRole("main")).toHaveLength(1);
@@ -262,6 +264,7 @@ describe("screens with the shared sidebar", () => {
     ["/estudio/nb2", <StudioPage key="studio" />, "Estúdio / Biologia Molecular", "Estúdio"],
     ["/revisar", <ReviewPage key="review" />, "Revisão do dia", "Revisão do dia"],
     ["/configuracoes/ia", <AssistantPage key="ai" />, "Assistente de IA", "Assistente de IA"],
+    ["/configuracoes/conta", <AccountPage key="account" />, "Conta", "Conta"],
   ])("names %s in the top bar and the window", async (href, page, topbar, windowName) => {
     await open(href, page);
     expect(screen.getByRole("banner")).toHaveTextContent(topbar);
