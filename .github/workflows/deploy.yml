@@ -1,18 +1,52 @@
 name: Deploy
 
 on:
-  push:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
     branches: ["main"]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: deploy-production
   cancel-in-progress: false
 
 jobs:
+  check-latest:
+    name: Check sha is still main's tip
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.latest.outputs.sha }}
+      stale: ${{ steps.latest.outputs.stale }}
+    steps:
+      - name: Pular se a main já avançou
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          echo "sha=$DEPLOY_SHA" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" != "workflow_run" ]; then
+            exit 0
+          fi
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$main_sha" != "$DEPLOY_SHA" ]; then
+            echo "::notice::$DEPLOY_SHA não é mais a ponta da main ($main_sha). O CI do commit novo faz o deploy."
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          fi
+
   deploy:
     name: Deploy to VPS
-    if: github.ref == 'refs/heads/main'
+    needs: check-latest
+    if: needs.check-latest.outputs.stale != 'true'
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 30
@@ -21,6 +55,7 @@ jobs:
       VPS_USER: ${{ secrets.VPS_USER }}
       VPS_PORT: ${{ secrets.VPS_PORT }}
       VPS_APP_DIR: ${{ secrets.VPS_APP_DIR }}
+      DEPLOY_SHA: ${{ needs.check-latest.outputs.sha }}
     steps:
       - name: Configurar SSH
         env:
@@ -61,8 +96,8 @@ jobs:
             cd '$VPS_APP_DIR'
             running_sha=\$(git rev-parse HEAD)
             git fetch --quiet origin
-            git checkout --quiet --detach '$GITHUB_SHA'
-            RUNNING_SHA=\$running_sha infra/scripts/deploy.sh '$GITHUB_SHA'
+            git checkout --quiet --detach '$DEPLOY_SHA'
+            RUNNING_SHA=\$running_sha infra/scripts/deploy.sh '$DEPLOY_SHA'
           "
 
       - name: Health check
