@@ -5,7 +5,7 @@ type SentryOptions = NonNullable<Parameters<typeof Sentry.init>[0]>;
 /** Not re-exported by @sentry/nextjs; taken from the hook's own signature. */
 export type TransactionEvent = Parameters<NonNullable<SentryOptions["beforeSendTransaction"]>>[0];
 
-/** `token` (magic link) and the OAuth callback `code`/`state` must never reach Sentry. */
+/** Any `token` and the OAuth callback `code`/`state` must never reach Sentry. */
 const SENSITIVE_PARAMS = new Set(["token", "code", "state"]);
 const URL_FIELDS = ["url", "from", "to"] as const;
 

@@ -7,7 +7,7 @@ export const BODY_LIMIT = "1mb";
 export const HTTP_TIMEOUTS = {
   /** Time allowed to receive the full request headers. */
   headersTimeoutMs: 15_000,
-  /** Whole request; the magic link send can take up to ~35s on a slow SMTP. */
+  /** Time allowed for the whole request. */
   requestTimeoutMs: 45_000,
   /**
    * Must outlive the proxy's upstream keepalive (60s in infra/caddy/Caddyfile), so Caddy

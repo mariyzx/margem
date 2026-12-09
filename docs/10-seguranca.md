@@ -20,20 +20,15 @@ Análise de ameaças e controles do Margem. Leia antes de mexer em auth, permiss
 4. **Vazamento de chave de IA** por log, resposta de API ou banco.
 5. **XSS** pelo conteúdo da nota, por HTML colado ou pelo texto devolvido pela IA.
 6. **Prompt injection** por instruções escondidas em PDFs, páginas ou notas da turma.
-7. **Abuso de login por link mágico** (spam de e-mail, enumeração de contas, link reaproveitado).
+7. **Abuso do login** (OAuth com `state` forjado, conta Google com e-mail não verificado, sessão roubada ou reaproveitada).
 8. **Upload malicioso** (PDF que trava o parser, arquivo gigante, tipo falso).
 9. **Segredo commitado** ou dependência comprometida, mais provável num projeto escrito com agentes de IA.
 
 ## Controles por área
 
 ### Autenticação — obrigatório
-- [ ] Token do link mágico com 32 bytes aleatórios, guardado **só como hash**, uso único, expira em 15 minutos.
-- [ ] Resposta igual pra e-mail cadastrado ou não ("se a conta existir, mandamos o link"), pra não revelar quem usa o app.
-- [ ] Limite de pedidos de link por e-mail e por IP (ex.: 5 por hora).
-  - Por IP: 5 por hora no `POST /auth/magic-link` (throttler), com 429.
-  - Por e-mail: 60 s de intervalo entre envios e no máximo 5 por hora. A chave do limite normaliza aliases (minúsculas, sem `+sufixo`; no Gmail, sem pontos e com `googlemail.com` = `gmail.com`). Estourou, responde o mesmo 200 genérico sem enviar, pra não revelar nada sobre o endereço.
-  - Teto global: `MAGIC_LINK_DAILY_CAP` e-mails por dia UTC (padrão 300). Acima disso, mesmo 200 genérico e log `auth.magic_link_global_cap_reached` (warn) no máximo uma vez por hora.
-  - Pedir um link novo invalida os links ainda válidos daquele e-mail.
+- [ ] Entrada só com Google ([ADR-021](decisoes/021-login-so-com-google.md)). Não há senha, link por e-mail nem envio de e-mail de login, e a api não tem rota de entrada por e-mail.
+- [ ] Só entra conta Google com `email_verified`; a conta é ligada pelo `sub` do Google (`AuthAccount`).
 - [ ] OAuth com `state` e PKCE.
 - [ ] Sessão em cookie `HttpOnly`, `Secure`, `SameSite=Lax`, rotacionada no login. "Sair de todos os aparelhos" disponível.
 - [ ] Proteção CSRF nas rotas que mudam dados (token ou checagem de `Origin`), já que a sessão é por cookie.

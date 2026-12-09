@@ -4,12 +4,12 @@ Cada seção traz o comportamento esperado e critérios de aceite. Fase de cada 
 
 ## 1. Conta e entrada
 
-- Entrar sem senha: link mágico por e-mail, Google ou GitHub.
+- Entrar sem senha, com a conta Google ([ADR-021](decisoes/021-login-so-com-google.md)).
 - Convite de turma por link: quem entra pelo convite cai direto na turma depois do login.
 - Abertura com a animação do logo, uma vez por sessão, pulada com `prefers-reduced-motion`.
 
 Aceite:
-- [ ] Link mágico expira em 15 minutos e só funciona uma vez.
+- [ ] A tela de entrada mostra só "Continuar com Google".
 - [ ] Usuário convidado vê "<Pessoa> te convidou pra <Turma>" antes de entrar.
 
 ## 2. Cadernos

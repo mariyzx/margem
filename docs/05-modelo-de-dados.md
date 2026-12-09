@@ -6,7 +6,7 @@ Esboço de partida pro schema Prisma. Nomes em inglês. Todo modelo tem `id` (cu
 
 ```
 User            email, name, avatarUrl
-Session / AuthAccount   (padrão da lib de auth)
+Session / AuthAccount   (padrão da lib de auth; entrada só com Google, sem tabela de token de login: ADR-021)
 
 Notebook        ownerId → User, name, color (enum de cores de caderno)
 Note            notebookId, authorId, title, doc (JSON TipTap), materialOpenedAt?, sourceId?

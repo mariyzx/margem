@@ -28,11 +28,10 @@ async function tabTo(page: Page, target: ReturnType<Page["locator"]>) {
 
 test("studio notebook list: sidebar, cards, back link, keyboard and mobile menu", async ({
   page,
-  request,
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1222, height: 900 });
-  await signIn(page, request, "studio-notebooks");
+  await signIn(page, "studio-notebooks");
 
   await createNotebook(page, "Redes");
   await expect(page.getByRole("button", { name: "Escrever a primeira nota" })).toBeVisible();

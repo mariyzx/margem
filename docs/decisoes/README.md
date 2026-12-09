@@ -22,3 +22,4 @@ Cada arquivo registra uma decisão: contexto, o que foi decidido, alternativas e
 | [018](018-barra-em-todas-as-telas.md) | Barra de cadernos em todas as telas | Aceita; decisão 8 substituída por 019 |
 | [019](019-estudio-lista-de-cadernos.md) | Estúdio abre a lista de cadernos | Aceita |
 | [020](020-erros-no-sentry.md) | Erros no plano gratuito do Sentry, não no GlitchTip | Aceita |
+| [021](021-login-so-com-google.md) | Login só com Google | Aceita |

@@ -1,41 +1,42 @@
 import { expect, test } from "@playwright/test";
+import { addSessionCookie, signIn } from "./support/sign-in";
 
-const MAILPIT_URL = process.env.MAILPIT_URL ?? "http://localhost:8025";
-
-test("magic link sign-in and sign-out flow", async ({ page, request }) => {
-  const email = `e2e-${Date.now()}@margem.local`;
-
+test("the sign-in page offers only Google", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/entrar$/);
 
-  await page.getByLabel("E-mail").fill(email);
-  await page.getByRole("button", { name: "Enviar link de entrada" }).click();
-  await expect(page.getByText("Link enviado", { exact: true })).toBeVisible();
+  const google = page.getByRole("link", { name: "Continuar com Google" });
+  await expect(google).toBeVisible();
+  await expect(google).toHaveAttribute("href", /\/auth\/google$/);
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByText(/e-mail/i)).toHaveCount(0);
+});
 
-  let magicUrl: string | null = null;
-  await expect
-    .poll(async () => {
-      const listRes = await request.get(`${MAILPIT_URL}/api/v1/messages`);
-      const listJson = (await listRes.json()) as {
-        messages: Array<{ ID: string; To: Array<{ Address: string }> }>;
-      };
-      const match = listJson.messages.find((m) =>
-        m.To.some((recipient) => recipient.Address.toLowerCase() === email.toLowerCase()),
-      );
-      if (!match) return null;
-
-      const msgRes = await request.get(`${MAILPIT_URL}/api/v1/message/${match.ID}`);
-      const msgJson = (await msgRes.json()) as { Text: string };
-      const urlMatch = msgJson.Text.match(/https?:\/\/[^\s]+\/entrar\/verificar\?token=[^\s]+/);
-      magicUrl = urlMatch ? urlMatch[0] : null;
-      return magicUrl;
-    })
-    .not.toBeNull();
-
-  await page.goto(magicUrl!);
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByText(email)).toBeVisible();
+test("sign out ends the session", async ({ page }) => {
+  await signIn(page, "e2e-logout");
 
   await page.getByRole("button", { name: "Sair", exact: true }).click();
   await expect(page).toHaveURL(/\/entrar$/);
+
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/entrar$/);
+});
+
+test("sign out of every device ends the other sessions too", async ({ browser, page }) => {
+  const email = await signIn(page, "e2e-logout-all");
+  const otherContext = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  try {
+    await addSessionCookie(otherContext, email);
+    const otherPage = await otherContext.newPage();
+    await otherPage.goto("/");
+    await expect(otherPage.getByText(email)).toBeVisible({ timeout: 30_000 });
+
+    await page.getByRole("button", { name: "Sair de todos os aparelhos" }).click();
+    await expect(page).toHaveURL(/\/entrar$/);
+
+    await otherPage.goto("/");
+    await expect(otherPage).toHaveURL(/\/entrar$/);
+  } finally {
+    await otherContext.close();
+  }
 });

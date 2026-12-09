@@ -30,7 +30,7 @@
 				request>headers>Cookie delete
 				request>headers>Authorization delete
 				resp_headers>Set-Cookie delete
-				# Magic link token and the Google callback code/state.
+				# Any token and the Google callback code/state.
 				request>uri query {
 					delete token
 					delete code

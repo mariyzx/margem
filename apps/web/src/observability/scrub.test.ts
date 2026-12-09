@@ -31,18 +31,18 @@ describe("scrubWebSentryEvent", () => {
     expect(cleaned.user).toEqual({ id: "user-1" });
   });
 
-  it("removes the magic link token from url, query string, transaction and breadcrumbs", () => {
+  it("removes a token from url, query string, transaction and breadcrumbs", () => {
     const event: ErrorEvent = {
       type: undefined,
-      transaction: "/entrar/verificar?token=abc",
+      transaction: "/convite?token=abc",
       request: {
-        url: "https://margem.app/entrar/verificar?token=abc",
+        url: "https://margem.app/convite?token=abc",
         query_string: "token=abc",
       },
       breadcrumbs: [
         {
           category: "navigation",
-          data: { from: "/entrar", to: "/entrar/verificar?token=abc" },
+          data: { from: "/entrar", to: "/convite?token=abc" },
         },
         {
           category: "fetch",
@@ -53,10 +53,10 @@ describe("scrubWebSentryEvent", () => {
 
     const cleaned = scrubWebSentryEvent(event);
 
-    expect(cleaned.request?.url).toBe("https://margem.app/entrar/verificar");
+    expect(cleaned.request?.url).toBe("https://margem.app/convite");
     expect(cleaned.request?.query_string).toBe("");
-    expect(cleaned.transaction).toBe("/entrar/verificar");
-    expect(cleaned.breadcrumbs?.[0]?.data?.to).toBe("/entrar/verificar");
+    expect(cleaned.transaction).toBe("/convite");
+    expect(cleaned.breadcrumbs?.[0]?.data?.to).toBe("/convite");
     expect(cleaned.breadcrumbs?.[1]?.data?.url).toBe("/api/auth/verify?lang=pt");
     expect(JSON.stringify(cleaned)).not.toContain("abc");
   });
@@ -101,9 +101,9 @@ describe("scrubBreadcrumb", () => {
   it("cleans navigation and fetch breadcrumbs before they are stored", () => {
     const crumb: Breadcrumb = {
       category: "navigation",
-      data: { from: "/entrar/verificar?token=abc", to: "/" },
+      data: { from: "/convite?token=abc", to: "/" },
     };
-    expect(scrubBreadcrumb(crumb).data).toEqual({ from: "/entrar/verificar", to: "/" });
+    expect(scrubBreadcrumb(crumb).data).toEqual({ from: "/convite", to: "/" });
   });
 });
 

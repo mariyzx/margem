@@ -9,8 +9,6 @@ import { PrismaService } from "../prisma/prisma.service";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const AUTH_CLEANUP_BATCH_SIZE = 1000;
-/** Magic link tokens are kept 24h after they expire or are used, for auditing. */
-export const MAGIC_LINK_RETENTION_MS = DAY_MS;
 /** Expired sessions are kept 7 days. */
 export const SESSION_RETENTION_MS = 7 * DAY_MS;
 export const AUTH_CLEANUP_LOCK_KEY = "lock:maintenance:auth-cleanup";
@@ -21,7 +19,6 @@ const retentionEnvSchema = envSchema.pick({ AUDIT_RETENTION_DAYS: true });
 
 export interface AuthCleanupResult {
   skipped: boolean;
-  magicLinkTokens: number;
   sessions: number;
   auditLogs: number;
 }
@@ -31,11 +28,9 @@ export type DailySummary = Record<string, number | Record<string, number>>;
 
 /** Always present in the summary, even at zero, so a quiet day reads as "0" and not "missing". */
 const SUMMARY_DEFAULTS: DailySummary = {
-  magic_link: { sent: 0, email_limited: 0, global_cap: 0 },
   rate_limited: {},
   csrf_blocked: 0,
   quota_exceeded: {},
-  magic_link_verify_failed: {},
   google_failed: {},
 };
 
@@ -85,22 +80,11 @@ export class AuthCleanupService {
     const acquired = await this.redis.set(AUTH_CLEANUP_LOCK_KEY, "1", "EX", LOCK_TTL_SEC, "NX");
     if (acquired === null) {
       this.logger.log("maintenance.auth_cleanup_skipped_locked");
-      return { skipped: true, magicLinkTokens: 0, sessions: 0, auditLogs: 0 };
+      return { skipped: true, sessions: 0, auditLogs: 0 };
     }
 
     const startedAt = Date.now();
-    const tokenCutoff = new Date(now.getTime() - MAGIC_LINK_RETENTION_MS);
     const sessionCutoff = new Date(now.getTime() - SESSION_RETENTION_MS);
-
-    const magicLinkTokens = await this.deleteInBatches(
-      (take) =>
-        this.prisma.magicLinkToken.findMany({
-          where: { OR: [{ expiresAt: { lt: tokenCutoff } }, { usedAt: { lt: tokenCutoff } }] },
-          select: { id: true },
-          take,
-        }),
-      (ids) => this.prisma.magicLinkToken.deleteMany({ where: { id: { in: ids } } }),
-    );
 
     const sessions = await this.deleteInBatches(
       (take) =>
@@ -126,12 +110,12 @@ export class AuthCleanupService {
     );
 
     this.logger.log(
-      { magicLinkTokens, sessions, auditLogs, durationMs: Date.now() - startedAt },
+      { sessions, auditLogs, durationMs: Date.now() - startedAt },
       "maintenance.auth_cleanup_done",
     );
 
     await this.emitDailySummary(now);
-    return { skipped: false, magicLinkTokens, sessions, auditLogs };
+    return { skipped: false, sessions, auditLogs };
   }
 
   /**
