@@ -20,6 +20,7 @@ import { SourcesModule } from "./sources/sources.module";
 import { SearchModule } from "./search/search.module";
 import { AiModule } from "./ai/ai.module";
 import { StudioModule } from "./studio/studio.module";
+import { AccountModule } from "./account/account.module";
 import { sentryExceptionFilter } from "./observability/sentry";
 
 @Module({
@@ -42,6 +43,7 @@ import { sentryExceptionFilter } from "./observability/sentry";
     SearchModule,
     AiModule,
     StudioModule,
+    AccountModule,
   ],
   providers: [sentryExceptionFilter],
 })
