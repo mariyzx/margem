@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SsrfBlockedError } from "../sources/ssrf-guard";
+import { LinkFetchError, SsrfBlockedError } from "../sources/ssrf-guard";
 import { ingestFailureReason, isUserCausedIngestFailure, margemMetrics } from "./metrics";
 
 describe("ingestFailureReason", () => {
@@ -9,15 +9,13 @@ describe("ingestFailureReason", () => {
     [new Error("Missing storageKey for file source"), "invalid_source"],
     [new Error('Unsupported source type "video"'), "invalid_source"],
     [new Error("PDF parsing timed out"), "pdf_error"],
-    [new Error("Request timed out"), "timeout"],
-    [new Error("HTTP 404"), "fetch_error"],
+    [new LinkFetchError("Request timed out"), "timeout"],
+    [new LinkFetchError("HTTP 404"), "fetch_error"],
+    [new LinkFetchError("getaddrinfo ENOTFOUND nao-existe.example"), "fetch_error"],
+    [new LinkFetchError("connect ECONNREFUSED 203.0.113.7:443"), "fetch_error"],
     [
-      Object.assign(new Error("getaddrinfo ENOTFOUND nao-existe.example"), { code: "ENOTFOUND" }),
-      "fetch_error",
-    ],
-    [
-      Object.assign(new Error("connect ECONNREFUSED 203.0.113.7:443"), { code: "ECONNREFUSED" }),
-      "fetch_error",
+      Object.assign(new Error("connect ECONNREFUSED 10.0.0.5:9000"), { code: "ECONNREFUSED" }),
+      "other",
     ],
     [new SsrfBlockedError("Access to private or loopback IP is blocked"), "link_blocked"],
     [new Error("something unexpected"), "other"],
