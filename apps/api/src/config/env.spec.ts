@@ -57,3 +57,35 @@ describe("AI_KEYS_MASTER_KEY", () => {
     expect(() => loadEnv({ ...PROD_ENV, AI_KEYS_MASTER_KEY: keyOf(32) })).not.toThrow();
   });
 });
+
+describe("MAGIC_LINK_ENABLED", () => {
+  const prodEnv = { ...PROD_ENV, AI_KEYS_MASTER_KEY: keyOf(32) };
+
+  it.each([
+    ["development", { ...BASE_ENV, NODE_ENV: "development" }],
+    ["test", { ...BASE_ENV, NODE_ENV: "test" }],
+  ])("is on by default in %s", (_label, env) => {
+    expect(loadEnv(env).MAGIC_LINK_ENABLED).toBe(true);
+  });
+
+  it("is off by default in production", () => {
+    expect(loadEnv(prodEnv).MAGIC_LINK_ENABLED).toBe(false);
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["empty", ""],
+  ])("falls back to the default when %s", (_label, value) => {
+    expect(loadEnv({ ...prodEnv, MAGIC_LINK_ENABLED: value }).MAGIC_LINK_ENABLED).toBe(false);
+    expect(loadEnv({ ...BASE_ENV, MAGIC_LINK_ENABLED: value }).MAGIC_LINK_ENABLED).toBe(true);
+  });
+
+  it("can be turned off outside production and on in production", () => {
+    expect(loadEnv({ ...BASE_ENV, MAGIC_LINK_ENABLED: "false" }).MAGIC_LINK_ENABLED).toBe(false);
+    expect(loadEnv({ ...prodEnv, MAGIC_LINK_ENABLED: "true" }).MAGIC_LINK_ENABLED).toBe(true);
+  });
+
+  it("rejects values other than true or false", () => {
+    expect(() => loadEnv({ ...BASE_ENV, MAGIC_LINK_ENABLED: "yes" })).toThrow(/MAGIC_LINK_ENABLED/);
+  });
+});

@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  NotFoundException,
   Post,
   Query,
   Req,
@@ -11,7 +12,7 @@ import {
 } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import type { Request, Response } from "express";
-import { magicLinkRequestSchema, magicLinkVerifySchema } from "@margem/shared";
+import { type AuthProviders, magicLinkRequestSchema, magicLinkVerifySchema } from "@margem/shared";
 import { loadEnv } from "../config/env";
 import { RequirePolicy } from "../policies/require-policy.decorator";
 import { AuthService, GoogleAuthError } from "./auth.service";
@@ -19,14 +20,26 @@ import { type AuthenticatedRequest, SESSION_COOKIE_NAME } from "./session";
 
 const OAUTH_STATE_COOKIE_NAME = "margem_oauth_state";
 
+function assertMagicLinkEnabled() {
+  if (!loadEnv().MAGIC_LINK_ENABLED) {
+    throw new NotFoundException();
+  }
+}
+
 @Controller("auth")
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  @Get("providers")
+  providers(): AuthProviders {
+    return { magicLink: loadEnv().MAGIC_LINK_ENABLED };
+  }
 
   @Post("magic-link")
   @HttpCode(200)
   @Throttle({ default: { limit: 5, ttl: 3_600_000 } })
   requestMagicLink(@Body() body: unknown) {
+    assertMagicLinkEnabled();
     const parsed = magicLinkRequestSchema.safeParse(body);
     if (!parsed.success) {
       throw new BadRequestException(parsed.error.flatten());
@@ -38,6 +51,7 @@ export class AuthController {
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   async verify(@Body() body: unknown, @Res({ passthrough: true }) res: Response) {
+    assertMagicLinkEnabled();
     const parsed = magicLinkVerifySchema.safeParse(body);
     if (!parsed.success) {
       throw new BadRequestException(parsed.error.flatten());

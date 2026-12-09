@@ -35,3 +35,9 @@ export const authUserSchema = z.object({
 });
 
 export type AuthUser = z.infer<typeof authUserSchema>;
+
+export const authProvidersSchema = z.object({
+  magicLink: z.boolean(),
+});
+
+export type AuthProviders = z.infer<typeof authProvidersSchema>;

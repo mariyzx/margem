@@ -72,6 +72,7 @@ describe("Magic link authentication", () => {
     authAccounts.clear();
     redis.clear();
     delete process.env.MAGIC_LINK_DAILY_CAP;
+    delete process.env.MAGIC_LINK_ENABLED;
     process.env.APP_URL = "http://localhost:3000";
     process.env.GOOGLE_CLIENT_ID = "google-client-id";
     process.env.GOOGLE_CLIENT_SECRET = "google-client-secret";
@@ -785,6 +786,44 @@ describe("Magic link authentication", () => {
     // The successful login inside the transaction also carries the client context.
     expect(auditLogs.find((l) => l.action === "auth.login")?.ipHash).toMatch(/^[0-9a-f]{16}$/);
 
+    await app.close();
+  });
+
+  it("answers 404 on magic-link and verify without sending or storing anything when disabled", async () => {
+    process.env.MAGIC_LINK_ENABLED = "false";
+    const app = await createApp({ productionGuards: true });
+    const server = app.getHttpServer();
+
+    await request(server)
+      .post("/auth/magic-link")
+      .set("Origin", APP_ORIGIN)
+      .send({ email: "off@margem.local" })
+      .expect(404);
+    await request(server)
+      .post("/auth/verify")
+      .set("Origin", APP_ORIGIN)
+      .send({ token: "n".repeat(43) })
+      .expect(404);
+
+    expect(sentEmails).toHaveLength(0);
+    expect(tokens.size).toBe(0);
+    expect(sessions.size).toBe(0);
+    expect(auditLogs).toHaveLength(0);
+    await app.close();
+  });
+
+  it("reports the available sign-in providers to anonymous visitors", async () => {
+    const app = await createApp({ productionGuards: true });
+    const server = app.getHttpServer();
+
+    expect((await request(server).get("/auth/providers").expect(200)).body).toEqual({
+      magicLink: true,
+    });
+
+    process.env.MAGIC_LINK_ENABLED = "false";
+    expect((await request(server).get("/auth/providers").expect(200)).body).toEqual({
+      magicLink: false,
+    });
     await app.close();
   });
 
