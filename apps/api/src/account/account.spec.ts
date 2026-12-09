@@ -166,8 +166,32 @@ describe("AccountService.deleteAccount", () => {
     expect(storage.deleteObject).not.toHaveBeenCalled();
   });
 
-  it("after the commit, deletes every uploaded file, the search documents and pending jobs", async () => {
-    const { service, deletedKeys, searchIndex, ingestQueue } = setup();
+  it("hands the bucket and index cleanup to the queue instead of doing it in the request", async () => {
+    const { service, cleanup, storage, searchIndex, ingestQueue } = setup();
+    const queue = fakeQueue();
+    Object.assign(cleanup, { queue });
+
+    await service.deleteAccount("ana", "ana@exemplo.com");
+
+    expect(storage.deleteObject).not.toHaveBeenCalled();
+    expect(searchIndex.deleteByNotebookIds).not.toHaveBeenCalled();
+    const task = queue.add.mock.calls[0]?.[1];
+    expect(task?.storageKeys.sort()).toEqual([
+      "sources/ana-nb-live/file.pdf",
+      "sources/ana-nb-trashed/file.pdf",
+    ]);
+    expect(task?.notebookIds).toEqual(["ana-nb-live", "ana-nb-trashed"]);
+    expect(queue.add.mock.calls[0]?.[2]).not.toHaveProperty("delay");
+    expect(vi.mocked(ingestQueue.discardJobs).mock.calls[0]?.[0].sort()).toEqual([
+      "ana-nb-live-link",
+      "ana-nb-live-pdf",
+      "ana-nb-trashed-link",
+      "ana-nb-trashed-pdf",
+    ]);
+  });
+
+  it("cleans up inline when there is no queue", async () => {
+    const { service, deletedKeys, searchIndex } = setup();
 
     await service.deleteAccount("ana", "ana@exemplo.com");
 
@@ -176,12 +200,6 @@ describe("AccountService.deleteAccount", () => {
       "sources/ana-nb-trashed/file.pdf",
     ]);
     expect(searchIndex.deleteByNotebookIds).toHaveBeenCalledWith(["ana-nb-live", "ana-nb-trashed"]);
-    expect(vi.mocked(ingestQueue.discardJobs).mock.calls[0]?.[0].sort()).toEqual([
-      "ana-nb-live-link",
-      "ana-nb-live-pdf",
-      "ana-nb-trashed-link",
-      "ana-nb-trashed-pdf",
-    ]);
   });
 
   it("does not touch the bucket or the index when the transaction fails", async () => {
@@ -199,22 +217,17 @@ describe("AccountService.deleteAccount", () => {
     expect(searchIndex.deleteByNotebookIds).not.toHaveBeenCalled();
   });
 
-  it("finishes the deletion when the bucket fails and queues a retry for what is left", async () => {
-    const { db, service, storage, cleanup } = setup();
-    storage.deleteObject.mockImplementation(async (key: string) => {
-      if (key.includes("trashed")) throw new Error("S3 timeout");
-    });
+  it("cleans up inline when the queue rejects the job and still finishes the deletion", async () => {
+    const { db, service, cleanup, deletedKeys } = setup();
     const queue = fakeQueue();
+    queue.add.mockRejectedValue(new Error("redis down"));
     Object.assign(cleanup, { queue });
 
     await expect(service.deleteAccount("ana", "ana@exemplo.com")).resolves.toBeUndefined();
 
     expect(db.rows("User").map((row) => row.id)).toEqual(["bia"]);
-    expect(queue.add).toHaveBeenCalledTimes(2);
-    expect(queue.add.mock.calls[1]?.[1]).toEqual({
-      storageKeys: ["sources/ana-nb-trashed/file.pdf"],
-      notebookIds: [],
-    });
+    expect(deletedKeys).toHaveLength(2);
+    expect(captureAccountCleanupFailure).not.toHaveBeenCalled();
   });
 
   it("sweeps the search index again later to catch an ingest job that was still running", async () => {
@@ -224,12 +237,12 @@ describe("AccountService.deleteAccount", () => {
 
     await service.deleteAccount("ana", "ana@exemplo.com");
 
-    expect(queue.add).toHaveBeenCalledTimes(1);
-    expect(queue.add.mock.calls[0]?.[1]).toEqual({
+    expect(queue.add).toHaveBeenCalledTimes(2);
+    expect(queue.add.mock.calls[1]?.[1]).toEqual({
       storageKeys: [],
       notebookIds: ["ana-nb-live", "ana-nb-trashed"],
     });
-    expect(queue.add.mock.calls[0]?.[2]).toMatchObject({ delay: expect.any(Number) });
+    expect(queue.add.mock.calls[1]?.[2]).toMatchObject({ delay: expect.any(Number) });
   });
 
   it("reports to Sentry when the cleanup fails and no queue is available", async () => {

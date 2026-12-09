@@ -5,7 +5,7 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from "@nestjs/common";
-import { type Job, Queue, Worker } from "bullmq";
+import { type Job, type JobsOptions, Queue, Worker } from "bullmq";
 import { BullMQOtel } from "bullmq-otel";
 import { loadEnv } from "../config/env";
 import { margemMetrics } from "../observability/metrics";
@@ -21,7 +21,7 @@ export const ACCOUNT_CLEANUP_QUEUE = "account-cleanup";
 const CLEANUP_ATTEMPTS = 6;
 const CLEANUP_BACKOFF_MS = 60_000;
 const SEARCH_SWEEP_DELAY_MS = 5 * 60_000;
-const RETRY_OPTIONS = {
+const RETRY_OPTIONS: JobsOptions = {
   attempts: CLEANUP_ATTEMPTS,
   backoff: { type: "exponential", delay: CLEANUP_BACKOFF_MS },
   removeOnComplete: true,
@@ -86,43 +86,39 @@ export class AccountCleanupQueue implements OnModuleInit, OnModuleDestroy, OnApp
   }
 
   async afterDeletion(task: AccountCleanupTask): Promise<void> {
-    const left = await this.run(task);
-    await this.scheduleSearchSweep(task.notebookIds);
-    if (!hasWork(left)) return;
-
-    this.logger.warn(
-      { storageKeys: left.storageKeys.length, notebookIds: left.notebookIds.length },
-      "account.cleanup_incomplete",
-    );
-
-    if (!this.queue) {
-      this.reportFailure(new Error("Account cleanup incomplete"), "queue_unavailable", left);
+    if (!hasWork(task)) return;
+    if (await this.enqueue("cleanup", task, RETRY_OPTIONS)) {
+      if (task.notebookIds.length > 0 && this.searchIndex.isConfigured()) {
+        await this.enqueue(
+          "search-sweep",
+          { storageKeys: [], notebookIds: task.notebookIds },
+          { ...RETRY_OPTIONS, delay: SEARCH_SWEEP_DELAY_MS },
+        );
+      }
       return;
     }
-    try {
-      await this.queue.add("cleanup", left, RETRY_OPTIONS);
-    } catch (error) {
-      this.reportFailure(
-        error instanceof Error ? error : new Error(String(error)),
-        "queue_unavailable",
-        left,
-      );
+
+    const left = await this.run(task);
+    if (hasWork(left)) {
+      this.reportFailure(new Error("Account cleanup incomplete"), "queue_unavailable", left);
     }
   }
 
-  private async scheduleSearchSweep(notebookIds: string[]): Promise<void> {
-    if (!this.queue || notebookIds.length === 0 || !this.searchIndex.isConfigured()) return;
+  private async enqueue(
+    name: string,
+    task: AccountCleanupTask,
+    options: JobsOptions,
+  ): Promise<boolean> {
+    if (!this.queue) return false;
     try {
-      await this.queue.add(
-        "search-sweep",
-        { storageKeys: [], notebookIds },
-        { ...RETRY_OPTIONS, delay: SEARCH_SWEEP_DELAY_MS },
-      );
+      await this.queue.add(name, task, options);
+      return true;
     } catch (error) {
       this.logger.warn(
-        { error: error instanceof Error ? error.message : String(error) },
-        "account.search_sweep_not_scheduled",
+        { job: name, error: error instanceof Error ? error.message : String(error) },
+        "account.cleanup_not_enqueued",
       );
+      return false;
     }
   }
 
