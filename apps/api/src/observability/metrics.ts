@@ -17,6 +17,7 @@ interface MargemInstruments {
   notesCreated: Counter;
   aiTokens: Counter;
   aiFallbacks: Counter;
+  accountCleanupFailures: Counter;
 }
 
 let instruments: MargemInstruments | undefined;
@@ -43,6 +44,10 @@ function createInstruments(): MargemInstruments {
     }),
     aiFallbacks: meter.createCounter("ai.fallbacks", {
       description: "AI calls answered by a provider other than the first one",
+    }),
+    accountCleanupFailures: meter.createCounter("account.cleanup.failures", {
+      description:
+        "Bucket objects or search documents left behind by an account deletion, by stage",
     }),
   };
 }

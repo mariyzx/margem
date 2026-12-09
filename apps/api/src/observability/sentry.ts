@@ -79,3 +79,17 @@ export function captureIngestFailure(
     contexts: { source: { sourceId: context.sourceId } },
   });
 }
+
+export type AccountCleanupFailureStage = "queue_unavailable" | "retry_exhausted";
+
+export function captureAccountCleanupFailure(
+  error: Error,
+  context: { stage: AccountCleanupFailureStage; storageKeys: number; notebookIds: number },
+): void {
+  Sentry.captureException(error, {
+    tags: { "account_cleanup.stage": context.stage },
+    contexts: {
+      account_cleanup: { storageKeys: context.storageKeys, notebookIds: context.notebookIds },
+    },
+  });
+}

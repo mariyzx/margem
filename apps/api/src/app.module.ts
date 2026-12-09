@@ -5,6 +5,7 @@ import { HealthModule } from "./health/health.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { SecurityModule } from "./security/security.module";
 import { PoliciesModule } from "./policies/policies.module";
+import { AccountModule } from "./account/account.module";
 import { AuthModule } from "./auth/auth.module";
 import { NotebooksModule } from "./notebooks/notebooks.module";
 import { NotesModule } from "./notes/notes.module";
@@ -31,6 +32,7 @@ import { sentryExceptionFilter } from "./observability/sentry";
     SecurityModule,
     PoliciesModule,
     AuthModule,
+    AccountModule,
     NotebooksModule,
     NotesModule,
     SentryModule.forRoot(),

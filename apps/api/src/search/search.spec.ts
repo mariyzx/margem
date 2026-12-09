@@ -86,6 +86,35 @@ describe("SearchIndexService", () => {
     const bulkCall = fetchSpy.mock.calls[4]!;
     expect(bulkCall[0]).toBe("http://127.0.0.1:9200/_bulk");
   });
+
+  it("deletes chunk and note documents of the given notebooks in both indices", async () => {
+    process.env.ELASTICSEARCH_URL = "http://127.0.0.1:9200/";
+    const service = new SearchIndexService();
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify({ deleted: 3 }), { status: 200 }));
+
+    expect(await service.deleteByNotebookIds(["nb-1", "nb-2"])).toBe(true);
+
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    expect(String(url)).toMatch(/^http:\/\/127\.0\.0\.1:9200\/chunks,notes\/_delete_by_query\?/);
+    expect(String(url)).toContain("ignore_unavailable=true");
+    expect(JSON.parse(String(init?.body))).toEqual({
+      query: { terms: { notebookId: ["nb-1", "nb-2"] } },
+    });
+  });
+
+  it("reports a failed delete so the account cleanup can retry it", async () => {
+    process.env.ELASTICSEARCH_URL = "http://127.0.0.1:9200";
+    const service = new SearchIndexService();
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockRejectedValueOnce(new Error("connect ECONNREFUSED"));
+
+    expect(await service.deleteByNotebookIds(["nb-1"])).toBe(false);
+    expect(await service.deleteByNotebookIds(["nb-1"])).toBe(false);
+    expect(await service.deleteByNotebookIds([])).toBe(true);
+  });
 });
 
 describe("SearchService", () => {
