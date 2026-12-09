@@ -1,8 +1,10 @@
 "use client";
 
+import type { AuthUser } from "@margem/shared";
 import { Skeleton } from "@margem/ui";
 import { useRouter } from "next/navigation";
 import * as React from "react";
+import { DeleteAccountSection } from "../../../../components/account/delete-account-section";
 import { ExportDataSection } from "../../../../components/account/export-data-section";
 import { ScreenHeading, ScreenMain, ScreenTitle } from "../../../../components/screen-title";
 import { fetchCurrentUser } from "../../../../lib/api";
@@ -10,21 +12,22 @@ import { messages } from "../../../../messages/pt-br";
 
 export default function AccountPage() {
   const router = useRouter();
-  const [ready, setReady] = React.useState(false);
+  const [user, setUser] = React.useState<AuthUser | null>(null);
+  const [loadFailed, setLoadFailed] = React.useState(false);
 
   React.useEffect(() => {
     let active = true;
     fetchCurrentUser()
-      .then((user) => {
+      .then((loaded) => {
         if (!active) return;
-        if (!user) {
+        if (!loaded) {
           router.replace("/entrar");
           return;
         }
-        setReady(true);
+        setUser(loaded);
       })
       .catch(() => {
-        if (active) setReady(true);
+        if (active) setLoadFailed(true);
       });
     return () => {
       active = false;
@@ -37,9 +40,16 @@ export default function AccountPage() {
       <div className="mx-auto flex w-full max-w-2xl flex-col">
         <ScreenHeading className="text-3xl">{messages.account.title}</ScreenHeading>
         <p className="mt-2 mb-8 text-sm text-ink-muted">{messages.account.intro}</p>
-        {ready ? (
+        {user || loadFailed ? (
           <div className="flex flex-col gap-6">
             <ExportDataSection />
+            {user ? (
+              <DeleteAccountSection email={user.email} />
+            ) : (
+              <p role="alert" className="text-sm text-danger">
+                {messages.account.loadError}
+              </p>
+            )}
           </div>
         ) : (
           <div aria-busy="true">

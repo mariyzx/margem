@@ -151,6 +151,14 @@ export async function logout(): Promise<void> {
   }
 }
 
+export async function deleteAccount(confirmation: string): Promise<void> {
+  const res = await apiFetch("/me", {
+    method: "DELETE",
+    body: JSON.stringify({ confirmation }),
+  });
+  if (!res.ok) await failed(res, "Delete account");
+}
+
 export async function logoutAll(): Promise<void> {
   const res = await apiFetch("/auth/logout-all", { method: "POST" });
   if (!res.ok) {

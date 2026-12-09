@@ -103,6 +103,26 @@ describe("SourceIngestQueue", () => {
     });
   });
 
+  it("discards pending ingest jobs and dead letters of the given sources", async () => {
+    const queue = new SourceIngestQueue({} as PrismaService, {} as StorageService);
+    const removeOwnDeadLetter = vi.fn(async () => undefined);
+    const removeOtherDeadLetter = vi.fn(async () => undefined);
+    const main = { remove: vi.fn(async () => 1) };
+    const dlq = {
+      getJobs: vi.fn(async () => [
+        { data: { sourceId: "src-1" }, remove: removeOwnDeadLetter },
+        { data: { sourceId: "src-other" }, remove: removeOtherDeadLetter },
+      ]),
+    };
+    Object.assign(queue, { queue: main, dlq });
+
+    await queue.discardJobs(["src-1", "src-2"]);
+
+    expect(main.remove.mock.calls).toEqual([["src-1"], ["src-2"]]);
+    expect(removeOwnDeadLetter).toHaveBeenCalled();
+    expect(removeOtherDeadLetter).not.toHaveBeenCalled();
+  });
+
   it("does not report a failure caused by the person's own content or link", async () => {
     vi.mocked(captureIngestFailure).mockClear();
     const prisma = {

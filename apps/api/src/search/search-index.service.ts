@@ -159,6 +159,42 @@ export class SearchIndexService {
     }
   }
 
+  async deleteByNotebookIds(notebookIds: string[]): Promise<boolean> {
+    if (notebookIds.length === 0) return true;
+    const baseUrl = this.getBaseUrl();
+    if (!baseUrl) return false;
+
+    try {
+      const res = await fetch(
+        `${baseUrl}/${CHUNKS_INDEX},${NOTES_INDEX}/_delete_by_query?ignore_unavailable=true&conflicts=proceed&refresh=true`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: { terms: { notebookId: notebookIds } } }),
+          signal: AbortSignal.timeout(ES_TIMEOUT_MS),
+        },
+      );
+      if (!res.ok) {
+        this.logger.warn({ status: res.status }, "Elasticsearch delete by notebook failed");
+        return false;
+      }
+      const result = (await res.json()) as { failures?: unknown[]; version_conflicts?: number };
+      const failures = result.failures?.length ?? 0;
+      const conflicts = result.version_conflicts ?? 0;
+      if (failures > 0 || conflicts > 0) {
+        this.logger.warn({ failures, conflicts }, "Elasticsearch delete by notebook incomplete");
+        return false;
+      }
+      return true;
+    } catch (error) {
+      this.logger.warn(
+        { error: error instanceof Error ? error.message : String(error) },
+        "Elasticsearch unavailable during delete by notebook",
+      );
+      return false;
+    }
+  }
+
   async searchChunks(params: {
     notebookId: string;
     query: string;

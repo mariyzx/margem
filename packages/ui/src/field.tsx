@@ -6,6 +6,7 @@ export interface FieldProps extends React.InputHTMLAttributes<HTMLInputElement> 
   label: string;
   hint?: string;
   error?: string;
+  ref?: React.Ref<HTMLInputElement>;
 }
 
 export function Field({ label, hint, error, id, className, ...props }: FieldProps) {

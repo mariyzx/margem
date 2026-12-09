@@ -58,6 +58,7 @@ Nomes no Prometheus (o Collector prefixa `margem_`):
 | `margem_traces_span_metrics_duration_milliseconds` | latência dos spans manuais (`ingest.*`, `ai.complete`, `search.hybrid`) por `span_name`, gerada pelo conector `spanmetrics` do Collector |
 | `margem_ai_tokens_total`, `margem_ai_fallbacks_total` | tokens por `provider`, `feature` e `direction`; respostas vindas de um provedor que não era o primeiro |
 | `margem_reviews_submitted_total`, `margem_notes_created_total` | revisões por `rating` e notas criadas |
+| `margem_account_cleanup_failures_total` | limpezas de conta apagada (arquivos no bucket e documentos no Elasticsearch) que não terminaram, por `stage` (`queue_unavailable`, `retry_exhausted`) |
 
 ### Traces
 - Auto-instrumentação do OTel pra HTTP, NestJS, Prisma/pg, ioredis e fetch.
@@ -120,7 +121,7 @@ Cada etapa é pequena e já deixa o projeto melhor.
 1. **Logs estruturados:** pino com contexto por requisição; ver no terminal e depois no Loki.
 2. **Health checks e monitor externo:** saber quando caiu.
 3. **Métricas RED da api:** Prometheus + um painel no Grafana. Aprender p95 e por que média engana.
-4. **Erros:** Sentry no back e no front, com release e source maps (ADR-020). Na api, o `MargemSentryFilter` (extensão do `SentryGlobalFilter`, registrado como `APP_FILTER`) manda os erros não tratados. `HttpException` fica de fora, com uma exceção: a `ServerMisconfiguredException` (503 por configuração quebrada do servidor, como storage sem credenciais ou sem a chave mestra das chaves de IA) também é reportada. Os 503 de provedor externo fora do ar não são. A ingestão de fontes também reporta o job que esgota as tentativas e vai pra DLQ, com a razão classificada na tag `ingest.reason`. Falhas causadas pelo conteúdo ou pelo link da pessoa (`empty_content`, `link_blocked`, `fetch_error`, incluindo DNS e conexão recusada, e `timeout` do link) ficam só na métrica `margem_ingest_failures_total`, porque não são bug do app.
+4. **Erros:** Sentry no back e no front, com release e source maps (ADR-020). Na api, o `MargemSentryFilter` (extensão do `SentryGlobalFilter`, registrado como `APP_FILTER`) manda os erros não tratados. `HttpException` fica de fora, com uma exceção: a `ServerMisconfiguredException` (503 por configuração quebrada do servidor, como storage sem credenciais ou sem a chave mestra das chaves de IA) também é reportada. Os 503 de provedor externo fora do ar não são. A ingestão de fontes também reporta o job que esgota as tentativas e vai pra DLQ, com a razão classificada na tag `ingest.reason`. Falhas causadas pelo conteúdo ou pelo link da pessoa (`empty_content`, `link_blocked`, `fetch_error`, incluindo DNS e conexão recusada, e `timeout` do link) ficam só na métrica `margem_ingest_failures_total`, porque não são bug do app. A limpeza que roda depois de apagar uma conta (fila `account-cleanup`) reporta quando esgota as tentativas ou quando não consegue nem enfileirar, com a tag `account_cleanup.stage` e só as contagens do que sobrou.
 5. **Traces:** OTel na api, ver um trace de ponta a ponta no Tempo, ligar log ↔ trace pelo `trace_id`.
 6. **Trace atravessando a fila:** propagar o contexto da api pro worker. É o ponto que mais ensina sobre sistemas distribuídos.
 7. **Métricas de negócio e de fila:** profundidade, espera, falhas por etapa.
