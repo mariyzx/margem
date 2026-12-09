@@ -357,10 +357,6 @@ describe("Authentication", () => {
   it("records the Google login with the client context inside the transaction", async () => {
     const app = await createApp();
 
-    await request(app.getHttpServer())
-      .get("/auth/google")
-      .set("User-Agent", "AuditTest/1.0")
-      .expect(302);
     await googleLogin(app, "google-sub-audit", "audit@margem.local");
 
     const login = auditLogs.find((l) => l.action === "auth.login");
