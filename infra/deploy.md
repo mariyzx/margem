@@ -4,7 +4,7 @@ Todo push na `main` roda `.github/workflows/deploy.yml`. O workflow manda o `.en
 
 ## O que o script faz
 
-1. Descobre a versão anterior em `.deploy/current`. No primeiro deploy, quando o arquivo ainda não existe, adota o que está rodando: marca as imagens dos containers atuais como `margem-api:<sha>` e `margem-web:<sha>`, usando o commit em que o repositório da VPS está.
+1. Descobre a versão anterior em `.deploy/current`. No primeiro deploy, quando o arquivo ainda não existe, adota o que está rodando: marca as imagens dos containers atuais como `margem-api:<sha>` e `margem-web:<sha>`, usando o commit que estava no ar antes do checkout. O workflow guarda esse commit e passa ao script como `RUNNING_SHA`.
 2. Faz checkout do commit em modo detached e constrói as imagens `margem-api:<sha>` e `margem-web:<sha>`. A versão no ar continua atendendo durante o build. Se o build falhar, nada é trocado e o Discord recebe um aviso.
 3. Sobe os containers com essa tag (`APP_IMAGE_TAG`), passa o mesmo sha como `APP_VERSION` (o release no Sentry) e recarrega o Caddy.
 4. Espera até 150 s pelo `/health/ready` da api e pela página `/entrar` do web, testados de dentro dos containers. Se um dos dois containers reiniciar nesse tempo, desiste na hora em vez de esperar o fim do prazo.
@@ -42,7 +42,7 @@ Rodar o script com um sha cuja imagem já existe reconstrói usando o cache do D
 
 ## Versão do Node
 
-A versão fica fixada no `.nvmrc`. O CI usa esse arquivo (`node-version-file`), os Dockerfiles usam a mesma tag `node:<versão>-alpine`, e o `engines` do `package.json` aceita só a mesma major. O `engineStrict` no `pnpm-workspace.yaml` faz o `pnpm install` recusar outra major. O `scripts/check-node-version.mjs` roda no CI e falha se os Dockerfiles ou o `engines` saírem do `.nvmrc`. Para atualizar o Node, mude os três lugares no mesmo PR.
+A versão fica fixada no `.nvmrc`. O CI usa esse arquivo (`node-version-file`), os Dockerfiles usam a mesma tag `node:<versão>-alpine`, e o `engines` do `package.json` aceita só a mesma major. O `engineStrict` no `pnpm-workspace.yaml` faz o `pnpm install` recusar outra major. O `scripts/check-node-version.mjs` roda no CI e falha se os Dockerfiles ou o `engines` saírem do `.nvmrc`. Para atualizar o Node, mude os três lugares no mesmo PR, e confira se a tag `node:<versão>-alpine` já tem imagem arm64. A 26.15.0 saiu sem arm64, e o job ARM do CI barrou o build.
 
 O `engines` aceita qualquer 26.x na máquina de quem desenvolve. Quem trava a versão exata é o CI e a imagem.
 

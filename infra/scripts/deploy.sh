@@ -77,7 +77,10 @@ start_release() {
 
 adopt_running_release() {
   local sha id
-  sha="$(git rev-parse HEAD)" || return 1
+  sha="${RUNNING_SHA:-$(git rev-parse HEAD)}"
+  if [ -z "$sha" ] || [ "$sha" = "$TARGET_SHA" ]; then
+    return 1
+  fi
   for service in api web; do
     id="$(compose ps -q "$service")"
     if [ -z "$id" ]; then

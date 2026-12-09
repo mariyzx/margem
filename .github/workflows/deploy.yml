@@ -59,9 +59,10 @@ jobs:
           ssh vps "
             set -euo pipefail
             cd '$VPS_APP_DIR'
+            running_sha=\$(git rev-parse HEAD)
             git fetch --quiet origin
             git checkout --quiet --detach '$GITHUB_SHA'
-            infra/scripts/deploy.sh '$GITHUB_SHA'
+            RUNNING_SHA=\$running_sha infra/scripts/deploy.sh '$GITHUB_SHA'
           "
 
       - name: Health check
