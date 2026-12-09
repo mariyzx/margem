@@ -1,6 +1,6 @@
 # Deploy e rollback
 
-Todo push na `main` roda o CI. Só quando o CI inteiro passa (lint, testes, E2E, migrations e imagens de produção) o `.github/workflows/deploy.yml` dispara, via `workflow_run`, e publica exatamente o commit que o CI testou. Se a `main` já recebeu um commit mais novo, o deploy do antigo é pulado e o CI do novo faz o deploy. O workflow manda o `.env` de produção para a VPS e chama `infra/scripts/deploy.sh <sha>` lá.
+Todo push na `main` roda o CI. Só quando o CI inteiro passa (lint, testes, E2E, migrations, imagens de produção, gitleaks e Semgrep) o `.github/workflows/deploy.yml` dispara, via `workflow_run`, e publica exatamente o commit que o CI testou. Se a `main` já recebeu um commit mais novo, o job `check-latest` pula o deploy do antigo, sem entrar no environment `production`, e o CI do novo faz o deploy. O workflow manda o `.env` de produção para a VPS e chama `infra/scripts/deploy.sh <sha>` lá.
 
 ## O que o script faz
 
