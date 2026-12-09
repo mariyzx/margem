@@ -169,6 +169,7 @@ function seed() {
   const questions = [
     question("q-a", noteA, { anchorId: "anc-a" }),
     question("q-a-gone", noteA, { deletedAt: NOW }),
+    question("q-a-on-gone-note", noteAGone),
     question("q-b", noteB),
   ];
 
@@ -240,7 +241,15 @@ function seed() {
   });
   const reviewItems = [
     reviewItem("r-a", "user-a", "q-a"),
+    reviewItem("r-a-cloze", "user-a", "cz-a", { kind: "cloze" }),
+    reviewItem("r-a-practice", "user-a", "p-a", { kind: "practice" }),
     reviewItem("r-a-gone", "user-a", "q-a-gone", { deletedAt: NOW }),
+    reviewItem("r-a-archived", "user-a", "q-a-gone", { archivedAt: NOW }),
+    reviewItem("r-a-on-gone-note", "user-a", "q-a-on-gone-note"),
+    reviewItem("r-a-on-gone-source", "user-a", "p-a-on-gone-source", { kind: "practice" }),
+    reviewItem("r-a-gone-cloze", "user-a", "cz-a-gone", { kind: "cloze" }),
+    reviewItem("r-a-link", "user-a", "note-a", { kind: "link" }),
+    reviewItem("r-a-other-kind-id", "user-a", "p-a", { kind: "question" }),
     reviewItem("r-b", "user-b", "q-b"),
   ];
 
@@ -434,7 +443,7 @@ describe("GET /me/export", () => {
     expect(data.clozes.map((item) => item.id)).toEqual(["cz-a"]);
     expect(data.questions.map((item) => item.id)).toEqual(["q-a"]);
     expect(data.practiceItems.map((item) => item.id)).toEqual(["p-a"]);
-    expect(data.reviewItems.map((item) => item.id)).toEqual(["r-a"]);
+    expect(data.reviewItems.map((item) => item.id)).toEqual(["r-a", "r-a-cloze", "r-a-practice"]);
     expect(data.reviewItems[0]!.history).toEqual([
       { rating: "hard", reviewedAt: EARLIER.toISOString() },
     ]);

@@ -99,6 +99,15 @@ export class AccountExportService {
       }),
     ]);
 
+    const exportedRefs = new Set([
+      ...clozes.map((cloze) => `cloze:${cloze.id}`),
+      ...questions.map((question) => `question:${question.id}`),
+      ...practiceItems.map((item) => `practice:${item.id}`),
+    ]);
+    const reviewedItems = reviewItems.filter((item) =>
+      exportedRefs.has(`${item.kind}:${item.refId}`),
+    );
+
     return {
       version: DATA_EXPORT_VERSION,
       exportedAt: iso(new Date()),
@@ -183,7 +192,7 @@ export class AccountExportService {
         status: item.status,
         ...stamps(item),
       })),
-      reviewItems: reviewItems.map((item) => ({
+      reviewItems: reviewedItems.map((item) => ({
         id: item.id,
         kind: item.kind,
         refId: item.refId,
