@@ -18,6 +18,19 @@ export class SsrfBlockedError extends Error {
   }
 }
 
+export class LinkFetchError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "LinkFetchError";
+  }
+}
+
+function asLinkFetchError(error: unknown): unknown {
+  if (error instanceof SsrfBlockedError || error instanceof LinkFetchError) return error;
+  if (error instanceof Error) return new LinkFetchError(error.message, { cause: error });
+  return error;
+}
+
 function isBlockedIpv4(ip: string): boolean {
   const parts = ip.split(".").map((part) => Number(part));
   if (parts.length !== 4 || parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) {
@@ -235,13 +248,17 @@ export async function fetchSafeUrl(
 
   let currentUrl = rawUrl;
   for (let hop = 0; hop <= maxRedirects; hop++) {
-    const target = await resolveAndValidateUrl(currentUrl, lookupFn);
-    const res = await requestOnce(target, timeoutMs, maxBytes);
+    const target = await resolveAndValidateUrl(currentUrl, lookupFn).catch((error: unknown) => {
+      throw asLinkFetchError(error);
+    });
+    const res = await requestOnce(target, timeoutMs, maxBytes).catch((error: unknown) => {
+      throw asLinkFetchError(error);
+    });
 
     if (res.statusCode >= 300 && res.statusCode < 400) {
       const location = res.headers.location;
       if (!location) {
-        throw new Error("Redirect missing Location header");
+        throw new LinkFetchError("Redirect missing Location header");
       }
       if (hop === maxRedirects) {
         throw new SsrfBlockedError("Too many redirects");
@@ -251,7 +268,7 @@ export async function fetchSafeUrl(
     }
 
     if (res.statusCode < 200 || res.statusCode >= 300) {
-      throw new Error(`HTTP ${res.statusCode}`);
+      throw new LinkFetchError(`HTTP ${res.statusCode}`);
     }
 
     const contentType =

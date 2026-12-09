@@ -17,8 +17,14 @@ import { EmbeddingsService } from "../search/embeddings.service";
 import { SearchIndexService } from "../search/search-index.service";
 import { BullMQOtel } from "bullmq-otel";
 import type { Source } from "@prisma/client";
-import { ingestFailureReason, margemMetrics, observeQueueJobs } from "../observability/metrics";
+import {
+  ingestFailureReason,
+  isUserCausedIngestFailure,
+  margemMetrics,
+  observeQueueJobs,
+} from "../observability/metrics";
 import { withSpan } from "../observability/tracing";
+import { captureIngestFailure } from "../observability/sentry";
 
 export const SOURCE_INGEST_QUEUE = "source-ingest";
 export const SOURCE_INGEST_DLQ = "source-ingest-dlq";
@@ -265,7 +271,15 @@ export class SourceIngestQueue implements OnModuleInit, OnModuleDestroy, OnAppli
     if (job.attemptsMade < maxAttempts) return;
 
     const reason = err.message.slice(0, 300);
-    margemMetrics().ingestFailures.add(1, { reason: ingestFailureReason(err) });
+    const reasonKind = ingestFailureReason(err);
+    margemMetrics().ingestFailures.add(1, { reason: reasonKind });
+    if (!isUserCausedIngestFailure(reasonKind)) {
+      captureIngestFailure(err, {
+        queue: SOURCE_INGEST_QUEUE,
+        sourceId: job.data.sourceId,
+        reason: reasonKind,
+      });
+    }
     await this.prisma.source.updateMany({
       where: { id: job.data.sourceId },
       data: { status: "failed", failureReason: reason },

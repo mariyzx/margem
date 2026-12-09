@@ -5,6 +5,7 @@ import {
   extractTextFromHtml,
   fetchSafeUrl,
   isBlockedIp,
+  LinkFetchError,
   resolveAndValidateUrl,
   SsrfBlockedError,
 } from "./ssrf-guard";
@@ -83,6 +84,31 @@ describe("SSRF guard", () => {
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
+  });
+
+  it("wraps network failures of the link in LinkFetchError and keeps the original error as cause", async () => {
+    const dnsError = Object.assign(new Error("getaddrinfo ENOTFOUND nao-existe.example"), {
+      code: "ENOTFOUND",
+    });
+    const failingLookup = async () => {
+      throw dnsError;
+    };
+
+    const rejection = await fetchSafeUrl("https://nao-existe.example/", {
+      lookupFn: failingLookup,
+    }).catch((error: unknown) => error);
+
+    expect(rejection).toBeInstanceOf(LinkFetchError);
+    expect((rejection as Error).message).toBe("getaddrinfo ENOTFOUND nao-existe.example");
+    expect((rejection as Error).cause).toBe(dnsError);
+  });
+
+  it("keeps SSRF blocks as SsrfBlockedError instead of LinkFetchError", async () => {
+    const privateLookup = async () => [{ address: "10.0.0.5", family: 4 }];
+
+    await expect(
+      fetchSafeUrl("https://interno.example/", { lookupFn: privateLookup }),
+    ).rejects.toBeInstanceOf(SsrfBlockedError);
   });
 
   it("extracts title and readable text from HTML while stripping scripts and styles", () => {

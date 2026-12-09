@@ -12,6 +12,9 @@ import { isPdfBuffer } from "./pdf-validation";
 import { SourceIngestQueue } from "./source-ingest.queue";
 import { SourcesService } from "./sources.service";
 import type { StorageService } from "./storage.service";
+import { captureIngestFailure } from "../observability/sentry";
+
+vi.mock("../observability/sentry", () => ({ captureIngestFailure: vi.fn() }));
 
 describe("chunkText", () => {
   it("returns empty array for blank text and single chunk for short text", () => {
@@ -79,6 +82,52 @@ describe("SourceIngestQueue", () => {
     expect(updates.map((u) => u.status)).toEqual(["processing", "ready"]);
     expect(createdChunks).toHaveLength(1);
     expect(createdChunks[0]?.ord).toBe(0);
+  });
+
+  it("reports a source that exhausted its attempts to Sentry before moving it to the DLQ", async () => {
+    const prisma = {
+      source: { updateMany: vi.fn(async () => ({ count: 1 })) },
+    } as unknown as PrismaService;
+    const queue = new SourceIngestQueue(prisma, {} as StorageService);
+    const error = new Error("PDF parsing failed: bad xref table");
+    const job = { data: { sourceId: "src-9" }, opts: { attempts: 3 }, attemptsMade: 3 };
+
+    await (
+      queue as unknown as { handleJobFailure: (job: unknown, err: Error) => Promise<void> }
+    ).handleJobFailure(job, error);
+
+    expect(captureIngestFailure).toHaveBeenCalledWith(error, {
+      queue: "source-ingest",
+      sourceId: "src-9",
+      reason: "pdf_error",
+    });
+  });
+
+  it("does not report a failure caused by the person's own content or link", async () => {
+    vi.mocked(captureIngestFailure).mockClear();
+    const prisma = {
+      source: { updateMany: vi.fn(async () => ({ count: 1 })) },
+    } as unknown as PrismaService;
+    const queue = new SourceIngestQueue(prisma, {} as StorageService);
+    const job = { data: { sourceId: "src-9" }, opts: { attempts: 3 }, attemptsMade: 3 };
+
+    await (
+      queue as unknown as { handleJobFailure: (job: unknown, err: Error) => Promise<void> }
+    ).handleJobFailure(job, new Error("Source has no extractable text"));
+
+    expect(captureIngestFailure).not.toHaveBeenCalled();
+  });
+
+  it("does not report a failure that will still be retried", async () => {
+    vi.mocked(captureIngestFailure).mockClear();
+    const queue = new SourceIngestQueue({} as PrismaService, {} as StorageService);
+    const job = { data: { sourceId: "src-9" }, opts: { attempts: 3 }, attemptsMade: 1 };
+
+    await (
+      queue as unknown as { handleJobFailure: (job: unknown, err: Error) => Promise<void> }
+    ).handleJobFailure(job, new Error("timeout"));
+
+    expect(captureIngestFailure).not.toHaveBeenCalled();
   });
 
   it("stops the worker early and closes the queues only after the HTTP server", async () => {

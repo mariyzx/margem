@@ -1,5 +1,9 @@
+import { type ArgumentsHost, Catch, type Provider } from "@nestjs/common";
+import { APP_FILTER } from "@nestjs/core";
 import * as Sentry from "@sentry/nestjs";
 import type { ErrorEvent } from "@sentry/nestjs";
+import { SentryGlobalFilter } from "@sentry/nestjs/setup";
+import { ServerMisconfiguredException } from "../common/server-misconfigured.exception";
 import type { Env } from "../config/env";
 
 const SENSITIVE_HEADERS = new Set([
@@ -46,5 +50,32 @@ export function initApiSentry(env: Env): void {
     beforeSend(event) {
       return scrubSentryEvent(event);
     },
+  });
+}
+
+@Catch()
+export class MargemSentryFilter extends SentryGlobalFilter {
+  override catch(exception: unknown, host: ArgumentsHost): void {
+    if (exception instanceof ServerMisconfiguredException) {
+      Sentry.captureException(exception, {
+        mechanism: { handled: false, type: "auto.http.nestjs.global_filter" },
+      });
+    }
+    return super.catch(exception, host);
+  }
+}
+
+export const sentryExceptionFilter: Provider = {
+  provide: APP_FILTER,
+  useClass: MargemSentryFilter,
+};
+
+export function captureIngestFailure(
+  error: Error,
+  context: { queue: string; sourceId: string; reason: string },
+): void {
+  Sentry.captureException(error, {
+    tags: { queue: context.queue, "ingest.reason": context.reason },
+    contexts: { source: { sourceId: context.sourceId } },
   });
 }

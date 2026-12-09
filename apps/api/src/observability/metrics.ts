@@ -64,11 +64,23 @@ const FAILURE_REASONS: Array<[RegExp, string]> = [
   [/no extractable text|empty source content|empty object body/i, "empty_content"],
   [/missing (storagekey|url)|unsupported source type/i, "invalid_source"],
   [/^pdf parsing/i, "pdf_error"],
-  [/timed out/i, "timeout"],
-  [/^http \d{3}$|redirect/i, "fetch_error"],
 ];
+
+const USER_CAUSED_INGEST_FAILURES = new Set([
+  "empty_content",
+  "link_blocked",
+  "fetch_error",
+  "timeout",
+]);
+
+export function isUserCausedIngestFailure(reason: string): boolean {
+  return USER_CAUSED_INGEST_FAILURES.has(reason);
+}
 
 export function ingestFailureReason(error: Error): string {
   if (error.name === "SsrfBlockedError") return "link_blocked";
+  if (error.name === "LinkFetchError") {
+    return /timed out/i.test(error.message) ? "timeout" : "fetch_error";
+  }
   return FAILURE_REASONS.find(([pattern]) => pattern.test(error.message))?.[1] ?? "other";
 }

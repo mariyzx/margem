@@ -6,7 +6,8 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
+import { ServerMisconfiguredException } from "../common/server-misconfigured.exception";
 import { loadEnv } from "../config/env";
 
 @Injectable()
@@ -21,7 +22,7 @@ export class StorageService {
     const bucket = env.S3_BUCKET;
 
     if (!accessKeyId || !secretAccessKey || !endpoint || !bucket) {
-      throw new ServiceUnavailableException("Object storage is not configured");
+      throw new ServerMisconfiguredException("Object storage is not configured");
     }
 
     const client = new S3Client({
