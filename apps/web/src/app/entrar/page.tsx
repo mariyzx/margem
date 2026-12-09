@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, Toast, ToastClose, ToastTitle } from "@margem/ui";
+import Link from "next/link";
 import * as React from "react";
 import { Wordmark } from "../../components/wordmark";
 import { ThemeToggle } from "../../components/theme-toggle";
@@ -41,6 +42,13 @@ export default function SignInPage() {
           </a>
         </Button>
       </div>
+
+      <Link
+        href="/privacidade"
+        className="mt-4 self-center text-xs text-ink-muted underline underline-offset-4"
+      >
+        {messages.auth.privacyLink}
+      </Link>
 
       <Toast open={googleError} onOpenChange={setGoogleError} variant="danger">
         <ToastTitle>{messages.auth.googleError}</ToastTitle>
