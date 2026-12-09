@@ -26,6 +26,26 @@ export const messages = {
     orWithEmail: "ou entre com seu e-mail",
     googleError: "Não foi possível entrar com o Google. Tente novamente.",
   },
+  account: {
+    title: "Conta",
+    intro: "O que fica guardado na sua conta e como tirar tudo daqui.",
+    loadError: "Não foi possível carregar a sua conta. Confira a conexão e recarregue a página.",
+    delete: {
+      title: "Apagar conta",
+      description:
+        "Apaga seus cadernos, notas, materiais e arquivos enviados, perguntas, revisões e as chaves de IA salvas.",
+      openButton: "Apagar conta",
+      dialogTitle: "Apagar sua conta?",
+      dialogDescription:
+        "Não tem como desfazer. Tudo o que está na sua conta é apagado agora e não dá para recuperar depois.",
+      confirmLabel: (email: string) => `Digite ${email} para confirmar`,
+      cancelButton: "Cancelar",
+      confirmButton: "Apagar para sempre",
+      deletingButton: "Apagando",
+      mismatchError: "O e-mail digitado não é o da sua conta. Confira e digite de novo.",
+      error: "Não foi possível apagar a conta. Confira a conexão e tente de novo.",
+    },
+  },
   notebooks: {
     sectionTitle: "Cadernos",
     newNotebook: "Novo caderno",
