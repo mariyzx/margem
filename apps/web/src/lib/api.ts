@@ -1,5 +1,4 @@
 import {
-  authProvidersSchema,
   authUserSchema,
   nextCursorSchema,
   noteSummarySchema,
@@ -13,7 +12,6 @@ import {
   questionSchema,
   reviewCardSchema,
   sourceSchema,
-  type AuthProviders,
   type AuthUser,
   type CreateLinkSourceInput,
   type CreateNotebookInput,
@@ -125,36 +123,6 @@ async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
       ...init?.headers,
     },
   });
-}
-
-export async function requestMagicLink(email: string): Promise<void> {
-  const res = await apiFetch("/auth/magic-link", {
-    method: "POST",
-    body: JSON.stringify({ email }),
-  });
-  if (!res.ok) {
-    throw new Error(`Request failed with status ${res.status}`);
-  }
-}
-
-export async function fetchAuthProviders(): Promise<AuthProviders> {
-  const res = await apiFetch("/auth/providers", { method: "GET" });
-  if (!res.ok) {
-    throw new ApiError(`Providers failed with status ${res.status}`, res.status);
-  }
-  return authProvidersSchema.parse(await res.json());
-}
-
-export async function verifyMagicLink(token: string): Promise<AuthUser> {
-  const res = await apiFetch("/auth/verify", {
-    method: "POST",
-    body: JSON.stringify({ token }),
-  });
-  if (!res.ok) {
-    throw new ApiError(`Verify failed with status ${res.status}`, res.status);
-  }
-  const data = (await res.json()) as { user: unknown };
-  return authUserSchema.parse(data.user);
 }
 
 export async function fetchCurrentUser(): Promise<AuthUser | null> {

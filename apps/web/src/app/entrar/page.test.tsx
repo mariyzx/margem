@@ -1,56 +1,38 @@
-import { render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("../../lib/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/api")>()),
-  fetchAuthProviders: vi.fn(),
-}));
-
-import { fetchAuthProviders } from "../../lib/api";
+import { ToastProvider, ToastViewport } from "@margem/ui";
+import { render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { messages } from "../../messages/pt-br";
 import SignInPage from "./page";
 
-beforeEach(() => {
-  vi.clearAllMocks();
+function renderPage() {
+  return render(
+    <ToastProvider>
+      <SignInPage />
+      <ToastViewport />
+    </ToastProvider>,
+  );
+}
+
+afterEach(() => {
+  window.history.replaceState(null, "", "/");
 });
 
 describe("SignInPage", () => {
-  it("shows the e-mail form when the magic link is available", async () => {
-    vi.mocked(fetchAuthProviders).mockResolvedValue({ magicLink: true });
-    render(<SignInPage />);
+  it("offers only the Google sign-in", () => {
+    renderPage();
 
-    expect(await screen.findByLabelText(messages.auth.emailLabel)).toBeInTheDocument();
-    expect(screen.getByText(messages.auth.orWithEmail)).toBeInTheDocument();
+    const google = screen.getByRole("link", { name: messages.auth.continueWithGoogle });
+    expect(google).toHaveAttribute("href", "http://localhost:3001/auth/google");
     expect(screen.getByText(messages.auth.subtitle)).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: messages.auth.continueWithGoogle }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByText(/e-mail/i)).not.toBeInTheDocument();
   });
 
-  it("offers only Google when the magic link is turned off", async () => {
-    vi.mocked(fetchAuthProviders).mockResolvedValue({ magicLink: false });
-    render(<SignInPage />);
+  it("explains a failed Google sign-in", async () => {
+    window.history.replaceState(null, "", "/entrar?error=google");
+    renderPage();
 
-    await waitFor(() => expect(fetchAuthProviders).toHaveBeenCalled());
-    expect(
-      screen.getByRole("link", { name: messages.auth.continueWithGoogle }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(messages.auth.subtitleGoogleOnly)).toBeInTheDocument();
-    expect(screen.queryByLabelText(messages.auth.emailLabel)).not.toBeInTheDocument();
-    expect(screen.queryByText(messages.auth.orWithEmail)).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: messages.auth.submitButton }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("offers only Google when the providers cannot be loaded", async () => {
-    vi.mocked(fetchAuthProviders).mockRejectedValue(new Error("offline"));
-    render(<SignInPage />);
-
-    await waitFor(() => expect(fetchAuthProviders).toHaveBeenCalled());
-    expect(
-      screen.getByRole("link", { name: messages.auth.continueWithGoogle }),
-    ).toBeInTheDocument();
-    expect(screen.queryByLabelText(messages.auth.emailLabel)).not.toBeInTheDocument();
+    expect(await screen.findByText(messages.auth.googleError)).toBeInTheDocument();
   });
 });
