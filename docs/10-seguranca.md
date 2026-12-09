@@ -126,10 +126,10 @@ Análise de ameaças e controles do Margem. Leia antes de mexer em auth, permiss
 - [ ] Agentes de IA nunca escrevem segredos em arquivos, não desligam verificações de segurança e marcam no PR qualquer mudança em auth, permissão ou criptografia, pra revisão humana.
 
 ### Privacidade e LGPD
-- [ ] Página de privacidade simples: o que é guardado, onde (Brasil, Oracle São Paulo) e que, com IA ligada, o conteúdo enviado vai pro provedor escolhido pela pessoa.
+- [x] Página de privacidade simples (`/privacidade`): o que é guardado, onde (Brasil, Oracle São Paulo) e que, com IA ligada, o conteúdo enviado vai pro provedor escolhido pela pessoa.
 - [ ] Aviso na configuração de IA: alguns planos gratuitos podem usar o conteúdo pra treinar modelos.
 - [ ] Exportar os próprios dados e apagar a conta (apaga notas, fontes, chaves, arquivos e embeddings).
-- [ ] Logs sem conteúdo de nota, sem prompt e sem chave; retenção curta.
+- [x] Logs sem conteúdo de nota, sem prompt e sem chave; retenção curta.
 - [ ] Registro de auditoria pra ações sensíveis: login, troca de chave de IA, exclusão de conta, mudança de membros da turma.
 
 ## Checklist de PR (segurança)

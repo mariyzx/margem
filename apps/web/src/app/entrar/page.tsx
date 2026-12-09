@@ -2,6 +2,7 @@
 
 import { magicLinkRequestSchema } from "@margem/shared";
 import { Button, Field, Toast, ToastClose, ToastDescription, ToastTitle } from "@margem/ui";
+import Link from "next/link";
 import * as React from "react";
 import { Wordmark } from "../../components/wordmark";
 import { ThemeToggle } from "../../components/theme-toggle";
@@ -111,6 +112,13 @@ export default function SignInPage() {
           </Button>
         </form>
       </div>
+
+      <Link
+        href="/privacidade"
+        className="mt-4 self-center text-xs text-ink-muted underline underline-offset-4"
+      >
+        {messages.auth.privacyLink}
+      </Link>
 
       <Toast
         open={toast.open}

@@ -25,6 +25,7 @@ export const messages = {
     continueWithGoogle: "Continuar com Google",
     orWithEmail: "ou entre com seu e-mail",
     googleError: "Não foi possível entrar com o Google. Tente novamente.",
+    privacyLink: "Como cuidamos dos seus dados",
   },
   notebooks: {
     sectionTitle: "Cadernos",
@@ -555,6 +556,59 @@ export const messages = {
     showPrompt: "Ver o pedido",
     promptLabel: "Pedido pronto",
     changeTarget: "Trocar de assistente",
+  },
+  privacy: {
+    metaTitle: "Privacidade · Margem",
+    title: "Privacidade",
+    updatedAt: "Atualizada em 9 de dezembro de 2026",
+    intro:
+      "O Margem guarda o mínimo pra funcionar como seu caderno de estudo. Esta página diz o que fica guardado, onde, quem mais recebe alguma coisa e por quanto tempo.",
+    backToSignIn: "Voltar para a entrada",
+    sections: [
+      {
+        title: "O que guardamos",
+        items: [
+          "Conta: nome, e-mail e foto que o Google envia quando você entra.",
+          "Seu estudo: cadernos, notas, fontes (arquivos, links e textos que você adiciona), perguntas, lacunas e o histórico de revisões.",
+          "IA: a chave do Groq ou a conexão do OpenRouter, se você conectar. A chave fica criptografada e só mostramos os 4 últimos caracteres. Do uso, guardamos a contagem de tokens, não o texto.",
+          "Segurança: um código gerado a partir do seu IP (o IP em si não é guardado) e o tipo de navegador, nos registros de login e de ações sensíveis.",
+        ],
+      },
+      {
+        title: "Onde fica",
+        items: [
+          "Banco de dados, arquivos e backups ficam na Oracle Cloud, em São Paulo.",
+          "Os backups do banco são diários e criptografados.",
+          "Os cookies servem só pra manter você conectado e proteger o login. Não usamos cookies de anúncio nem de rastreamento.",
+        ],
+      },
+      {
+        title: "Quem mais recebe alguma coisa",
+        items: [
+          "Google: faz o seu login. O Margem recebe nome, e-mail e foto, e nunca a sua senha.",
+          "Provedor de IA que você escolher (Groq ou OpenRouter): quando você usa um recurso de IA, o trecho necessário da nota ou da fonte vai pra ele. Sem conta conectada, o Margem não envia nada a nenhuma IA. Alguns planos gratuitos podem usar o que você envia pra treinar modelos; confira os termos do provedor.",
+          "Sentry (Estados Unidos): recebe relatórios de erro técnicos pra gente corrigir falhas. Eles vão sem e-mail, sem IP, sem cookies e sem o conteúdo das suas notas.",
+        ],
+      },
+      {
+        title: "Por quanto tempo",
+        items: [
+          "Seu conteúdo e sua conta: enquanto a conta existir.",
+          "Registros de login e de ações sensíveis: 90 dias.",
+          "Logs técnicos do servidor: por pouco tempo, apagados automaticamente. Eles não têm conteúdo de nota, pedido à IA nem chave.",
+        ],
+      },
+      {
+        title: "Seus direitos",
+        items: [
+          "Exportar tudo o que é seu, nas configurações da conta.",
+          "Apagar a conta: some com notas, fontes, arquivos, chaves e o resto do seu estudo.",
+          "Qualquer dúvida ou pedido sobre seus dados vai pro e-mail abaixo.",
+        ],
+      },
+    ],
+    contactLabel: "Contato",
+    contactEmail: "privacidade@margem.mwv.dev",
   },
   pomodoro: {
     label: "Pomodoro",
