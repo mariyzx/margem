@@ -7,14 +7,7 @@ export const envSchema = z.object({
   DATABASE_URL: z.string().url(),
   REDIS_URL: z.string().url(),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
-  SMTP_HOST: z.string().trim().min(1).default("localhost"),
-  SMTP_PORT: z.coerce.number().int().positive().default(1025),
-  SMTP_USER: z.string().trim().optional(),
-  SMTP_PASSWORD: z.string().optional(),
-  MAIL_FROM: z.string().min(1).default("Margem <no-reply@margem.local>"),
   SESSION_TTL_DAYS: z.coerce.number().int().positive().default(14),
-  MAGIC_LINK_DAILY_CAP: z.coerce.number().int().positive().default(300),
-  MAGIC_LINK_ENABLED: z.enum(["true", "false"]).optional().or(z.literal("")),
   LOG_HASH_SECRET: z.string().min(32).optional(),
   AUDIT_RETENTION_DAYS: z.coerce.number().int().positive().default(90),
   MAX_ACTIVE_SESSIONS_PER_USER: z.coerce.number().int().positive().default(10),
@@ -68,9 +61,7 @@ export const envSchema = z.object({
     ),
 });
 
-export type Env = Omit<z.infer<typeof envSchema>, "MAGIC_LINK_ENABLED"> & {
-  MAGIC_LINK_ENABLED: boolean;
-};
+export type Env = z.infer<typeof envSchema>;
 
 export function loadEnv(raw: NodeJS.ProcessEnv = process.env): Env {
   const parsed = envSchema.safeParse(raw);
@@ -83,11 +74,5 @@ export function loadEnv(raw: NodeJS.ProcessEnv = process.env): Env {
   if (parsed.data.NODE_ENV === "production" && !parsed.data.AI_KEYS_MASTER_KEY) {
     throw new Error("Invalid environment variables: AI_KEYS_MASTER_KEY is required in production");
   }
-  const { MAGIC_LINK_ENABLED, ...env } = parsed.data;
-  return {
-    ...env,
-    MAGIC_LINK_ENABLED: MAGIC_LINK_ENABLED
-      ? MAGIC_LINK_ENABLED === "true"
-      : env.NODE_ENV !== "production",
-  };
+  return parsed.data;
 }

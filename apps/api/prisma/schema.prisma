@@ -91,19 +91,6 @@ model Session {
   @@index([expiresAt])
 }
 
-model MagicLinkToken {
-  id        String    @id @default(cuid())
-  email     String
-  tokenHash String    @unique
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
-
-  @@index([email])
-  @@index([expiresAt])
-  @@index([usedAt])
-}
-
 model AuditLog {
   id        String   @id @default(cuid())
   userId    String?
