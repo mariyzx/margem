@@ -1,5 +1,6 @@
 import {
   authUserSchema,
+  dataExportFileName,
   nextCursorSchema,
   noteSummarySchema,
   quotaExceededErrorSchema,
@@ -145,6 +146,14 @@ export async function verifyMagicLink(token: string): Promise<AuthUser> {
   }
   const data = (await res.json()) as { user: unknown };
   return authUserSchema.parse(data.user);
+}
+
+export async function downloadDataExport(): Promise<{ blob: Blob; fileName: string }> {
+  const res = await apiFetch("/me/export", { method: "GET" });
+  if (!res.ok) return failed(res, "Export data");
+  const disposition = res.headers.get("Content-Disposition") ?? "";
+  const fileName = /filename="([^"]+)"/.exec(disposition)?.[1] ?? dataExportFileName(new Date());
+  return { blob: await res.blob(), fileName };
 }
 
 export async function fetchCurrentUser(): Promise<AuthUser | null> {

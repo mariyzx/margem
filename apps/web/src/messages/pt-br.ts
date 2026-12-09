@@ -281,6 +281,21 @@ export const messages = {
     saveError: "Não foi possível salvar a mudança. Tente de novo.",
     removeError: "Não foi possível remover a chave. Tente de novo.",
   },
+  account: {
+    navLink: "Conta",
+    title: "Conta",
+    intro: "Seus dados são seus. Aqui você leva tudo o que escreveu no Margem.",
+    export: {
+      title: "Exportar meus dados",
+      description:
+        "Baixe um arquivo JSON com seu perfil, cadernos, notas, materiais, lacunas, perguntas e histórico de revisão. As chaves de IA não vão no arquivo, só os 4 últimos caracteres.",
+      button: "Baixar meus dados",
+      preparing: "Preparando o arquivo",
+      done: "Arquivo baixado. Guarde num lugar seguro: ele tem tudo o que você escreveu.",
+      tooMany: "Você já baixou várias vezes na última hora. Tente de novo mais tarde.",
+      error: "Não foi possível gerar o arquivo agora. Tente de novo.",
+    },
+  },
   review: {
     title: "Revisão do dia",
     navLink: "Revisão do dia",

@@ -14,6 +14,7 @@ import {
   Plus,
   Sparkles,
   Trash2,
+  UserRound,
   X,
   LibraryBig,
 } from "lucide-react";
@@ -274,6 +275,14 @@ export function NotebookSidebar({
                 onNavigate={() => onNavigate("assistant")}
               >
                 {messages.ai.navLink}
+              </ScreenLink>
+              <ScreenLink
+                href="/configuracoes/conta"
+                current={screen === "account"}
+                icon={UserRound}
+                onNavigate={() => onNavigate("account")}
+              >
+                {messages.account.navLink}
               </ScreenLink>
             </div>
           </div>
