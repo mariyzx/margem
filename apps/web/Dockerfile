@@ -1,5 +1,5 @@
-FROM node:22.14.0-alpine AS base
-RUN corepack enable && corepack prepare pnpm@11.28.11 --activate
+FROM node:26.15.0-alpine AS base
+RUN npm install -g pnpm@11.28.11
 WORKDIR /app
 
 FROM base AS deps
@@ -21,7 +21,7 @@ COPY packages/ui ./packages/ui
 COPY apps/web ./apps/web
 RUN pnpm --filter @margem/shared build && pnpm --filter @margem/web build
 
-FROM node:22.14.0-alpine AS runner
+FROM node:26.15.0-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs

@@ -21,8 +21,11 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "22"
+          node-version-file: ".nvmrc"
           cache: "pnpm"
+
+      - name: Same Node version everywhere
+        run: node scripts/check-node-version.mjs
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -68,7 +71,7 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "22"
+          node-version-file: ".nvmrc"
           cache: "pnpm"
 
       - name: Install dependencies
@@ -129,7 +132,7 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "22"
+          node-version-file: ".nvmrc"
           cache: "pnpm"
 
       - name: Install dependencies
@@ -177,6 +180,73 @@ jobs:
         run: |
           tail -n 100 "$RUNNER_TEMP/api.log" || true
           tail -n 100 "$RUNNER_TEMP/web.log" || true
+
+  image-smoke:
+    name: Production images start
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: margem
+          POSTGRES_PASSWORD: margem_ci
+          POSTGRES_DB: margem_smoke
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U margem"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Build api and web images
+        run: |
+          docker build -f apps/api/Dockerfile -t margem-api:ci .
+          docker build -f apps/web/Dockerfile -t margem-web:ci .
+
+      - name: Start the api like production
+        run: |
+          docker run -d --name api --network host \
+            -e NODE_ENV=production \
+            -e API_PORT=3001 \
+            -e APP_URL=http://localhost:3000 \
+            -e DATABASE_URL=postgresql://margem:margem_ci@localhost:5432/margem_smoke?schema=public \
+            -e REDIS_URL=redis://localhost:6379 \
+            -e LOG_HASH_SECRET="$(openssl rand -hex 32)" \
+            -e AI_KEYS_MASTER_KEY="$(openssl rand -base64 32)" \
+            -e OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 \
+            margem-api:ci
+          docker run -d --name web --network host margem-web:ci
+
+      - name: Wait for /health/ready and the web
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:3001/health/ready > /dev/null && curl -fsS http://localhost:3000/entrar > /dev/null; then
+              echo "api and web are up"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::The production images did not start"
+          exit 1
+
+      - name: Show container logs
+        if: failure()
+        run: |
+          docker logs api --tail 100 || true
+          docker logs web --tail 100 || true
 
   caddy:
     name: Validate Caddyfile

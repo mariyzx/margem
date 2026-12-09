@@ -12,6 +12,7 @@ concurrency:
 jobs:
   deploy:
     name: Deploy to VPS
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 30
@@ -53,20 +54,14 @@ jobs:
           printf '%s\n' "$ENV_PRODUCTION" | ssh vps \
             "umask 077 && cat > '$VPS_APP_DIR/.env.tmp' && mv '$VPS_APP_DIR/.env.tmp' '$VPS_APP_DIR/.env'"
 
-      - name: Atualizar código e subir containers
+      - name: Construir, subir e voltar à versão anterior se não ficar saudável
         run: |
           ssh vps "
             set -euo pipefail
             cd '$VPS_APP_DIR'
-            git fetch origin main
-            git checkout main
-            git pull --ff-only origin main
-            docker compose --env-file .env -f infra/docker-compose.prod.yml up -d --build --remove-orphans
-            # The Caddyfile is bind-mounted, so 'up' does not recreate caddy when only the
-            # file changes. Reload applies it without dropping connections.
-            docker compose --env-file .env -f infra/docker-compose.prod.yml exec -T caddy \
-              caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
-            docker image prune -f
+            git fetch --quiet origin
+            git checkout --quiet --detach '$GITHUB_SHA'
+            infra/scripts/deploy.sh '$GITHUB_SHA'
           "
 
       - name: Health check

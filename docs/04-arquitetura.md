@@ -92,7 +92,7 @@ O trabalho em segundo plano é fila de jobs (poucos por dia, um consumidor por t
 - **Redes:** `internal` (api, worker, collab, bancos e, quando houver, Elasticsearch e Ollama, sem porta publicada), `edge` (Caddy, web, api) e `egress` (só o `fetcher`, com saída pra internet e sem acesso à `internal`). Só o Caddy publica portas (80 e 443). Detalhes em `10-seguranca.md`.
 - **Arquivos:** Oracle Object Storage (compatível com S3).
 - **HTTPS e proxy:** Caddy.
-- **CI/CD:** GitHub Actions (lint, typecheck, testes, build de imagens ARM, deploy por SSH).
+- **CI/CD:** GitHub Actions (lint, typecheck, testes, smoke test das imagens de produção, deploy por SSH com rollback automático). Detalhes em `infra/deploy.md`.
 - **Backup:** `pg_dump` diário pro Object Storage.
 - **Atenção:** a Oracle pode recolher instâncias Always Free ociosas. Conferir a política atual antes de depender do servidor.
 

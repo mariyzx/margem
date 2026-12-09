@@ -3,7 +3,7 @@
   "private": true,
   "packageManager": "pnpm@11.28.11",
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=26.13.0 <27"
   },
   "scripts": {
     "dev": "turbo run dev",

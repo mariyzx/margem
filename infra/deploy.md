@@ -1,0 +1,49 @@
+# Deploy e rollback
+
+Todo push na `main` roda `.github/workflows/deploy.yml`. O workflow manda o `.env` de produção para a VPS e chama `infra/scripts/deploy.sh <sha>` lá.
+
+## O que o script faz
+
+1. Descobre a versão anterior em `.deploy/current`. No primeiro deploy, quando o arquivo ainda não existe, adota o que está rodando: marca as imagens dos containers atuais como `margem-api:<sha>` e `margem-web:<sha>`, usando o commit em que o repositório da VPS está.
+2. Faz checkout do commit em modo detached e constrói as imagens `margem-api:<sha>` e `margem-web:<sha>`. A versão no ar continua atendendo durante o build. Se o build falhar, nada é trocado e o Discord recebe um aviso.
+3. Sobe os containers com essa tag (`APP_IMAGE_TAG`), passa o mesmo sha como `APP_VERSION` (o release no Sentry) e recarrega o Caddy.
+4. Espera até 150 s pelo `/health/ready` da api e pela página `/entrar` do web, testados de dentro dos containers. Se um dos dois containers reiniciar nesse tempo, desiste na hora em vez de esperar o fim do prazo.
+5. Se ficar saudável, grava o sha em `.deploy/current` e em `.deploy/release.env` e apaga as imagens antigas. Ficam só a versão atual e a anterior.
+6. Se não ficar saudável, volta o checkout e os containers para o sha de `.deploy/current`, espera ficar saudável e avisa no Discord (`DISCORD_WEBHOOK_URL` do `.env`). O job falha de qualquer jeito, para o erro aparecer no GitHub.
+
+Depois do script, o workflow ainda confere `APP_URL/api/health/ready` de fora, passando pelo Caddy.
+
+## Limites
+
+- **Migrations não voltam.** O rollback troca as imagens, mas o banco fica com as migrations da versão nova. Uma migration precisa continuar compatível com o código anterior: primeiro adicionar (coluna nova, opcional), só num deploy seguinte remover ou tornar obrigatória.
+- **O tempo fora do ar numa versão quebrada** é a detecção (imediata se o container reinicia, até 150 s se ele fica de pé mas não responde) mais o rollback. Deploy sem queda (blue-green) ficou para depois.
+- **O health check externo não dispara rollback.** O último passo do workflow confere `APP_URL` passando pelo Caddy e pelo TLS, e só falha o job.
+- **O deploy só roda a partir da `main`**, inclusive no disparo manual (`workflow_dispatch`).
+- **Imagens de antes do script** (`infra-api` e `infra-web`) não são apagadas sozinhas. Dá pra remover na mão depois do segundo deploy saudável.
+
+## Comandos na mão
+
+O compose precisa do `.deploy/release.env` para saber qual tag e qual `APP_VERSION` estão no ar. Sem ele, um `up` procuraria `margem-api:latest`, que não existe.
+
+```bash
+cd "$VPS_APP_DIR"
+docker compose --env-file .env --env-file .deploy/release.env -f infra/docker-compose.prod.yml ps
+```
+
+Para voltar uma versão:
+
+```bash
+cat .deploy/current
+docker image ls margem-api
+infra/scripts/deploy.sh <sha-anterior>
+```
+
+Rodar o script com um sha cuja imagem já existe reconstrói usando o cache do Docker e segue o mesmo fluxo.
+
+## Versão do Node
+
+A versão fica fixada no `.nvmrc`. O CI usa esse arquivo (`node-version-file`), os Dockerfiles usam a mesma tag `node:<versão>-alpine`, e o `engines` do `package.json` aceita só a mesma major. O `engineStrict` no `pnpm-workspace.yaml` faz o `pnpm install` recusar outra major. O `scripts/check-node-version.mjs` roda no CI e falha se os Dockerfiles ou o `engines` saírem do `.nvmrc`. Para atualizar o Node, mude os três lugares no mesmo PR.
+
+O `engines` aceita qualquer 26.x na máquina de quem desenvolve. Quem trava a versão exata é o CI e a imagem.
+
+O job "Production images start" do CI roda num runner ARM, como a VPS, constrói as duas imagens, sobe a api com variáveis de produção (inclusive `OTEL_EXPORTER_OTLP_ENDPOINT`) e espera o `/health/ready` e o `/entrar`. Uma imagem que não sobe não passa do PR.
