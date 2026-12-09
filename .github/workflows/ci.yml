@@ -173,7 +173,7 @@ jobs:
           exit 1
 
       - name: Run E2E
-        run: pnpm --filter @margem/web exec playwright test e2e/layout.spec.ts --repeat-each=20 --max-failures=3
+        run: pnpm --filter @margem/web test:e2e
 
       - name: Upload Playwright results
         if: failure()
