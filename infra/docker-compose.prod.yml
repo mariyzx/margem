@@ -29,6 +29,7 @@ services:
       - edge
 
   web:
+    image: margem-web:${APP_IMAGE_TAG:-latest}
     build:
       context: ..
       dockerfile: apps/web/Dockerfile
@@ -49,6 +50,7 @@ services:
       - edge
 
   api:
+    image: margem-api:${APP_IMAGE_TAG:-latest}
     build:
       context: ..
       dockerfile: apps/api/Dockerfile

@@ -26,3 +26,5 @@ infra/caddy/blocklist/*.caddy
 # Superpowers specs, plans and agent scratch (local only)
 docs/superpowers/
 .superpowers/
+
+.deploy/

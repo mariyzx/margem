@@ -78,7 +78,7 @@ A documentação completa (produto, telas, modelo de dados, segurança, observab
 
 ## Rodando localmente
 
-Pré-requisitos: Node 22+, pnpm e Docker.
+Pré-requisitos: Node 26 (a versão exata está no `.nvmrc`; `nvm use` resolve), pnpm e Docker.
 
 ```bash
 git clone https://github.com/mariyzx/margem.git
