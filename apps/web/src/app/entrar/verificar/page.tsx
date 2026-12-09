@@ -4,20 +4,20 @@ import { Button, Skeleton } from "@margem/ui";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
-import { verifyMagicLink } from "../../../lib/api";
+import { ApiError, verifyMagicLink } from "../../../lib/api";
 import { messages } from "../../../messages/pt-br";
 
 function VerifyContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
-  const [failed, setFailed] = React.useState(false);
+  const [failed, setFailed] = React.useState<"invalid" | "disabled" | null>(null);
 
   const startedTokenRef = React.useRef<string | null>(null);
 
   React.useEffect(() => {
     if (!token) {
-      setFailed(true);
+      setFailed("invalid");
       return;
     }
     if (startedTokenRef.current === token) {
@@ -29,12 +29,26 @@ function VerifyContent() {
       .then(() => {
         router.replace("/");
       })
-      .catch(() => {
-        setFailed(true);
+      .catch((error: unknown) => {
+        setFailed(error instanceof ApiError && error.status === 404 ? "disabled" : "invalid");
       });
   }, [router, token]);
 
-  if (failed) {
+  if (failed === "disabled") {
+    return (
+      <div className="flex flex-col items-start gap-4 rounded-lg border border-margin-rule bg-paper p-8 shadow-sm">
+        <h1 className="font-sans text-lg font-medium text-ink">
+          {messages.auth.emailSignInOffTitle}
+        </h1>
+        <p className="text-sm text-ink-muted">{messages.auth.emailSignInOffDescription}</p>
+        <Button asChild>
+          <Link href="/entrar">{messages.auth.backToSignIn}</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  if (failed === "invalid") {
     return (
       <div className="flex flex-col items-start gap-4 rounded-lg border border-margin-rule bg-paper p-8 shadow-sm">
         <h1 className="font-sans text-lg font-medium text-ink">{messages.auth.invalidLinkTitle}</h1>

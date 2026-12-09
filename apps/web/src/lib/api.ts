@@ -1,4 +1,5 @@
 import {
+  authProvidersSchema,
   authUserSchema,
   nextCursorSchema,
   noteSummarySchema,
@@ -12,6 +13,7 @@ import {
   questionSchema,
   reviewCardSchema,
   sourceSchema,
+  type AuthProviders,
   type AuthUser,
   type CreateLinkSourceInput,
   type CreateNotebookInput,
@@ -135,13 +137,21 @@ export async function requestMagicLink(email: string): Promise<void> {
   }
 }
 
+export async function fetchAuthProviders(): Promise<AuthProviders> {
+  const res = await apiFetch("/auth/providers", { method: "GET" });
+  if (!res.ok) {
+    throw new ApiError(`Providers failed with status ${res.status}`, res.status);
+  }
+  return authProvidersSchema.parse(await res.json());
+}
+
 export async function verifyMagicLink(token: string): Promise<AuthUser> {
   const res = await apiFetch("/auth/verify", {
     method: "POST",
     body: JSON.stringify({ token }),
   });
   if (!res.ok) {
-    throw new Error(`Verify failed with status ${res.status}`);
+    throw new ApiError(`Verify failed with status ${res.status}`, res.status);
   }
   const data = (await res.json()) as { user: unknown };
   return authUserSchema.parse(data.user);

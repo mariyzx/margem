@@ -7,6 +7,7 @@ export const messages = {
   auth: {
     title: "Entrar no Margem",
     subtitle: "Enviamos um link de uso único para o seu e-mail.",
+    subtitleGoogleOnly: "Entre com a sua conta Google.",
     emailLabel: "E-mail",
     emailPlaceholder: "voce@exemplo.com",
     submitButton: "Enviar link de entrada",
@@ -18,6 +19,9 @@ export const messages = {
     invalidLinkTitle: "Link inválido ou expirado",
     invalidLinkDescription: "Peça um novo link para entrar.",
     requestNewLink: "Pedir novo link",
+    emailSignInOffTitle: "Entrada por e-mail desativada",
+    emailSignInOffDescription: "Use a sua conta Google para entrar no Margem.",
+    backToSignIn: "Voltar para a entrada",
     signedInAs: "Conectado como",
     logout: "Sair",
     logoutAll: "Sair de todos os aparelhos",

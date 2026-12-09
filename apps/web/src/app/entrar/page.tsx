@@ -5,11 +5,12 @@ import { Button, Field, Toast, ToastClose, ToastDescription, ToastTitle } from "
 import * as React from "react";
 import { Wordmark } from "../../components/wordmark";
 import { ThemeToggle } from "../../components/theme-toggle";
-import { requestMagicLink } from "../../lib/api";
+import { fetchAuthProviders, requestMagicLink } from "../../lib/api";
 import { messages } from "../../messages/pt-br";
 const GOOGLE_LOGIN_URL = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001"}/auth/google`;
 
 export default function SignInPage() {
+  const [magicLinkEnabled, setMagicLinkEnabled] = React.useState(false);
   const [email, setEmail] = React.useState("");
   const [fieldError, setFieldError] = React.useState<string | undefined>();
   const [loading, setLoading] = React.useState(false);
@@ -19,6 +20,18 @@ export default function SignInPage() {
     title: string;
     description: string;
   }>({ open: false, variant: "success", title: "", description: "" });
+
+  React.useEffect(() => {
+    let active = true;
+    fetchAuthProviders()
+      .then((providers) => {
+        if (active) setMagicLinkEnabled(providers.magicLink);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   React.useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -72,10 +85,12 @@ export default function SignInPage() {
             <ThemeToggle />
           </div>
           <h1 className="font-sans text-lg font-medium text-ink">{messages.auth.title}</h1>
-          <p className="text-sm text-ink-muted">{messages.auth.subtitle}</p>
+          <p className="text-sm text-ink-muted">
+            {magicLinkEnabled ? messages.auth.subtitle : messages.auth.subtitleGoogleOnly}
+          </p>
         </div>
 
-        <div className="mb-5 flex flex-col gap-4">
+        <div className={magicLinkEnabled ? "mb-5 flex flex-col gap-4" : "flex flex-col gap-4"}>
           <Button asChild variant="secondary" className="w-full">
             <a href={GOOGLE_LOGIN_URL}>
               <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24">
@@ -88,28 +103,32 @@ export default function SignInPage() {
             </a>
           </Button>
 
-          <div className="flex items-center gap-3 text-xs text-ink-muted">
-            <span aria-hidden="true" className="h-px flex-1 bg-margin-rule" />
-            <span>{messages.auth.orWithEmail}</span>
-            <span aria-hidden="true" className="h-px flex-1 bg-margin-rule" />
-          </div>
+          {magicLinkEnabled ? (
+            <div className="flex items-center gap-3 text-xs text-ink-muted">
+              <span aria-hidden="true" className="h-px flex-1 bg-margin-rule" />
+              <span>{messages.auth.orWithEmail}</span>
+              <span aria-hidden="true" className="h-px flex-1 bg-margin-rule" />
+            </div>
+          ) : null}
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-          <Field
-            type="email"
-            label={messages.auth.emailLabel}
-            placeholder={messages.auth.emailPlaceholder}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            error={fieldError}
-            autoComplete="email"
-            required
-          />
-          <Button type="submit" loading={loading}>
-            {loading ? messages.auth.sendingButton : messages.auth.submitButton}
-          </Button>
-        </form>
+        {magicLinkEnabled ? (
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+            <Field
+              type="email"
+              label={messages.auth.emailLabel}
+              placeholder={messages.auth.emailPlaceholder}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              error={fieldError}
+              autoComplete="email"
+              required
+            />
+            <Button type="submit" loading={loading}>
+              {loading ? messages.auth.sendingButton : messages.auth.submitButton}
+            </Button>
+          </form>
+        ) : null}
       </div>
 
       <Toast
