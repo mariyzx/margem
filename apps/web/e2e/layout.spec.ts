@@ -325,6 +325,7 @@ test("editor layout: focus, study, material, alignment and mobile", async ({ pag
   await test.step("keeps close questions separate and follows the text", async () => {
     await editor.selectText();
     await toolbarPergunta.click();
+    await expect(questionField).toBeFocused();
     await questionField.fill("Qual propriedade significa tudo ou nada?");
     await answerField.fill("Atomicidade.");
     await page.getByRole("button", { name: "Salvar pergunta" }).click();
@@ -532,6 +533,7 @@ test("editor layout: focus, study, material, alignment and mobile", async ({ pag
     await expect(item).toBeVisible();
     await selectLine(page, item);
     await toolbarPergunta.click();
+    await expect(questionField).toBeFocused();
     await questionField.fill(LIST_QUESTION);
     await answerField.fill("Leituras sujas.");
     await page.getByRole("button", { name: "Salvar pergunta" }).click();

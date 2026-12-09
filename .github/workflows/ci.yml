@@ -165,6 +165,14 @@ jobs:
       - name: Run E2E
         run: pnpm --filter @margem/web test:e2e
 
+      - name: Upload Playwright results
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-results
+          path: apps/web/test-results/
+          retention-days: 7
+
       - name: Show server logs
         if: failure()
         run: |
@@ -271,3 +279,13 @@ jobs:
           sudo tar -xzf gitleaks.tar.gz -C /usr/local/bin gitleaks
           rm gitleaks.tar.gz
           gitleaks git --redact --verbose
+
+  semgrep:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep:1.186.0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Run Semgrep
+        run: semgrep scan --config p/typescript --config p/owasp-top-ten --error
