@@ -3,13 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, push: vi.fn() }) }));
-vi.mock("../lib/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../lib/api")>()),
+vi.mock("../../lib/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/api")>()),
   deleteAccount: vi.fn(),
 }));
 
-import { ApiError, deleteAccount } from "../lib/api";
-import { messages } from "../messages/pt-br";
+import { ApiError, deleteAccount } from "../../lib/api";
+import { messages } from "../../messages/pt-br";
 import { DeleteAccountSection } from "./delete-account-section";
 
 const EMAIL = "ana@exemplo.com";

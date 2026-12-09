@@ -5,9 +5,9 @@ import { Button, Field } from "@margem/ui";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { ApiError, deleteAccount } from "../lib/api";
-import { messages } from "../messages/pt-br";
-import { ModalFocusScope } from "./modal-focus-scope";
+import { ApiError, deleteAccount } from "../../lib/api";
+import { messages } from "../../messages/pt-br";
+import { ModalFocusScope } from "../modal-focus-scope";
 
 const copy = messages.account.delete;
 

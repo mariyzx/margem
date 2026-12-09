@@ -242,6 +242,7 @@ describe("navigation", () => {
     ["review", "Revisão do dia"],
     ["studio", "Estúdio"],
     ["assistant", "Assistente de IA"],
+    ["account", "Conta"],
   ] as const)("marks only the %s screen", (screenName, label) => {
     render(<NotebookSidebar {...withNotes} screen={screenName} lastNoteId="n1" />);
     const link = screen.getByRole("link", { name: new RegExp(label) });
@@ -276,6 +277,7 @@ describe("navigation", () => {
     ["review", "Revisão do dia"],
     ["studio", "Estúdio"],
     ["assistant", "Assistente de IA"],
+    ["account", "Conta"],
   ] as const)(
     "moves the mark from the note to the %s screen while the note is still closing",
     (screenName, label) => {
@@ -337,6 +339,7 @@ describe("navigation", () => {
     ["review", "Revisão do dia", "/revisar"],
     ["studio", "Estúdio", "/estudio"],
     ["assistant", "Assistente de IA", "/configuracoes/ia"],
+    ["account", "Conta", "/configuracoes/conta"],
   ] as const)("lets the %s link navigate", (screenName, label, href) => {
     const onNavigate = vi.fn();
     render(<NotebookSidebar {...withNotes} onNavigate={onNavigate} />);
@@ -350,7 +353,7 @@ describe("navigation", () => {
   it("keeps links at least 44 px tall on mobile", () => {
     render(<NotebookSidebar {...withNotes} />);
     const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(4);
+    expect(links).toHaveLength(5);
     for (const link of links) expect(link).toHaveClass("min-h-11");
   });
 

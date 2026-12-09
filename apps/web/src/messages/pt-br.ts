@@ -15,26 +15,6 @@ export const messages = {
     googleError: "Não foi possível entrar com o Google. Tente novamente.",
     privacyLink: "Como cuidamos dos seus dados",
   },
-  account: {
-    title: "Conta",
-    intro: "O que fica guardado na sua conta e como tirar tudo daqui.",
-    loadError: "Não foi possível carregar a sua conta. Confira a conexão e recarregue a página.",
-    delete: {
-      title: "Apagar conta",
-      description:
-        "Apaga seus cadernos, notas, materiais e arquivos enviados, perguntas, revisões e as chaves de IA salvas.",
-      openButton: "Apagar conta",
-      dialogTitle: "Apagar sua conta?",
-      dialogDescription:
-        "Não tem como desfazer. Tudo o que está na sua conta é apagado agora e não dá para recuperar depois.",
-      confirmLabel: (email: string) => `Digite ${email} para confirmar`,
-      cancelButton: "Cancelar",
-      confirmButton: "Apagar para sempre",
-      deletingButton: "Apagando",
-      mismatchError: "O e-mail digitado não é o da sua conta. Confira e digite de novo.",
-      error: "Não foi possível apagar a conta. Confira a conexão e tente de novo.",
-    },
-  },
   notebooks: {
     sectionTitle: "Cadernos",
     newNotebook: "Novo caderno",
@@ -289,6 +269,37 @@ export const messages = {
     loadError: "Não foi possível carregar as configurações de IA.",
     saveError: "Não foi possível salvar a mudança. Tente de novo.",
     removeError: "Não foi possível remover a chave. Tente de novo.",
+  },
+  account: {
+    navLink: "Conta",
+    title: "Conta",
+    intro: "Seus dados são seus: aqui você baixa tudo o que escreveu no Margem ou apaga a conta.",
+    loadError: "Não foi possível carregar a sua conta. Confira a conexão e recarregue a página.",
+    export: {
+      title: "Exportar meus dados",
+      description:
+        "Baixe um arquivo JSON com seu perfil, cadernos, notas, materiais, lacunas, perguntas e histórico de revisão. As chaves de IA não vão no arquivo, só os 4 últimos caracteres.",
+      button: "Baixar meus dados",
+      preparing: "Preparando o arquivo",
+      done: "Arquivo baixado. Guarde num lugar seguro: ele tem tudo o que você escreveu.",
+      tooMany: "Você já baixou várias vezes na última hora. Tente de novo mais tarde.",
+      error: "Não foi possível gerar o arquivo agora. Tente de novo.",
+    },
+    delete: {
+      title: "Apagar conta",
+      description:
+        "Apaga seus cadernos, notas, materiais e arquivos enviados, perguntas, revisões e as chaves de IA salvas.",
+      openButton: "Apagar conta",
+      dialogTitle: "Apagar sua conta?",
+      dialogDescription:
+        "Não tem como desfazer. Tudo o que está na sua conta é apagado agora e não dá para recuperar depois.",
+      confirmLabel: (email: string) => `Digite ${email} para confirmar`,
+      cancelButton: "Cancelar",
+      confirmButton: "Apagar para sempre",
+      deletingButton: "Apagando",
+      mismatchError: "O e-mail digitado não é o da sua conta. Confira e digite de novo.",
+      error: "Não foi possível apagar a conta. Confira a conexão e tente de novo.",
+    },
   },
   review: {
     title: "Revisão do dia",
