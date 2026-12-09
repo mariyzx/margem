@@ -1,11 +1,11 @@
-import { Controller, Get, Header, Req, Res } from "@nestjs/common";
-import { Throttle } from "@nestjs/throttler";
+import { Controller, Get, Header, Req, Res, UseGuards } from "@nestjs/common";
 import { dataExportFileName } from "@margem/shared";
 import type { Response } from "express";
 import type { AuthenticatedRequest } from "../auth/session";
 import { AuditService } from "../observability/audit.service";
 import { RequirePolicy } from "../policies/require-policy.decorator";
 import { AccountExportService } from "./account-export.service";
+import { ExportLimitGuard } from "./export-limit.guard";
 
 @Controller("me")
 export class AccountController {
@@ -16,7 +16,7 @@ export class AccountController {
 
   @Get("export")
   @RequirePolicy("read", "user")
-  @Throttle({ default: { limit: 5, ttl: 3_600_000 } })
+  @UseGuards(ExportLimitGuard)
   @Header("Cache-Control", "no-store")
   async export(@Req() req: AuthenticatedRequest, @Res({ passthrough: true }) res: Response) {
     const userId = req.user!.id;

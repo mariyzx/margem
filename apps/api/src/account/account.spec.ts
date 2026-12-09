@@ -1,19 +1,23 @@
-import type { INestApplication } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { dataExportSchema } from "@margem/shared";
 import type { NextFunction, Request, Response } from "express";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { REDIS_CLIENT } from "../health/redis.health";
 import { AuditService } from "../observability/audit.service";
+import { SecurityEventsService } from "../observability/security-events.service";
 import { PolicyGuard } from "../policies/policy.guard";
 import { PolicyService } from "../policies/policy.service";
 import type { AuthenticatedUser } from "../policies/policy.types";
 import { PrismaService } from "../prisma/prisma.service";
 import { createThrottlers } from "../security/throttlers";
+import { FakeRedis } from "../testing/fake-redis";
 import { AccountController } from "./account.controller";
 import { AccountExportService } from "./account-export.service";
+import { ExportLimitGuard } from "./export-limit.guard";
 
 type Row = Record<string, unknown>;
 type RequestWithUser = Request & { user?: AuthenticatedUser };
@@ -345,10 +349,12 @@ function makeFakePrisma(db: ReturnType<typeof seed>) {
 }
 
 describe("GET /me/export", () => {
-  let app: INestApplication;
+  let app: NestExpressApplication;
   let fake: ReturnType<typeof makeFakePrisma>;
+  const securityEvents = { report: vi.fn(async () => undefined) };
 
   beforeEach(async () => {
+    securityEvents.report.mockClear();
     vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
     fake = makeFakePrisma(seed());
     const moduleRef = await Test.createTestingModule({
@@ -356,14 +362,18 @@ describe("GET /me/export", () => {
       controllers: [AccountController],
       providers: [
         AccountExportService,
+        ExportLimitGuard,
         AuditService,
         PolicyService,
         { provide: PrismaService, useValue: fake.prisma },
+        { provide: REDIS_CLIENT, useValue: new FakeRedis() },
+        { provide: SecurityEventsService, useValue: securityEvents },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useClass: PolicyGuard },
       ],
     }).compile();
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    app.set("trust proxy", true);
     app.use((req: RequestWithUser, _res: Response, next: NextFunction) => {
       const userId = req.headers["x-test-user"];
       if (typeof userId === "string" && userId) {
@@ -379,8 +389,11 @@ describe("GET /me/export", () => {
     vi.useRealTimers();
   });
 
-  const exportAs = (userId: string) =>
-    request(app.getHttpServer()).get("/me/export").set("x-test-user", userId);
+  const exportAs = (userId: string, ip = "203.0.113.10") =>
+    request(app.getHttpServer())
+      .get("/me/export")
+      .set("x-test-user", userId)
+      .set("x-forwarded-for", ip);
 
   it("requires a session", async () => {
     await request(app.getHttpServer()).get("/me/export").expect(401);
@@ -512,8 +525,32 @@ describe("GET /me/export", () => {
     ]);
   });
 
-  it("limits exports per hour", async () => {
+  it("limits each person to 5 exports per hour", async () => {
     for (let i = 0; i < 5; i++) await exportAs("user-a").expect(200);
     await exportAs("user-a").expect(429);
+    expect(fake.auditLogs).toHaveLength(5);
+    expect(securityEvents.report).toHaveBeenCalledWith(
+      "rate_limited",
+      expect.objectContaining({ route: "AccountController.export", throttler: "account-export" }),
+      "rate_limited.account-export",
+    );
+  });
+
+  it("does not share the limit between two people on the same IP", async () => {
+    for (let i = 0; i < 5; i++) await exportAs("user-a", "198.51.100.7").expect(200);
+    await exportAs("user-a", "198.51.100.7").expect(429);
+    await exportAs("user-b", "198.51.100.7").expect(200);
+  });
+
+  it("shares the limit for the same person across IPs", async () => {
+    for (let i = 0; i < 5; i++) await exportAs("user-a", `198.51.100.${i + 1}`).expect(200);
+    await exportAs("user-a", "192.0.2.99").expect(429);
+  });
+
+  it("lets the person export again after the hour", async () => {
+    for (let i = 0; i < 5; i++) await exportAs("user-a").expect(200);
+    await exportAs("user-a").expect(429);
+    vi.setSystemTime(new Date(NOW.getTime() + 60 * 60 * 1000 + 1));
+    await exportAs("user-a").expect(200);
   });
 });
