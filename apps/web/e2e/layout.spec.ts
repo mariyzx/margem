@@ -127,10 +127,10 @@ async function expectNoHorizontalOverflow(page: Page) {
     .toBeLessThanOrEqual(1);
 }
 
-test("editor layout: focus, study, material, alignment and mobile", async ({ page, request }) => {
+test("editor layout: focus, study, material, alignment and mobile", async ({ page }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1222, height: 900 });
-  await signIn(page, request, "layout");
+  await signIn(page, "layout");
   await page.getByLabel("Nome do caderno").fill("System Design");
   await page.getByRole("button", { name: "Criar caderno" }).click();
   await page.getByRole("button", { name: "Escrever a primeira nota" }).click();

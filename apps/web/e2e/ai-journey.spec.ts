@@ -1,9 +1,9 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { resolve } from "node:path";
-import { expect, type Page, type APIRequestContext, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { type FakeAi, NOTE_TEXT, SOURCE_TEXT, startFakeAi } from "./support/fake-ai-server";
+import { signIn } from "./support/sign-in";
 
-const MAILPIT_URL = process.env.MAILPIT_URL ?? "http://localhost:8025";
 const API_URL = process.env.API_URL ?? "http://localhost:3001";
 const AI_API_PORT = Number(process.env.E2E_AI_API_PORT ?? 3011);
 const AI_API_URL = `http://localhost:${AI_API_PORT}`;
@@ -59,42 +59,12 @@ async function routeApiToAiInstance(page: Page) {
   });
 }
 
-async function signIn(page: Page, request: APIRequestContext, email: string) {
-  await page.goto("/");
-  await page.getByLabel("E-mail").fill(email);
-  await page.getByRole("button", { name: "Enviar link de entrada" }).click();
-  await expect(page.getByText("Link enviado", { exact: true })).toBeVisible();
-
-  let magicUrl: string | null = null;
-  await expect
-    .poll(async () => {
-      const list = (await (await request.get(`${MAILPIT_URL}/api/v1/messages`)).json()) as {
-        messages: Array<{ ID: string; To: Array<{ Address: string }> }>;
-      };
-      const match = list.messages.find((m) =>
-        m.To.some((to) => to.Address.toLowerCase() === email.toLowerCase()),
-      );
-      if (!match) return null;
-      const message = (await (
-        await request.get(`${MAILPIT_URL}/api/v1/message/${match.ID}`)
-      ).json()) as { Text: string };
-      magicUrl =
-        message.Text.match(/https?:\/\/[^\s]+\/entrar\/verificar\?token=[^\s]+/)?.[0] ?? null;
-      return magicUrl;
-    })
-    .not.toBeNull();
-
-  await page.goto(magicUrl!);
-  await expect(page).toHaveURL(/\/$/, FIRST_ROUTE_LOAD);
-}
-
 test("phase 3 AI journey with a simulated provider: suggest -> source -> studio -> ask -> session", async ({
   page,
-  request,
 }) => {
   test.setTimeout(120_000);
   await routeApiToAiInstance(page);
-  await signIn(page, request, `ai-journey-${Date.now()}@margem.local`);
+  await signIn(page, "ai-journey");
 
   await page.getByLabel("Nome do caderno").fill("Sistemas Distribuídos");
   await page.getByRole("button", { name: "Criar caderno" }).click();
