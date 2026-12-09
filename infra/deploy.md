@@ -2,6 +2,8 @@
 
 Todo push na `main` roda o CI. Só quando o CI inteiro passa (lint, testes, E2E, migrations, imagens de produção, gitleaks e Semgrep) o `.github/workflows/deploy.yml` dispara, via `workflow_run`, e publica exatamente o commit que o CI testou. Se a `main` já recebeu um commit mais novo, o job `check-latest` pula o deploy do antigo, sem entrar no environment `production`, e o CI do novo faz o deploy. O workflow manda o `.env` de produção para a VPS e chama `infra/scripts/deploy.sh <sha>` lá.
 
+Na VPS, o app fica em `/opt/margem` (o `VPS_APP_DIR`). A pasta pertence ao usuário que o deploy usa via SSH e guarda o `.env` com os segredos, então o login `ubuntu` precisa de `sudo` para entrar. Não afrouxe a permissão da pasta.
+
 ## O que o script faz
 
 1. Descobre a versão anterior em `.deploy/current`. No primeiro deploy, quando o arquivo ainda não existe, adota o que está rodando: marca as imagens dos containers atuais como `margem-api:<sha>` e `margem-web:<sha>`, usando o commit que estava no ar antes do checkout. O workflow guarda esse commit e passa ao script como `RUNNING_SHA`.
@@ -27,17 +29,18 @@ Depois do script, o workflow ainda confere `APP_URL/api/health/ready` de fora, p
 O compose precisa do `.deploy/release.env` para saber qual tag e qual `APP_VERSION` estão no ar. Sem ele, um `up` procuraria `margem-api:latest`, que não existe.
 
 ```bash
-cd "$VPS_APP_DIR"
-docker compose --env-file .env --env-file .deploy/release.env -f infra/docker-compose.prod.yml ps
+sudo bash -c 'cd /opt/margem && docker compose --env-file .env --env-file .deploy/release.env -f infra/docker-compose.prod.yml ps'
 ```
 
 Para voltar uma versão:
 
 ```bash
-cat .deploy/current
-docker image ls margem-api
-infra/scripts/deploy.sh <sha-anterior>
+sudo cat /opt/margem/.deploy/current
+sudo docker image ls margem-api
+sudo -u <usuário do deploy> bash -c 'cd /opt/margem && infra/scripts/deploy.sh <sha-anterior>'
 ```
+
+Rode o script com o usuário do deploy, não como root, para os arquivos de `.deploy/` e o checkout continuarem com o mesmo dono. O dono aparece em `ls -ld /opt/margem`.
 
 Rodar o script com um sha cuja imagem já existe reconstrói usando o cache do Docker e segue o mesmo fluxo.
 

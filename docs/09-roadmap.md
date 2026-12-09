@@ -6,7 +6,7 @@ Proposta de ordem. Ainda **não confirmada pela Mari**: ajuste antes de começar
 - Monorepo, CI, Docker Compose local, Prisma com o modelo inicial, auth com link mágico.
 - `packages/config` com os tokens e `packages/ui` com Button, Field, Toast, Skeleton.
 - Deploy na VPS com Caddy, redes do Compose separadas, só 80 e 443 públicos, SSH só por chave.
-- Observabilidade base: pino com `trace_id`, `/health/live` e `/health/ready`, monitor externo, GlitchTip.
+- Observabilidade base: pino com `trace_id`, `/health/live` e `/health/ready`, monitor externo, erros no Sentry (ADR-020).
 - Segurança base: cabeçalhos e CSP, limite de taxa, camada de políticas com testes de acesso indevido, gitleaks e auditoria de dependências no CI, backup criptografado.
 
 ## Fase 1: núcleo sozinho, sem IA (MVP)
