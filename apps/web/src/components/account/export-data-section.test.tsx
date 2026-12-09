@@ -50,7 +50,7 @@ describe("ExportDataSection", () => {
     expect(clicks).toEqual([
       { href: "blob:margem-export", download: "margem-export-2026-12-09.json" },
     ]);
-    expect(revokeObjectURL).toHaveBeenCalledWith("blob:margem-export");
+    await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith("blob:margem-export"));
   });
 
   it("disables the button while the file is being prepared", async () => {
