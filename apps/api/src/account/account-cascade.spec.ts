@@ -19,7 +19,6 @@ const DELETED_WITH_USER = [
   "SourceChunk",
 ];
 
-const DELETED_EXPLICITLY = ["MagicLinkToken"];
 const UNLINKED_AND_KEPT_UNTIL_RETENTION = ["AuditLog"];
 
 const models = Prisma.dmmf.datamodel.models;
@@ -60,7 +59,6 @@ describe("account deletion cascade", () => {
     const classified = new Set([
       "User",
       ...DELETED_WITH_USER,
-      ...DELETED_EXPLICITLY,
       ...UNLINKED_AND_KEPT_UNTIL_RETENTION,
     ]);
     expect(models.map((model) => model.name).filter((name) => !classified.has(name))).toEqual([]);

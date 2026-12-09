@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { DELETE_ACCOUNT_MISMATCH, isAccountDeletionConfirmed } from "@margem/shared";
 import { PrismaService } from "../prisma/prisma.service";
-import { hashEmailForLogs } from "../security/client-fingerprint";
+import { hashForLogs } from "../security/client-fingerprint";
 import { withAuditContext } from "../security/request-context";
 import { SourceIngestQueue } from "../sources/source-ingest.queue";
 import { AccountCleanupQueue } from "./account-cleanup.queue";
@@ -45,14 +45,13 @@ export class AccountService {
         select: { id: true, type: true, storageKey: true },
       });
 
-      await tx.magicLinkToken.deleteMany({ where: { email: user.email } });
       await tx.user.delete({ where: { id: userId } });
       await tx.auditLog.create({
         data: withAuditContext({
           userId: null,
           action: "account.deleted",
           metadata: {
-            emailHash: hashEmailForLogs(user.email),
+            emailHash: hashForLogs(user.email.trim().toLowerCase()),
             notebooks: notebookIds.length,
             sources: sources.length,
           },

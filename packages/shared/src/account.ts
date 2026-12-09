@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { EMAIL_MAX_LENGTH } from "./auth";
+
+export const EMAIL_MAX_LENGTH = 254;
 
 export const deleteAccountSchema = z.object({
   confirmation: z.string().trim().toLowerCase().min(1).max(EMAIL_MAX_LENGTH),

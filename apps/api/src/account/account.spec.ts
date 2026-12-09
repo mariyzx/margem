@@ -16,7 +16,7 @@ import { captureAccountCleanupFailure } from "../observability/sentry";
 import { SecurityEventsService } from "../observability/security-events.service";
 import { PoliciesModule } from "../policies/policies.module";
 import { PrismaService } from "../prisma/prisma.service";
-import { hashEmailForLogs } from "../security/client-fingerprint";
+import { hashForLogs } from "../security/client-fingerprint";
 import { ALLOWED_ORIGIN } from "../security/csrf-origin.guard";
 import { RequestContextMiddleware } from "../security/request-context";
 import { GLOBAL_GUARDS } from "../security/security.module";
@@ -42,7 +42,6 @@ function seedUser(db: FakeCascadeDb, id: string, email: string): void {
   db.insert("AiSettings", { id: `${id}-ai`, userId: id });
   db.insert("AiCredential", { id: `${id}-groq`, userId: id, provider: "groq" });
   db.insert("AiUsage", { id: `${id}-usage`, userId: id });
-  db.insert("MagicLinkToken", { id: `${id}-link`, email, tokenHash: `${id}-link-hash` });
   db.insert("AuditLog", { id: `${id}-login`, userId: id, action: "auth.login" });
   for (const suffix of ["live", "trashed"]) {
     const notebookId = `${id}-nb-${suffix}`;
@@ -147,7 +146,7 @@ describe("AccountService.deleteAccount", () => {
     const deleted = audit.find((row) => row.action === "account.deleted");
     expect(deleted).toMatchObject({
       userId: null,
-      metadata: { emailHash: hashEmailForLogs("ana@exemplo.com") },
+      metadata: { emailHash: hashForLogs("ana@exemplo.com") },
     });
     expect(JSON.stringify(deleted)).not.toContain("ana@exemplo.com");
   });
@@ -212,7 +211,7 @@ describe("AccountService.deleteAccount", () => {
     await expect(service.deleteAccount("ana", "ana@exemplo.com")).rejects.toThrow("deadlock");
 
     expect(db.rows("User").map((row) => row.id)).toContain("ana");
-    expect(db.rows("MagicLinkToken").map((row) => row.id)).toContain("ana-link");
+    expect(db.rows("Session").map((row) => row.id)).toContain("ana-session");
     expect(storage.deleteObject).not.toHaveBeenCalled();
     expect(searchIndex.deleteByNotebookIds).not.toHaveBeenCalled();
   });
