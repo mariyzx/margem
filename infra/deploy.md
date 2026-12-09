@@ -1,6 +1,6 @@
 # Deploy e rollback
 
-Todo push na `main` roda `.github/workflows/deploy.yml`. O workflow manda o `.env` de produção para a VPS e chama `infra/scripts/deploy.sh <sha>` lá.
+Todo push na `main` roda o CI. Só quando o CI inteiro passa (lint, testes, E2E, migrations, imagens de produção, gitleaks e Semgrep) o `.github/workflows/deploy.yml` dispara, via `workflow_run`, e publica exatamente o commit que o CI testou. Se a `main` já recebeu um commit mais novo, o job `check-latest` pula o deploy do antigo, sem entrar no environment `production`, e o CI do novo faz o deploy. O workflow manda o `.env` de produção para a VPS e chama `infra/scripts/deploy.sh <sha>` lá.
 
 ## O que o script faz
 
@@ -19,6 +19,7 @@ Depois do script, o workflow ainda confere `APP_URL/api/health/ready` de fora, p
 - **O tempo fora do ar numa versão quebrada** é a detecção (imediata se o container reinicia, até 150 s se ele fica de pé mas não responde) mais o rollback. Deploy sem queda (blue-green) ficou para depois.
 - **O health check externo não dispara rollback.** O último passo do workflow confere `APP_URL` passando pelo Caddy e pelo TLS, e só falha o job.
 - **O deploy só roda a partir da `main`**, inclusive no disparo manual (`workflow_dispatch`).
+- **O disparo manual não espera o CI.** Ele publica a ponta da `main` como está. Serve para refazer um deploy, não para pular um CI vermelho.
 - **Imagens de antes do script** (`infra-api` e `infra-web`) não são apagadas sozinhas. Dá pra remover na mão depois do segundo deploy saudável.
 
 ## Comandos na mão
