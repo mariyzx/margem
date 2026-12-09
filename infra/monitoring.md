@@ -1,8 +1,8 @@
 # Monitoramento externo e erros (Fase 0)
 
-## Rastreamento de erros (GlitchTip / Sentry)
+## Rastreamento de erros (Sentry)
 
-1. Crie um projeto gratuito no GlitchTip Cloud ou Sentry.
+1. Crie um projeto no plano gratuito do Sentry (ADR-020). O GlitchTip aceita o mesmo DSN, se um dia for preciso trocar.
 2. Copie o DSN para `SENTRY_DSN` (API + Next server) e `NEXT_PUBLIC_SENTRY_DSN` (navegador) no `.env` de produção.
 3. Opcional: defina `SENTRY_AUTH_TOKEN` nos secrets do CI para enviar source maps no build.
 

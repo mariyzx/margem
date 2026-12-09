@@ -1,6 +1,6 @@
 # ADR-010: Observabilidade com OpenTelemetry e stack Grafana auto-hospedada
 
-- **Status:** Aceita
+- **Status:** Aceita; a parte de erros (GlitchTip) foi substituída pela ADR-020
 - **Data:** 2026-11-23
 
 ## Contexto
