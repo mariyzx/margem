@@ -20,6 +20,13 @@ import { StorageService } from "../sources/storage.service";
 export const ACCOUNT_CLEANUP_QUEUE = "account-cleanup";
 const CLEANUP_ATTEMPTS = 6;
 const CLEANUP_BACKOFF_MS = 60_000;
+const SEARCH_SWEEP_DELAY_MS = 5 * 60_000;
+const RETRY_OPTIONS = {
+  attempts: CLEANUP_ATTEMPTS,
+  backoff: { type: "exponential", delay: CLEANUP_BACKOFF_MS },
+  removeOnComplete: true,
+  removeOnFail: 100,
+};
 
 export interface AccountCleanupTask {
   storageKeys: string[];
@@ -80,6 +87,7 @@ export class AccountCleanupQueue implements OnModuleInit, OnModuleDestroy, OnApp
 
   async afterDeletion(task: AccountCleanupTask): Promise<void> {
     const left = await this.run(task);
+    await this.scheduleSearchSweep(task.notebookIds);
     if (!hasWork(left)) return;
 
     this.logger.warn(
@@ -92,17 +100,28 @@ export class AccountCleanupQueue implements OnModuleInit, OnModuleDestroy, OnApp
       return;
     }
     try {
-      await this.queue.add("cleanup", left, {
-        attempts: CLEANUP_ATTEMPTS,
-        backoff: { type: "exponential", delay: CLEANUP_BACKOFF_MS },
-        removeOnComplete: true,
-        removeOnFail: 100,
-      });
+      await this.queue.add("cleanup", left, RETRY_OPTIONS);
     } catch (error) {
       this.reportFailure(
         error instanceof Error ? error : new Error(String(error)),
         "queue_unavailable",
         left,
+      );
+    }
+  }
+
+  private async scheduleSearchSweep(notebookIds: string[]): Promise<void> {
+    if (!this.queue || notebookIds.length === 0 || !this.searchIndex.isConfigured()) return;
+    try {
+      await this.queue.add(
+        "search-sweep",
+        { storageKeys: [], notebookIds },
+        { ...RETRY_OPTIONS, delay: SEARCH_SWEEP_DELAY_MS },
+      );
+    } catch (error) {
+      this.logger.warn(
+        { error: error instanceof Error ? error.message : String(error) },
+        "account.search_sweep_not_scheduled",
       );
     }
   }

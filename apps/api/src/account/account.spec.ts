@@ -210,11 +210,26 @@ describe("AccountService.deleteAccount", () => {
     await expect(service.deleteAccount("ana", "ana@exemplo.com")).resolves.toBeUndefined();
 
     expect(db.rows("User").map((row) => row.id)).toEqual(["bia"]);
-    expect(queue.add).toHaveBeenCalledTimes(1);
-    expect(queue.add.mock.calls[0]?.[1]).toEqual({
+    expect(queue.add).toHaveBeenCalledTimes(2);
+    expect(queue.add.mock.calls[1]?.[1]).toEqual({
       storageKeys: ["sources/ana-nb-trashed/file.pdf"],
       notebookIds: [],
     });
+  });
+
+  it("sweeps the search index again later to catch an ingest job that was still running", async () => {
+    const { service, cleanup } = setup();
+    const queue = fakeQueue();
+    Object.assign(cleanup, { queue });
+
+    await service.deleteAccount("ana", "ana@exemplo.com");
+
+    expect(queue.add).toHaveBeenCalledTimes(1);
+    expect(queue.add.mock.calls[0]?.[1]).toEqual({
+      storageKeys: [],
+      notebookIds: ["ana-nb-live", "ana-nb-trashed"],
+    });
+    expect(queue.add.mock.calls[0]?.[2]).toMatchObject({ delay: expect.any(Number) });
   });
 
   it("reports to Sentry when the cleanup fails and no queue is available", async () => {
