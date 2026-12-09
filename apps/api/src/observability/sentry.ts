@@ -1,5 +1,8 @@
+import type { Provider } from "@nestjs/common";
+import { APP_FILTER } from "@nestjs/core";
 import * as Sentry from "@sentry/nestjs";
 import type { ErrorEvent } from "@sentry/nestjs";
+import { SentryGlobalFilter } from "@sentry/nestjs/setup";
 import type { Env } from "../config/env";
 
 const SENSITIVE_HEADERS = new Set([
@@ -46,5 +49,20 @@ export function initApiSentry(env: Env): void {
     beforeSend(event) {
       return scrubSentryEvent(event);
     },
+  });
+}
+
+export const sentryExceptionFilter: Provider = {
+  provide: APP_FILTER,
+  useClass: SentryGlobalFilter,
+};
+
+export function captureIngestFailure(
+  error: Error,
+  context: { queue: string; sourceId: string; reason: string },
+): void {
+  Sentry.captureException(error, {
+    tags: { queue: context.queue, "ingest.reason": context.reason },
+    contexts: { source: { sourceId: context.sourceId } },
   });
 }

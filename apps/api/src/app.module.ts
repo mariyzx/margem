@@ -20,6 +20,7 @@ import { SourcesModule } from "./sources/sources.module";
 import { SearchModule } from "./search/search.module";
 import { AiModule } from "./ai/ai.module";
 import { StudioModule } from "./studio/studio.module";
+import { sentryExceptionFilter } from "./observability/sentry";
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { StudioModule } from "./studio/studio.module";
     AiModule,
     StudioModule,
   ],
+  providers: [sentryExceptionFilter],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

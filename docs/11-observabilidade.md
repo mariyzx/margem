@@ -120,7 +120,7 @@ Cada etapa é pequena e já deixa o projeto melhor.
 1. **Logs estruturados:** pino com contexto por requisição; ver no terminal e depois no Loki.
 2. **Health checks e monitor externo:** saber quando caiu.
 3. **Métricas RED da api:** Prometheus + um painel no Grafana. Aprender p95 e por que média engana.
-4. **Erros:** GlitchTip no back e no front, com release e source maps.
+4. **Erros:** GlitchTip no back e no front, com release e source maps. Na api, o `SentryGlobalFilter` (registrado como `APP_FILTER`) manda os erros não tratados; `HttpException` fica de fora. A ingestão de fontes também reporta o job que esgota as tentativas e vai pra DLQ, com a razão classificada na tag `ingest.reason`. Falhas causadas pelo conteúdo ou link da pessoa (`empty_content`, `link_blocked`, `fetch_error`) ficam só na métrica `margem_ingest_failures_total`, porque não são bug do app.
 5. **Traces:** OTel na api, ver um trace de ponta a ponta no Tempo, ligar log ↔ trace pelo `trace_id`.
 6. **Trace atravessando a fila:** propagar o contexto da api pro worker. É o ponto que mais ensina sobre sistemas distribuídos.
 7. **Métricas de negócio e de fila:** profundidade, espera, falhas por etapa.

@@ -68,6 +68,12 @@ const FAILURE_REASONS: Array<[RegExp, string]> = [
   [/^http \d{3}$|redirect/i, "fetch_error"],
 ];
 
+const USER_CAUSED_INGEST_FAILURES = new Set(["empty_content", "link_blocked", "fetch_error"]);
+
+export function isUserCausedIngestFailure(reason: string): boolean {
+  return USER_CAUSED_INGEST_FAILURES.has(reason);
+}
+
 export function ingestFailureReason(error: Error): string {
   if (error.name === "SsrfBlockedError") return "link_blocked";
   return FAILURE_REASONS.find(([pattern]) => pattern.test(error.message))?.[1] ?? "other";
