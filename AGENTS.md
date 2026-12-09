@@ -42,7 +42,7 @@ TypeScript de ponta a ponta. Monorepo pnpm + Turborepo.
 - `packages/srs`: wrapper do `ts-fsrs` (revisão espaçada), sem dependência de framework.
 - Busca e RAG: Elasticsearch (busca híbrida) + embeddings locais via Ollama.
 - Infra: Docker Compose numa VPS ARM (Oracle Always Free), Caddy, GitHub Actions.
-- Observabilidade: OpenTelemetry → Collector → Prometheus, Loki, Tempo e Grafana; GlitchTip pra erros.
+- Observabilidade: OpenTelemetry → Collector → Prometheus, Loki, Tempo e Grafana; Sentry pra erros (ADR-020).
 
 Detalhes e motivos em `docs/04-arquitetura.md`.
 
