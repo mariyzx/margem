@@ -126,7 +126,7 @@ Análise de ameaças e controles do Margem. Leia antes de mexer em auth, permiss
 - [ ] Agentes de IA nunca escrevem segredos em arquivos, não desligam verificações de segurança e marcam no PR qualquer mudança em auth, permissão ou criptografia, pra revisão humana.
 
 ### Privacidade e LGPD
-- [ ] Página de privacidade simples: o que é guardado, onde (Brasil, Oracle São Paulo) e que, com IA ligada, o conteúdo enviado vai pro provedor escolhido pela pessoa.
+- [x] Página de privacidade simples (`/privacidade`): o que é guardado, onde (Brasil, Oracle São Paulo) e que, com IA ligada, o conteúdo enviado vai pro provedor escolhido pela pessoa.
 - [ ] Aviso na configuração de IA: alguns planos gratuitos podem usar o conteúdo pra treinar modelos.
 - [ ] Exportar os próprios dados e apagar a conta (apaga notas, fontes, chaves, arquivos e embeddings).
   - Apagar a conta: `DELETE /me` (CSRF, sessão, 5 por hora), com a pessoa digitando o próprio e-mail no corpo (`deleteAccountSchema`); e-mail diferente responde 400 `confirmation_mismatch` e não apaga nada.
@@ -134,7 +134,7 @@ Análise de ameaças e controles do Margem. Leia antes de mexer em auth, permiss
   - O AuditLog antigo da pessoa fica com `userId` nulo (`onDelete: SetNull`) e sai pela retenção normal de `AUDIT_RETENTION_DAYS`. A exclusão grava `account.deleted` sem `userId`, só com o `emailHash` e as contagens.
   - Depois do commit: descarta os jobs de ingestão pendentes e as entradas da DLQ das fontes e entrega à fila `account-cleanup` (6 tentativas, backoff exponencial) a limpeza dos objetos de todas as fontes do tipo arquivo (inclusive as que já estavam na lixeira) e dos documentos dos índices `chunks` e `notes` dos cadernos (se o Elasticsearch estiver configurado), sem segurar a resposta. Agenda também uma segunda varredura do índice 5 minutos depois, pra pegar o que um job de ingestão já em andamento ainda indexar. Cada tentativa refaz só o que falhou; o `_delete_by_query` só conta como feito sem `failures` nem `version_conflicts`. Sem Redis, a limpeza roda na própria requisição. Esgotou as tentativas ou nem a limpeza na requisição terminou: log de erro, métrica e Sentry. A conta já some pra pessoa antes dessa limpeza.
   - A resposta limpa o cookie de sessão e o front leva pra `/entrar`.
-- [ ] Logs sem conteúdo de nota, sem prompt e sem chave; retenção curta.
+- [x] Logs sem conteúdo de nota, sem prompt e sem chave; retenção curta.
 - [ ] Registro de auditoria pra ações sensíveis: login, troca de chave de IA, exclusão de conta, mudança de membros da turma.
 
 ## Checklist de PR (segurança)
