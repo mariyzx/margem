@@ -178,6 +178,13 @@ export class SearchIndexService {
         this.logger.warn({ status: res.status }, "Elasticsearch delete by notebook failed");
         return false;
       }
+      const result = (await res.json()) as { failures?: unknown[]; version_conflicts?: number };
+      const failures = result.failures?.length ?? 0;
+      const conflicts = result.version_conflicts ?? 0;
+      if (failures > 0 || conflicts > 0) {
+        this.logger.warn({ failures, conflicts }, "Elasticsearch delete by notebook incomplete");
+        return false;
+      }
       return true;
     } catch (error) {
       this.logger.warn(

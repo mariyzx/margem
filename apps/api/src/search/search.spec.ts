@@ -90,9 +90,11 @@ describe("SearchIndexService", () => {
   it("deletes chunk and note documents of the given notebooks in both indices", async () => {
     process.env.ELASTICSEARCH_URL = "http://127.0.0.1:9200/";
     const service = new SearchIndexService();
-    const fetchSpy = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(new Response(JSON.stringify({ deleted: 3 }), { status: 200 }));
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ deleted: 3, version_conflicts: 0, failures: [] }), {
+        status: 200,
+      }),
+    );
 
     expect(await service.deleteByNotebookIds(["nb-1", "nb-2"])).toBe(true);
 
@@ -102,6 +104,27 @@ describe("SearchIndexService", () => {
     expect(JSON.parse(String(init?.body))).toEqual({
       query: { terms: { notebookId: ["nb-1", "nb-2"] } },
     });
+  });
+
+  it("treats a 200 with shard failures or version conflicts as a failed delete", async () => {
+    process.env.ELASTICSEARCH_URL = "http://127.0.0.1:9200";
+    const service = new SearchIndexService();
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ deleted: 1, version_conflicts: 0, failures: [{}] }), {
+          status: 200,
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ deleted: 1, version_conflicts: 2, failures: [] }), {
+          status: 200,
+        }),
+      )
+      .mockResolvedValueOnce(new Response("not json", { status: 200 }));
+
+    expect(await service.deleteByNotebookIds(["nb-1"])).toBe(false);
+    expect(await service.deleteByNotebookIds(["nb-1"])).toBe(false);
+    expect(await service.deleteByNotebookIds(["nb-1"])).toBe(false);
   });
 
   it("reports a failed delete so the account cleanup can retry it", async () => {
