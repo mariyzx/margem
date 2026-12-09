@@ -6,7 +6,6 @@ import cookieParser from "cookie-parser";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthService } from "../auth/auth.service";
-import { MailerService } from "../auth/mailer.service";
 import { SESSION_COOKIE_NAME } from "../auth/session";
 import { SessionGuard } from "../auth/session.guard";
 import { REDIS_CLIENT } from "../health/redis.health";
@@ -57,7 +56,6 @@ describe("global guard order", () => {
       providers: [
         AuthService,
         { provide: PrismaService, useValue: { session: { findUnique: sessionFindUnique } } },
-        { provide: MailerService, useValue: {} },
         { provide: REDIS_CLIENT, useValue: new FakeRedis() },
         SecurityEventsService,
         AuditService,

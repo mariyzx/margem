@@ -14,11 +14,11 @@
 - **Unitário (Vitest):** `packages/srs`, regras de domínio (publicar antes de ver, origem de bloco, âncoras), prompts (snapshot).
 - **Integração:** endpoints da api com banco de teste (Testcontainers ou Postgres do Compose).
 - **E2E (Playwright):** jornada principal (entrar → caderno → nota → estudar → revisar) e a regra da turma.
-  - A jornada de IA (`apps/web/e2e/ai-journey.spec.ts`) usa um provedor simulado: o teste sobe um servidor falso compatível com a API da OpenAI e uma segunda API (porta 3011) com `OLLAMA_URL` apontando pra ele, e o navegador do teste redireciona as chamadas da 3001 pra 3011. Banco, Redis e Mailpit são os reais.
-  - Rode contra o **build de produção** (`pnpm --filter @margem/api build`, `node --env-file=../../.env dist/main.js` na `apps/api`, `pnpm --filter @margem/web build` e `npx next start -p 3000` na `apps/web`), com Postgres, Redis e Mailpit de pé; depois `pnpm --filter @margem/web test:e2e`. Contra o `next dev`, a compilação sob demanda estoura as esperas.
+  - A jornada de IA (`apps/web/e2e/ai-journey.spec.ts`) usa um provedor simulado: o teste sobe um servidor falso compatível com a API da OpenAI e uma segunda API (porta 3011) com `OLLAMA_URL` apontando pra ele, e o navegador do teste redireciona as chamadas da 3001 pra 3011. Banco e Redis são os reais.
+  - Rode contra o **build de produção** (`pnpm --filter @margem/api build`, `node --env-file=../../.env dist/main.js` na `apps/api`, `pnpm --filter @margem/web build` e `npx next start -p 3000` na `apps/web`), com Postgres e Redis de pé; depois `pnpm --filter @margem/web test:e2e`. Contra o `next dev`, a compilação sob demanda estoura as esperas.
   - A jornada de IA carrega o `.env` da raiz; em um worktree sem `.env` próprio, aponte `E2E_ENV_FILE` para o arquivo a usar, sem precisar copiá-lo.
   - Não rode `next build` com o `next dev` aberto: os dois usam `apps/web/.next`, e o build quebra o servidor de dev.
-  - O pedido de link de entrada tem limite de 5 por hora por IP; cada rodada da suíte usa 4.
+  - O E2E não passa pelo Google: `apps/web/e2e/support/sign-in.ts` cria o `User` e uma `Session` direto no Postgres do teste (`tokenHash` = sha256 hex do token, validade de `SESSION_TTL_DAYS`) e grava o cookie `margem_session` no contexto do Playwright. O banco vem de `DATABASE_URL` ou do arquivo de `E2E_ENV_FILE`/`.env` da raiz. Nenhuma rota de teste existe na api.
 - Bug corrigido vem com o teste que falhava antes.
 - Todo endpoint com dado de usuário tem teste de acesso indevido (outro usuário recebe 404).
 

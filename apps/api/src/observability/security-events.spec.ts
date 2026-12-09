@@ -62,7 +62,7 @@ describe("SecurityEventsService", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-26T12:00:00Z"));
     const fields = {
-      route: "AuthController.requestMagicLink",
+      route: "AuthController.googleLogin",
       ipHash: "aaaa",
       throttler: "default",
     };
