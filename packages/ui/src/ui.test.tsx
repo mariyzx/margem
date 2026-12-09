@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import * as React from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Button } from "./button";
 import { Field } from "./field";
@@ -15,6 +16,19 @@ describe("@margem/ui", () => {
     const button = screen.getByRole("button", { name: "Entrar" });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("hands Button and Field refs to the underlying elements so callers can move focus", () => {
+    const buttonRef = React.createRef<HTMLButtonElement>();
+    const inputRef = React.createRef<HTMLInputElement>();
+    render(
+      <>
+        <Button ref={buttonRef}>Apagar</Button>
+        <Field ref={inputRef} label="E-mail" />
+      </>,
+    );
+    expect(buttonRef.current).toBe(screen.getByRole("button", { name: "Apagar" }));
+    expect(inputRef.current).toBe(screen.getByLabelText("E-mail"));
   });
 
   it("renders Button with asChild without Slot multiple-children error", () => {
