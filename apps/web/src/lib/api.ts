@@ -1,5 +1,6 @@
 import {
   authUserSchema,
+  dataExportFileName,
   nextCursorSchema,
   noteSummarySchema,
   quotaExceededErrorSchema,
@@ -123,6 +124,14 @@ async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
       ...init?.headers,
     },
   });
+}
+
+export async function downloadDataExport(): Promise<{ blob: Blob; fileName: string }> {
+  const res = await apiFetch("/me/export", { method: "GET" });
+  if (!res.ok) return failed(res, "Export data");
+  const disposition = res.headers.get("Content-Disposition") ?? "";
+  const fileName = /filename="([^"]+)"/.exec(disposition)?.[1] ?? dataExportFileName(new Date());
+  return { blob: await res.blob(), fileName };
 }
 
 export async function fetchCurrentUser(): Promise<AuthUser | null> {

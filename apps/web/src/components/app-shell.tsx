@@ -56,6 +56,7 @@ interface NoteCreation {
 function screenPath(screen: Exclude<ScreenName, "notes">): string {
   if (screen === "review") return "/revisar";
   if (screen === "assistant") return "/configuracoes/ia";
+  if (screen === "account") return "/configuracoes/conta";
   return "/estudio";
 }
 
