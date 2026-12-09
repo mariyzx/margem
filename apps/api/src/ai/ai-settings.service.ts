@@ -4,6 +4,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
+import { ServerMisconfiguredException } from "../common/server-misconfigured.exception";
 import type { AiCredentialProvider as DbProvider, Prisma } from "@prisma/client";
 import {
   aiFeaturesSchema,
@@ -157,6 +158,6 @@ function masterKeyOrUnavailable(): Buffer {
   try {
     return loadMasterKey();
   } catch {
-    throw new ServiceUnavailableException("ai_keys_unavailable");
+    throw new ServerMisconfiguredException("ai_keys_unavailable");
   }
 }

@@ -4,8 +4,8 @@ import {
   Logger,
   NotFoundException,
   Optional,
-  ServiceUnavailableException,
 } from "@nestjs/common";
+import { ServerMisconfiguredException } from "../common/server-misconfigured.exception";
 import {
   type CreateLinkSourceInput,
   type CreateTextSourceInput,
@@ -161,7 +161,7 @@ export class SourcesService {
     }
 
     if (!this.ingestQueue) {
-      throw new ServiceUnavailableException("Link ingestion is not available");
+      throw new ServerMisconfiguredException("Link ingestion is not available");
     }
 
     const safeTitle = input.title?.trim().slice(0, 120) || validatedUrl.hostname;
@@ -220,7 +220,7 @@ export class SourcesService {
     }
 
     if (!this.storage || !this.ingestQueue) {
-      throw new ServiceUnavailableException("PDF upload is not available");
+      throw new ServerMisconfiguredException("PDF upload is not available");
     }
 
     // Soft-deleted sources still hold their object in the bucket, so they count too.
@@ -289,7 +289,7 @@ export class SourcesService {
       throw new NotFoundException("Resource not found");
     }
     if (!this.storage) {
-      throw new ServiceUnavailableException("Object storage is not available");
+      throw new ServerMisconfiguredException("Object storage is not available");
     }
 
     return this.storage.getSignedDownloadUrl(source.storageKey, source.title);

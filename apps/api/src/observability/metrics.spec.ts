@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SsrfBlockedError } from "../sources/ssrf-guard";
-import { ingestFailureReason, margemMetrics } from "./metrics";
+import { ingestFailureReason, isUserCausedIngestFailure, margemMetrics } from "./metrics";
 
 describe("ingestFailureReason", () => {
   it.each([
@@ -11,6 +11,14 @@ describe("ingestFailureReason", () => {
     [new Error("PDF parsing timed out"), "pdf_error"],
     [new Error("Request timed out"), "timeout"],
     [new Error("HTTP 404"), "fetch_error"],
+    [
+      Object.assign(new Error("getaddrinfo ENOTFOUND nao-existe.example"), { code: "ENOTFOUND" }),
+      "fetch_error",
+    ],
+    [
+      Object.assign(new Error("connect ECONNREFUSED 203.0.113.7:443"), { code: "ECONNREFUSED" }),
+      "fetch_error",
+    ],
     [new SsrfBlockedError("Access to private or loopback IP is blocked"), "link_blocked"],
     [new Error("something unexpected"), "other"],
   ])("classifies %s as %s", (error, reason) => {
@@ -19,6 +27,19 @@ describe("ingestFailureReason", () => {
 
   it("never uses the raw message as the reason", () => {
     expect(ingestFailureReason(new Error("note body: segredo"))).toBe("other");
+  });
+});
+
+describe("isUserCausedIngestFailure", () => {
+  it.each(["empty_content", "link_blocked", "fetch_error", "timeout"])(
+    "treats %s as caused by the person's content or link",
+    (reason) => {
+      expect(isUserCausedIngestFailure(reason)).toBe(true);
+    },
+  );
+
+  it.each(["pdf_error", "invalid_source", "other"])("treats %s as an app failure", (reason) => {
+    expect(isUserCausedIngestFailure(reason)).toBe(false);
   });
 });
 

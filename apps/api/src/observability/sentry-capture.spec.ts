@@ -1,9 +1,16 @@
-import { Controller, Get, type INestApplication, NotFoundException } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  type INestApplication,
+  NotFoundException,
+  ServiceUnavailableException,
+} from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import * as Sentry from "@sentry/nestjs";
 import type { ErrorEvent } from "@sentry/nestjs";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { ServerMisconfiguredException } from "../common/server-misconfigured.exception";
 import { captureIngestFailure, sentryExceptionFilter } from "./sentry";
 
 @Controller("boom")
@@ -11,6 +18,16 @@ class BoomController {
   @Get("crash")
   crash(): never {
     throw new Error("database exploded");
+  }
+
+  @Get("misconfigured")
+  misconfigured(): never {
+    throw new ServerMisconfiguredException("Object storage is not configured");
+  }
+
+  @Get("provider-down")
+  providerDown(): never {
+    throw new ServiceUnavailableException("provider_unreachable");
   }
 
   @Get("missing")
@@ -65,6 +82,24 @@ describe("Sentry capture", () => {
     await Sentry.flush();
 
     expect(res.status).toBe(404);
+    expect(events).toHaveLength(0);
+  });
+
+  it("reports a server misconfiguration and keeps the 503 response", async () => {
+    const res = await request(app.getHttpServer()).get("/boom/misconfigured");
+    await Sentry.flush();
+
+    expect(res.status).toBe(503);
+    expect(res.body.message).toBe("Object storage is not configured");
+    expect(events).toHaveLength(1);
+    expect(events[0]?.exception?.values?.[0]?.value).toBe("Object storage is not configured");
+  });
+
+  it("does not report a 503 from an external provider", async () => {
+    const res = await request(app.getHttpServer()).get("/boom/provider-down");
+    await Sentry.flush();
+
+    expect(res.status).toBe(503);
     expect(events).toHaveLength(0);
   });
 
