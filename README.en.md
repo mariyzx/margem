@@ -41,6 +41,7 @@ Margem is built around those two ideas. The research behind the product decision
 | 1. Core without AI: notebooks, editor, gaps, questions, review                   | ✅ done |
 | 2. Sources and search: PDFs, SSRF-safe links, BullMQ queue, hybrid search        | ✅ done |
 | 3. Bring-your-own AI & Studio: OpenRouter/Groq, practice decks, Ask the notebook | ✅ done |
+| Observability: traces, metrics, logs, SLOs and Discord alerts                    | ✅ done |
 | 4. Study groups: weekly topic, collaborative editing, live quiz                  | 🔜      |
 
 ## Principles
@@ -61,7 +62,8 @@ TypeScript end to end, in a pnpm + Turborepo monorepo.
 | `packages/shared`                | Zod schemas shared by web and API                                                      |
 | `packages/ui`, `packages/config` | Design system components and tokens                                                    |
 | Infra                            | Docker Compose, Caddy, GitHub Actions, ARM VPS (Oracle Always Free)                    |
-| Quality                          | Vitest, Playwright, ESLint, Semgrep, GlitchTip                                         |
+| Observability                    | OpenTelemetry, OTel Collector, Prometheus, Tempo, Loki, Grafana, Sentry                |
+| Quality                          | Vitest, Playwright, ESLint, Semgrep                                                    |
 
 ## Architecture decisions
 
@@ -76,7 +78,7 @@ git clone https://github.com/mariyzx/margem.git
 cd margem
 cp .env.example .env
 
-docker compose -f infra/docker-compose.yml up -d   # postgres, redis, mailpit, s3 (RustFS), elasticsearch and ollama
+docker compose -f infra/docker-compose.yml up -d   # postgres, redis, mailpit, s3 (RustFS), elasticsearch, ollama and the observability stack
 pnpm install
 
 set -a && source .env && set +a                     # Prisma doesn't read the root .env on its own
@@ -88,6 +90,12 @@ pnpm dev
 - Web: http://localhost:3000
 - API: http://localhost:3001
 - Magic-link emails (Mailpit): http://localhost:8025
+
+### Local observability
+
+With `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` in `.env`, the API sends traces, metrics and logs to the OTel Collector. Grafana runs at http://localhost:3030 (`admin`/`admin` on first login) with the dashboards in the **Margem** folder: SLO overview, API, queues and ingestion, AI and search. You can jump from a log line straight to the request's trace, even across the ingestion queue. Without the variable, telemetry stays off.
+
+In production the same stack runs on the VPS with tail sampling, sensitive-data scrubbing in the Collector and Discord alerts; Grafana is only reachable over Tailscale. Details (in Portuguese) in [`docs/11-observabilidade.md`](docs/11-observabilidade.md) and [`infra/monitoring.md`](infra/monitoring.md).
 
 ```bash
 pnpm test          # unit tests (Vitest) across all packages
