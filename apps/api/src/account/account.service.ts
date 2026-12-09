@@ -73,7 +73,7 @@ export class AccountService {
       "account.deleted",
     );
 
-    await this.ingestQueue.discardJobs(owned.sourceIds).catch((error: unknown) => {
+    void this.ingestQueue.discardJobs(owned.sourceIds).catch((error: unknown) => {
       this.logger.warn(
         { error: error instanceof Error ? error.message : String(error) },
         "account.discard_jobs_failed",

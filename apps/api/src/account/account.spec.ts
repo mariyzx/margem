@@ -217,6 +217,24 @@ describe("AccountService.deleteAccount", () => {
     expect(searchIndex.deleteByNotebookIds).not.toHaveBeenCalled();
   });
 
+  it("does not hang the request when Redis never answers and cleans up inline instead", async () => {
+    vi.useFakeTimers();
+    try {
+      const { service, cleanup, deletedKeys } = setup();
+      const queue = fakeQueue();
+      queue.add.mockReturnValue(new Promise(() => undefined));
+      Object.assign(cleanup, { queue });
+
+      const deletion = service.deleteAccount("ana", "ana@exemplo.com");
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      await expect(deletion).resolves.toBeUndefined();
+      expect(deletedKeys).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("cleans up inline when the queue rejects the job and still finishes the deletion", async () => {
     const { db, service, cleanup, deletedKeys } = setup();
     const queue = fakeQueue();
@@ -256,6 +274,13 @@ describe("AccountService.deleteAccount", () => {
       storageKeys: 0,
       notebookIds: 2,
     });
+  });
+
+  it("does not wait for the ingest queue to discard jobs before answering", async () => {
+    const { service, ingestQueue } = setup();
+    ingestQueue.discardJobs.mockReturnValue(new Promise(() => undefined));
+
+    await expect(service.deleteAccount("ana", "ana@exemplo.com")).resolves.toBeUndefined();
   });
 
   it("finishes the deletion even if discarding queued jobs fails", async () => {

@@ -21,6 +21,7 @@ export const ACCOUNT_CLEANUP_QUEUE = "account-cleanup";
 const CLEANUP_ATTEMPTS = 6;
 const CLEANUP_BACKOFF_MS = 60_000;
 const SEARCH_SWEEP_DELAY_MS = 5 * 60_000;
+const ENQUEUE_TIMEOUT_MS = 3_000;
 const RETRY_OPTIONS: JobsOptions = {
   attempts: CLEANUP_ATTEMPTS,
   backoff: { type: "exponential", delay: CLEANUP_BACKOFF_MS },
@@ -110,8 +111,15 @@ export class AccountCleanupQueue implements OnModuleInit, OnModuleDestroy, OnApp
     options: JobsOptions,
   ): Promise<boolean> {
     if (!this.queue) return false;
+    const queue = this.queue;
+    let timer: NodeJS.Timeout | undefined;
     try {
-      await this.queue.add(name, task, options);
+      await Promise.race([
+        queue.add(name, task, options),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("enqueue timed out")), ENQUEUE_TIMEOUT_MS);
+        }),
+      ]);
       return true;
     } catch (error) {
       this.logger.warn(
@@ -119,6 +127,8 @@ export class AccountCleanupQueue implements OnModuleInit, OnModuleDestroy, OnApp
         "account.cleanup_not_enqueued",
       );
       return false;
+    } finally {
+      clearTimeout(timer);
     }
   }
 
