@@ -10,7 +10,7 @@ Na VPS, o app fica em `/opt/margem` (o `VPS_APP_DIR`). A pasta pertence ao usuá
 2. Faz checkout do commit em modo detached e constrói as imagens `margem-api:<sha>` e `margem-web:<sha>`. A versão no ar continua atendendo durante o build. Se o build falhar, nada é trocado e o Discord recebe um aviso.
 3. Sobe os containers com essa tag (`APP_IMAGE_TAG`), passa o mesmo sha como `APP_VERSION` (o release no Sentry) e recarrega o Caddy.
 4. Espera até 150 s pelo `/health/ready` da api e pela página `/entrar` do web, testados de dentro dos containers. Se um dos dois containers reiniciar nesse tempo, desiste na hora em vez de esperar o fim do prazo.
-5. Se ficar saudável, grava o sha em `.deploy/current` e em `.deploy/release.env` e apaga as imagens antigas. Ficam só a versão atual e a anterior.
+5. Se ficar saudável, grava o sha em `.deploy/current` e em `.deploy/release.env` e apaga as imagens antigas. Ficam só a versão atual e a anterior. Também apaga o build cache do Docker que não foi usado nos últimos 3 dias (`BUILD_CACHE_MAX_AGE`, padrão `72h`). O cache recente fica, para o próximo build continuar rápido. Sem essa limpeza, o cache passou de 60 GB e disparou o alerta de disco em 09/12/2026. Se o prune falhar, o deploy segue normalmente.
 6. Se não ficar saudável, volta o checkout e os containers para o sha de `.deploy/current`, espera ficar saudável e avisa no Discord (`DISCORD_WEBHOOK_URL` do `.env`). O job falha de qualquer jeito, para o erro aparecer no GitHub.
 
 Depois do script, o workflow ainda confere `APP_URL/api/health/ready` de fora, passando pelo Caddy.

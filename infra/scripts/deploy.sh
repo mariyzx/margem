@@ -7,6 +7,7 @@ ENV_FILE="${ENV_FILE:-.env}"
 STATE_DIR="${STATE_DIR:-.deploy}"
 HEALTH_ATTEMPTS="${HEALTH_ATTEMPTS:-30}"
 HEALTH_INTERVAL="${HEALTH_INTERVAL:-5}"
+BUILD_CACHE_MAX_AGE="${BUILD_CACHE_MAX_AGE:-72h}"
 IMAGES=(margem-api margem-web)
 
 RELEASE_ENV="$STATE_DIR/release.env"
@@ -109,6 +110,7 @@ prune_images() {
     done
   done
   docker image prune -f > /dev/null
+  docker builder prune -af --filter "until=$BUILD_CACHE_MAX_AGE" > /dev/null || true
 }
 
 mkdir -p "$STATE_DIR"
