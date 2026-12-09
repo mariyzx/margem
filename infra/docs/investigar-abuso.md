@@ -1,6 +1,6 @@
 # Investigar abuso
 
-Runbook para quando algo parece errado: pico de e-mails de link, muitos 429, conta sendo alvo de tentativas. Todos os comandos rodam **na VPS**, no diretório do app.
+Runbook para quando algo parece errado: muitos 429, falhas de login pelo Google, conta sendo alvo de tentativas. Todos os comandos rodam **na VPS**, no diretório do app.
 
 ```bash
 cd "$VPS_APP_DIR"   # onde está o .env de produção
@@ -13,7 +13,7 @@ alias dc='docker compose --env-file .env -f infra/docker-compose.prod.yml'
 | --- | --- | --- |
 | Logs da API (`dc logs api`) | JSON do pino. Eventos `security.*`, `auth.*`, `maintenance.*` | 5 arquivos × 10 MB por container (`logging` no compose) |
 | Access log do Caddy (`dc logs caddy`) | Uma linha JSON por requisição: IP mascarado (/24 ou /64), URI sem `token`/`code`/`state`, sem cookies | Igual |
-| Tabela `AuditLog` | Logins, logouts, pedidos de link, falhas de verificação e do Google, com `ipHash` e `userAgent` | `AUDIT_RETENTION_DAYS` (padrão 90), apagada pelo job das 03:30 |
+| Tabela `AuditLog` | Logins, logouts e falhas do Google, com `ipHash` e `userAgent` | `AUDIT_RETENTION_DAYS` (padrão 90), apagada pelo job das 03:30 |
 | Redis `security:daily:<AAAA-MM-DD>` | Contadores do dia (UTC) | Lidos, logados e apagados às 03:30 |
 | `infra/caddy/blocklist/*.caddy` (só na VPS) | IPs bloqueados de forma permanente | Até você apagar |
 
@@ -33,17 +33,11 @@ dc logs api --since 24h --no-log-prefix | grep '"msg":"security.csrf_blocked"' |
 # Teto por usuário atingido (422)
 dc logs api --since 24h --no-log-prefix | grep '"msg":"security.quota_exceeded"' | jq -c '{time, route, resource, limit, ipHash}'
 
-# Teto global de links do dia atingido (no máximo 1 log por hora)
-dc logs api --since 48h --no-log-prefix | grep '"msg":"auth.magic_link_global_cap_reached"'
-
 # Resumo do dia anterior (emitido às 03:30 de São Paulo)
 dc logs api --since 72h --no-log-prefix | grep '"msg":"security.daily_summary"' | jq .
 
 # Limpeza noturna: quantos registros foram apagados
-dc logs api --since 72h --no-log-prefix | grep '"msg":"maintenance.auth_cleanup_done"' | jq -c '{time, magicLinkTokens, sessions, auditLogs}'
-
-# Falhas de SMTP no envio do link
-dc logs api --since 24h --no-log-prefix | grep '"msg":"auth.magic_link_failed"' | jq -c '{time, code, responseCode}'
+dc logs api --since 72h --no-log-prefix | grep '"msg":"maintenance.auth_cleanup_done"' | jq -c '{time, sessions, auditLogs}'
 
 # Erros de escrita no AuditLog (o fluxo segue, mas o registro se perdeu)
 dc logs api --since 24h --no-log-prefix | grep '"msg":"audit.write_failed"'
@@ -61,9 +55,9 @@ Access log do Caddy, por rota e status:
 # Requisições por status na última hora
 dc logs caddy --since 1h --no-log-prefix | grep http.log.access | jq -r '.status' | sort | uniq -c | sort -rn
 
-# Faixas de IP (/24) que mais pediram link mágico na última hora
+# Faixas de IP (/24) que mais bateram no login do Google na última hora
 dc logs caddy --since 1h --no-log-prefix | grep http.log.access \
-  | jq -r 'select(.request.uri | startswith("/api/auth/magic-link")) | .request.remote_ip' \
+  | jq -r 'select(.request.uri | startswith("/api/auth/google")) | .request.remote_ip' \
   | sort | uniq -c | sort -rn | head
 ```
 
@@ -74,44 +68,6 @@ dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
 ```sql
--- Quem mais pediu link na última hora (e para quantos e-mails diferentes)
-SELECT "ipHash",
-       count(*)                                              AS pedidos,
-       count(*) FILTER (WHERE metadata->>'outcome' = 'sent') AS enviados,
-       count(DISTINCT metadata->>'emailHash')                AS emails_distintos
-FROM "AuditLog"
-WHERE action = 'auth.magic_link_requested'
-  AND "createdAt" > now() - interval '1 hour'
-GROUP BY "ipHash"
-ORDER BY pedidos DESC
-LIMIT 20;
-
--- E-mails mais visados na última hora (bombardeio de uma caixa só)
-SELECT metadata->>'emailHash' AS email_hash,
-       count(*)               AS pedidos,
-       count(DISTINCT "ipHash") AS ips_distintos
-FROM "AuditLog"
-WHERE action = 'auth.magic_link_requested'
-  AND "createdAt" > now() - interval '1 hour'
-GROUP BY 1
-ORDER BY pedidos DESC
-LIMIT 20;
-
--- Resultado dos pedidos de link por dia
-SELECT date_trunc('day', "createdAt") AS dia, metadata->>'outcome' AS resultado, count(*)
-FROM "AuditLog"
-WHERE action = 'auth.magic_link_requested'
-GROUP BY 1, 2
-ORDER BY 1 DESC, 3 DESC;
-
--- Falhas de verificação por motivo (invalid | expired | used), últimas 24h
-SELECT metadata->>'reason' AS motivo, count(*)
-FROM "AuditLog"
-WHERE action = 'auth.magic_link_verify_failed'
-  AND "createdAt" > now() - interval '24 hours'
-GROUP BY 1
-ORDER BY 2 DESC;
-
 -- Falhas do Google por motivo (state_mismatch | email_not_verified | token_invalid)
 SELECT metadata->>'reason' AS motivo, count(*)
 FROM "AuditLog"
@@ -135,27 +91,6 @@ ORDER BY "createdAt" DESC;
 ```
 
 ## O que fazer em cada cenário
-
-### Muitos e-mails de link saindo (spam ou bombardeio)
-
-Sinais: `magic_link.sent` alto no `daily_summary`, `auth.magic_link_global_cap_reached` nos logs, aviso do provedor SMTP.
-
-1. Veja se é um ipHash só ou muitos (primeira consulta acima) e se é um e-mail só ou muitos (segunda consulta).
-2. **Baixe o teto global** enquanto investiga. Edite `MAGIC_LINK_DAILY_CAP` no `.env` da VPS **e** no secret `ENV_PRODUCTION` (senão o próximo deploy volta o valor antigo) e reinicie só a API:
-   ```bash
-   dc up -d api
-   ```
-   Acima do teto, a API continua respondendo o 200 genérico, mas não envia nada. Quem já tem sessão não é afetado; o login pelo Google continua funcionando.
-3. Se for uma origem só, [bana o cliente](#banir-um-cliente).
-
-### Um e-mail específico recebendo links que a pessoa não pediu
-
-O limite por e-mail (60 s entre envios, 5 por hora, aliases do Gmail contam juntos) já segura a quantidade. Confirme com a consulta de e-mails mais visados. Se vier de um ipHash só, bana o cliente. Os links não dão acesso a ninguém além do dono da caixa.
-
-### Muitas falhas de verificação
-
-- `invalid` em volume: alguém tentando adivinhar tokens. São 256 bits, então não vai acertar, mas o `/auth/verify` está limitado a 10/min por IP. Veja os 429 desse ipHash e bana se insistir.
-- `expired` ou `used` em volume: costuma ser usuário real (abriu o link tarde, ou o cliente de e-mail "pré-abriu" o link). Se for `used` logo depois de `sent`, suspeite de scanner de link no provedor de e-mail do usuário.
 
 ### Muitos 429
 
@@ -191,7 +126,7 @@ O hash não é reversível de propósito. O caminho é gerar candidatos e calcul
 ```bash
 # Faixas que bateram no endpoint atacado, na janela do ataque (ajuste --since e o caminho)
 dc logs caddy --since 2h --no-log-prefix | grep http.log.access \
-  | jq -r 'select(.request.uri | startswith("/api/auth/magic-link")) | .request.remote_ip' \
+  | jq -r 'select(.request.uri | startswith("/api/auth/google")) | .request.remote_ip' \
   | sort -u > /tmp/faixas.txt
 
 dc exec -T api node apps/api/dist/scripts/find-ip-by-hash.js '<ipHash>' < /tmp/faixas.txt
@@ -214,12 +149,6 @@ sudo nsenter -t "$CADDY_PID" -n ss -Htn state established '( sport = :443 )' \
 - **Achar o IP:** o `docker-proxy` aceita a conexão no host, então o `ss` do **host** (sem `nsenter`) mostra o IPv6 real. Não dá para ligar esse IP ao `ipHash`; escolha pelo volume de conexões.
 - **Bloquear:** a conexão chega ao host, não ao container, então a regra vai na chain `INPUT` (`sudo ip6tables -I INPUT -s <ipv6>/64 -j DROP`), não na `DOCKER-USER`. A blocklist do Caddy não ajuda, porque o Caddy só vê `172.x`.
 - **Resolver de vez:** habilite IPv6 no Docker (`daemon.json` com `"ipv6": true` e uma rede IPv6 no compose), para o Caddy voltar a ver o IP real.
-
-Para achar o `emailHash` de um endereço conhecido (por exemplo, de quem reclamou de spam), use o script equivalente, que também usa o helper da API:
-
-```bash
-dc exec -T api node apps/api/dist/scripts/hash-email.js "pessoa@exemplo.com"
-```
 
 ### 2. Bloqueio rápido (temporário): iptables `DOCKER-USER`
 
@@ -258,10 +187,10 @@ Não apague a regra `RETURN` que o Docker mantém no fim da chain. Se a regra n�
 Os arquivos `infra/caddy/blocklist/*.caddy` ficam **só na VPS** (o `.gitignore` os exclui, porque IP de quem atacou é dado pessoal e o repositório é público). O Caddyfile importa todos eles. Crie um arquivo por incidente:
 
 ```bash
-cat > infra/caddy/blocklist/20261126-links.caddy <<'EOF'
-# 2026-11-26: pedidos de link em massa (ipHash 3f2a9c1d8e7b6a50)
-@blocked_20261126_links remote_ip 203.0.113.77 2001:db8:abcd:12::/64
-handle @blocked_20261126_links {
+cat > infra/caddy/blocklist/20261126-login.caddy <<'EOF'
+# 2026-11-26: tentativas de login em massa (ipHash 3f2a9c1d8e7b6a50)
+@blocked_20261126_login remote_ip 203.0.113.77 2001:db8:abcd:12::/64
+handle @blocked_20261126_login {
 	abort
 }
 EOF
@@ -277,13 +206,12 @@ dc exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
 #### Desfazer um bloqueio no Caddy
 
 ```bash
-rm infra/caddy/blocklist/20261126-links.caddy     # ou edite e tire só o IP errado
+rm infra/caddy/blocklist/20261126-login.caddy     # ou edite e tire só o IP errado
 dc exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
 ```
 
 ## Depois do incidente
 
-- Volte `MAGIC_LINK_DAILY_CAP` ao valor normal (no `.env` e no `ENV_PRODUCTION`).
 - Remova as regras temporárias de `DOCKER-USER` (`sudo iptables -L DOCKER-USER -n --line-numbers`), se a VPS ainda não reiniciou.
 - Revise `infra/caddy/blocklist/` de tempos em tempos. Bloqueio permanente de IP envelhece mal, porque IP muda de dono. Anote no comentário de cada arquivo a data e o motivo.
-- Se trocar a `LOG_HASH_SECRET`, os `ipHash`/`emailHash` antigos deixam de bater com os novos. Só troque se ela vazar.
+- Se trocar a `LOG_HASH_SECRET`, os `ipHash` antigos deixam de bater com os novos. Só troque se ela vazar.

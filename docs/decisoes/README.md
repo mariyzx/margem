@@ -21,3 +21,4 @@ Cada arquivo registra uma decisão: contexto, o que foi decidido, alternativas e
 | [017](017-papel-e-transicoes.md) | Tema claro em tom de papel e transições nos painéis | Aceita |
 | [018](018-barra-em-todas-as-telas.md) | Barra de cadernos em todas as telas | Aceita; decisão 8 substituída por 019 |
 | [019](019-estudio-lista-de-cadernos.md) | Estúdio abre a lista de cadernos | Aceita |
+| [021](021-login-so-com-google.md) | Login só com Google | Aceita |

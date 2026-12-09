@@ -41,7 +41,7 @@ docs/
 
 | Módulo | Responsabilidade |
 | --- | --- |
-| `auth` | link mágico, OAuth Google/GitHub, sessão, convites |
+| `auth` | OAuth Google (ADR-021), sessão, convites |
 | `notebooks` | cadernos e cores |
 | `notes` | notas, blocos (documento TipTap em JSON), origem `memory/material`, âncoras |
 | `clozes`, `questions` | lacunas e perguntas presas a trechos |

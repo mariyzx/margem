@@ -29,7 +29,7 @@ O Margem foi feito em cima dessas duas ideias. A pesquisa que embasa as decisõe
 - **Estúdio:** visão geral de domínio por material, práticas (quiz, flashcards, lacunas, "por quê?"), sessão guiada e "Pergunte ao caderno".
 - **IA opcional com a própria conta:** conecte OpenRouter (OAuth PKCE) ou Groq (chave criptografada no servidor) para sugerir lacunas/perguntas, conferir respostas e gerar práticas — ou use o botão de prompt pronto sem precisar de chave.
 - **Revisão do dia** com FSRS (`ts-fsrs`). O app decide quando cada lacuna, pergunta e prática volta.
-- Login com Google (em produção é o único) ou por link mágico no ambiente local, tema claro (papel) e escuro, foco visível e suporte a "reduzir movimento".
+- Login com Google, tema claro (papel) e escuro, foco visível e suporte a "reduzir movimento".
 
 ### O que vem depois
 
@@ -85,7 +85,7 @@ git clone https://github.com/mariyzx/margem.git
 cd margem
 cp .env.example .env
 
-docker compose -f infra/docker-compose.yml up -d   # postgres, redis, mailpit, s3 (RustFS), elasticsearch, ollama e a stack de observabilidade
+docker compose -f infra/docker-compose.yml up -d   # postgres, redis, s3 (RustFS), elasticsearch, ollama e a stack de observabilidade
 pnpm install
 
 set -a && source .env && set +a                     # o Prisma não lê o .env da raiz sozinho
@@ -96,7 +96,8 @@ pnpm dev
 
 - Web: http://localhost:3000
 - API: http://localhost:3001
-- E-mails do link mágico (Mailpit): http://localhost:8025
+
+Para entrar localmente, crie um cliente OAuth no Google Cloud com o redirect `http://localhost:3001/auth/google/callback` e preencha `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_REDIRECT_URI` no `.env`.
 
 ### Observabilidade local
 
