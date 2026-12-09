@@ -27,6 +27,7 @@ Análise de ameaças e controles do Margem. Leia antes de mexer em auth, permiss
 ## Controles por área
 
 ### Autenticação — obrigatório
+- [ ] Link mágico por e-mail só onde há SMTP: `MAGIC_LINK_ENABLED` (api) liga por padrão fora de produção e desliga em `production`. Desligado, `POST /auth/magic-link` e `POST /auth/verify` respondem 404 sem gerar token nem tentar enviar e-mail, e o `/entrar` mostra só o Google. O web descobre isso no `GET /auth/providers` (público, só devolve `{ magicLink }`). Em produção a entrada é só pelo Google; religar exige SMTP configurado e `MAGIC_LINK_ENABLED=true` no `.env` da VPS.
 - [ ] Token do link mágico com 32 bytes aleatórios, guardado **só como hash**, uso único, expira em 15 minutos.
 - [ ] Resposta igual pra e-mail cadastrado ou não ("se a conta existir, mandamos o link"), pra não revelar quem usa o app.
 - [ ] Limite de pedidos de link por e-mail e por IP (ex.: 5 por hora).

@@ -29,7 +29,7 @@ O Margem foi feito em cima dessas duas ideias. A pesquisa que embasa as decisõe
 - **Estúdio:** visão geral de domínio por material, práticas (quiz, flashcards, lacunas, "por quê?"), sessão guiada e "Pergunte ao caderno".
 - **IA opcional com a própria conta:** conecte OpenRouter (OAuth PKCE) ou Groq (chave criptografada no servidor) para sugerir lacunas/perguntas, conferir respostas e gerar práticas — ou use o botão de prompt pronto sem precisar de chave.
 - **Revisão do dia** com FSRS (`ts-fsrs`). O app decide quando cada lacuna, pergunta e prática volta.
-- Login por link mágico ou Google, tema claro (papel) e escuro, foco visível e suporte a "reduzir movimento".
+- Login com Google (em produção é o único) ou por link mágico no ambiente local, tema claro (papel) e escuro, foco visível e suporte a "reduzir movimento".
 
 ### O que vem depois
 
