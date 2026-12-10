@@ -109,7 +109,11 @@ prune_images() {
       esac
     done
   done
-  docker image prune -f > /dev/null
+  docker image prune -f > /dev/null || true
+  prune_build_cache
+}
+
+prune_build_cache() {
   docker builder prune -af --filter "until=$BUILD_CACHE_MAX_AGE" > /dev/null || true
 }
 
@@ -121,6 +125,7 @@ fi
 
 git fetch --quiet origin
 git checkout --quiet --detach "$TARGET_SHA"
+prune_build_cache
 if ! for_release "$TARGET_SHA" compose build api web; then
   notify_discord "🟡 Build do deploy ${TARGET_SHA:0:7} falhou. Nada foi trocado: a versão anterior continua no ar."
   if [ -n "$previous" ]; then
