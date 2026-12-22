@@ -19,7 +19,8 @@ COPY packages/config ./packages/config
 COPY packages/shared ./packages/shared
 COPY packages/ui ./packages/ui
 COPY apps/web ./apps/web
-RUN pnpm --filter @margem/shared build && pnpm --filter @margem/web build
+RUN pnpm --filter @margem/shared build && pnpm --filter @margem/web build \
+  && cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static
 
 FROM node:26.14.0-alpine AS runner
 WORKDIR /app
@@ -27,7 +28,6 @@ ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
 
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/.next/static
 
 USER nextjs
 EXPOSE 3000

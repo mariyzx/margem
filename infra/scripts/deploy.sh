@@ -36,9 +36,21 @@ notify_discord() {
     -d "{\"content\": \"$1\"}" "$webhook" > /dev/null || true
 }
 
+web_assets_ok() {
+  compose exec -T web sh -c '
+    page="$(wget -qO- http://127.0.0.1:3000/)" || exit 1
+    refs="$(printf "%s" "$page" | grep -oE "/_next/static/[^\"]+\.(js|css)" | sort -u)"
+    [ -n "$refs" ] || exit 1
+    for ref in $refs; do
+      wget -qO /dev/null "http://127.0.0.1:3000$ref" || { echo "Missing asset: $ref"; exit 1; }
+    done
+  ' 2> /dev/null
+}
+
 healthy() {
   compose exec -T api wget -qO /dev/null http://127.0.0.1:3001/health/ready 2> /dev/null \
-    && compose exec -T web wget -qO /dev/null http://127.0.0.1:3000/entrar 2> /dev/null
+    && compose exec -T web wget -qO /dev/null http://127.0.0.1:3000/entrar 2> /dev/null \
+    && web_assets_ok
 }
 
 crashed() {
