@@ -1,0 +1,14 @@
+[Unit]
+Description=Margem: start the stack after boot and report if it stays down
+Requires=docker.service
+After=docker.service network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/margem
+ExecStart=/opt/margem/infra/scripts/boot.sh
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target

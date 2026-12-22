@@ -18,7 +18,7 @@ Padrão aberto e auto-hospedado, sem custo:
 | **node_exporter + cAdvisor** | Métricas da VPS e dos containers. |
 | **Monitor externo de disponibilidade** | Um serviço gratuito fora da VPS (ex.: UptimeRobot ou Better Stack) pingando `/health`. Se a VPS cair, quem está nela não consegue avisar. |
 
-Tudo roda no Compose numa rede `observability`, sem porta pública. O Grafana fica só na Tailscale (`tailscale serve` pro `127.0.0.1:3030`), com login; passo a passo em `infra/monitoring.md`. Memória: reservar uns 1,5 a 2 GB pra essa stack; definir retenção curta (ex.: 7 dias de logs e traces, 30 de métricas) pra caber no disco.
+Tudo roda no Compose numa rede `observability`, sem porta pública. O Grafana fica só na Tailscale (`tailscale serve` na porta 8443 pro `127.0.0.1:3030`), com login; passo a passo em `infra/monitoring.md`. Memória: reservar uns 1,5 a 2 GB pra essa stack; definir retenção curta (ex.: 7 dias de logs e traces, 30 de métricas) pra caber no disco.
 
 Alternativa mais simples, se a stack completa pesar: **SigNoz** (tudo em um, nativo de OpenTelemetry) ou o plano gratuito do **Grafana Cloud**. Como a instrumentação é OTel, trocar o destino é só configurar o Collector.
 
@@ -85,12 +85,14 @@ Alertar por **sintoma que a pessoa sente**, não por causa provável. Os alertas
 - p95 da revisão do dia acima de 1 s por 10 minutos.
 - Fila de ingestão com jobs esperando há mais de 10 minutos, ou a fila `-failed` crescendo.
 - Disco acima de 80%; heap do Elasticsearch acima de 85%.
-- `/health` fora do ar (monitor externo).
+- `/health` fora do ar (monitor externo, avisando no Discord).
+- Container essencial (caddy, api, web, postgres, redis) parado por 2 minutos.
+- Nenhuma requisição chegando na api em 15 minutos. Aqui, sem dado dispara o alerta.
 - Lembretes atrasados.
 
 Cada alerta tem um link pro painel e uma linha dizendo o que conferir primeiro.
 
-Estado atual: as regras ficam versionadas em `infra/observability/grafana/alerting/` (provisioning). Já existem as de erros da api, p95 da revisão do dia, fila de ingestão parada há 10 minutos e fontes indo pra DLQ. Disco e heap do Elasticsearch entram junto com o node_exporter e o cAdvisor na stack de produção. O `/health` é coberto pelo monitor externo (`infra/monitoring.md`), e o alerta de lembretes atrasados fica pra quando o lembrete existir.
+Estado atual: as regras ficam versionadas em `infra/observability/grafana/alerting/` (provisioning). Já existem as de erros da api, p95 da revisão do dia, fila de ingestão parada há 10 minutos e fontes indo pra DLQ. Disco e heap do Elasticsearch entram junto com o node_exporter e o cAdvisor na stack de produção. O `/health` é coberto pelo monitor externo (`infra/monitoring.md`), e o alerta de lembretes atrasados fica pra quando o lembrete existir. Os alertas de container parado e de api sem tráfego vieram do incidente de 10/12/2026 (`docs/incidentes/`): as regras por sintoma medem a api por dentro e ficaram em silêncio enquanto o Caddy, a porta de entrada, estava morto.
 
 ## Painéis
 
