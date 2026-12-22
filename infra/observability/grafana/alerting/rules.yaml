@@ -175,3 +175,76 @@ groups:
           __panelId__: "6"
         labels:
           team: margem
+      - uid: container-down
+        title: Container essencial fora do ar
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: >-
+                label_replace(absent(container_last_seen{name=~".+-caddy-[0-9]+"}), "service", "caddy", "", "")
+                or label_replace(absent(container_last_seen{name=~".+-api-[0-9]+"}), "service", "api", "", "")
+                or label_replace(absent(container_last_seen{name=~".+-web-[0-9]+"}), "service", "web", "", "")
+                or label_replace(absent(container_last_seen{name=~".+-postgres-[0-9]+"}), "service", "postgres", "", "")
+                or label_replace(absent(container_last_seen{name=~".+-redis-[0-9]+"}), "service", "redis", "", "")
+              instant: true
+              range: false
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0]
+        noDataState: OK
+        execErrState: Error
+        for: 2m
+        annotations:
+          summary: "O container {{ .Labels.service }} não está rodando há pelo menos 2 minutos."
+          description: "O que conferir primeiro: na VPS, docker ps -a e o State.Error do docker inspect no container parado. Porta 80/443 ocupada derruba o Caddy (incidente de 10/12/2026, docs/incidentes/). Se todos dispararam juntos, quem caiu foi o cAdvisor."
+          __dashboardUid__: margem-infra
+          __panelId__: "5"
+        labels:
+          team: margem
+      - uid: api-no-traffic
+        title: Nenhuma requisição chegando na api
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 900
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: "sum(rate(margem_http_server_request_duration_seconds_count[15m])) or vector(0)"
+              instant: true
+              range: false
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: lt
+                    params: [0.0005]
+        noDataState: Alerting
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: "Nenhuma requisição chegou na api nos últimos 15 minutos. O monitor externo bate a cada 5 minutos, então o caminho internet → Caddy → api está quebrado."
+          description: "O que conferir primeiro: o monitor externo (UptimeRobot) e o alerta 'Container essencial fora do ar'. Na VPS: docker ps -a, logs do Caddy e ss -ltnp | grep -E ':(80|443)'."
+          __dashboardUid__: margem-overview
+          __panelId__: "9"
+        labels:
+          team: margem

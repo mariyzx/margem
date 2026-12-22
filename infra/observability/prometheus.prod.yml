@@ -9,5 +9,6 @@ scrape_configs:
     static_configs:
       - targets: ["node-exporter:9100"]
   - job_name: cadvisor
+    track_timestamps_staleness: true
     static_configs:
       - targets: ["cadvisor:8080"]
