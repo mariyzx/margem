@@ -38,3 +38,12 @@ Dois serviços disputando a porta 443 do host, e a ordem de boot decidindo quem 
 - Para métrica de tráfego, ausência de dado pode significar que está tudo morto. Decidir o `noDataState` regra por regra.
 - Mudança que mexe em porta, boot ou serviço do sistema só está pronta depois de um `sudo reboot` de teste.
 - Alerta que nunca foi testado de ponta a ponta não é confiável. Um exercício de incidente (MARGE-26) teria pegado isso.
+
+## Depois: falso alarme em 25/12/2026
+
+No reboot automático de 25/12 às 04:30, o alerta "Container essencial fora do ar" disparou para os cinco serviços com todos de pé, e o Grafana repetiu o aviso a cada 4 horas. Foram duas causas:
+
+- **cAdvisor cego.** O Docker 29 usa o containerd image store (`driver-type: io.containerd.snapshotter.v1`). O cAdvisor v0.49.1 procura a camada de cada container no caminho antigo (`/var/lib/docker/image/overlayfs/layerdb/...`), não acha e descarta todos. Ele não exportava o rótulo `name` de nenhum container, e o painel "Memória por container" estava vazio fazia dias. O suporte entrou no cAdvisor v0.54.0, e as imagens novas saem em `ghcr.io/google/cadvisor`. MARGE-45.
+- **Regras só no reboot.** O deploy de 22/12 não reiniciou o Grafana nem o Prometheus, então as regras novas e o `track_timestamps_staleness` só foram lidos no reboot. Agora o `deploy.sh` reinicia a stack de observabilidade quando `infra/observability/` muda.
+
+Lição: um alerta novo precisa ser visto em Normal no Grafana logo depois do deploy, e uma métrica que ele usa precisa ter dado (`count(container_last_seen{name!=""})`). Uma regra que nunca carregou e um exporter que nunca funcionou passaram dias sem ninguém perceber.
