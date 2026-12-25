@@ -81,10 +81,25 @@ wait_healthy() {
   return 1
 }
 
+observability_changed() {
+  local from="$1" to="$2"
+  if [ -z "$from" ] || [ "$from" = "$to" ]; then
+    return 1
+  fi
+  ! git diff --quiet "$from" "$to" -- infra/observability 2> /dev/null
+}
+
 start_release() {
-  local sha="$1"
+  local sha="$1" other="$previous"
+  if [ "$sha" = "$previous" ]; then
+    other="$TARGET_SHA"
+  fi
   git checkout --quiet --detach "$sha" || return 1
   for_release "$sha" compose up -d --no-build --remove-orphans || return 1
+  if observability_changed "$other" "$sha"; then
+    echo "infra/observability changed, restarting the observability stack"
+    compose restart otel-collector prometheus tempo loki grafana || true
+  fi
   compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile || return 1
 }
 
