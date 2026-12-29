@@ -86,7 +86,8 @@ Alertar por **sintoma que a pessoa sente**, não por causa provável. Os alertas
 - Fila de ingestão com jobs esperando há mais de 10 minutos, ou a fila `-failed` crescendo.
 - Disco acima de 80%; heap do Elasticsearch acima de 85%.
 - `/health` fora do ar (monitor externo, avisando no Discord).
-- Container essencial (caddy, api, web, postgres, redis) parado por 2 minutos.
+- Container essencial (caddy, api, web, postgres, redis) parado por 2 minutos. Só avalia com o cAdvisor mandando dado.
+- cAdvisor sem métricas de containers por 10 minutos.
 - Nenhuma requisição chegando na api em 15 minutos. Aqui, sem dado dispara o alerta.
 - Lembretes atrasados.
 

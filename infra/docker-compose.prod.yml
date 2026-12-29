@@ -237,6 +237,7 @@ services:
       - --docker_only=true
       - --housekeeping_interval=30s
       - --store_container_labels=false
+      - --enable_metrics=cpu,memory
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:ro
@@ -244,7 +245,7 @@ services:
       - /var/lib/docker/:/var/lib/docker:ro
     devices:
       - /dev/kmsg
-    mem_limit: 128m
+    mem_limit: 256m
     cpus: 0.3
     networks:
       - observability
