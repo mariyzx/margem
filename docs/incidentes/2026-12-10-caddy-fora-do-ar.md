@@ -47,3 +47,14 @@ No reboot automático de 25/12 às 04:30, o alerta "Container essencial fora do 
 - **Regras só no reboot.** O deploy de 22/12 não reiniciou o Grafana nem o Prometheus, então as regras novas e o `track_timestamps_staleness` só foram lidos no reboot. Agora o `deploy.sh` reinicia a stack de observabilidade quando `infra/observability/` muda.
 
 Lição: um alerta novo precisa ser visto em Normal no Grafana logo depois do deploy, e uma métrica que ele usa precisa ter dado (`count(container_last_seen{name!=""})`). Uma regra que nunca carregou e um exporter que nunca funcionou passaram dias sem ninguém perceber.
+
+## Depois: alarmes curtos em 26 e 29/12/2026
+
+O mesmo alerta disparou para todos os serviços três vezes (26/12 às 08:23, 29/12 às 14:00 e às 15:55) e se resolveu sozinho em 1 ou 2 minutos. Os containers estavam de pé. O cAdvisor v0.61.1 rodava com 124,7 MiB de 128 MiB e já tinha lido 3,31 TB do disco: sem memória, ele relê do disco o tempo todo, o scrape atrasa e, com o `track_timestamps_staleness`, um scrape perdido apaga todas as séries de uma vez.
+
+Mudanças (MARGE-46):
+
+- O cAdvisor só coleta CPU e memória (`--enable_metrics=cpu,memory`), que é o que os painéis e alertas usam, e o limite subiu para 256 MiB.
+- "Container essencial fora do ar" só avalia quando a série do próprio cAdvisor existe. Se o cAdvisor some, quem avisa é o alerta novo "cAdvisor sem métricas de containers", depois de 10 minutos.
+
+Lição: alerta por ausência precisa saber diferenciar "o alvo sumiu" de "quem mede sumiu".

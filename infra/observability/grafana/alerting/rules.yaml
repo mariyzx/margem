@@ -187,11 +187,14 @@ groups:
             model:
               refId: A
               expr: >-
-                label_replace(absent(container_last_seen{name=~".+-caddy-[0-9]+"}), "service", "caddy", "", "")
-                or label_replace(absent(container_last_seen{name=~".+-api-[0-9]+"}), "service", "api", "", "")
-                or label_replace(absent(container_last_seen{name=~".+-web-[0-9]+"}), "service", "web", "", "")
-                or label_replace(absent(container_last_seen{name=~".+-postgres-[0-9]+"}), "service", "postgres", "", "")
-                or label_replace(absent(container_last_seen{name=~".+-redis-[0-9]+"}), "service", "redis", "", "")
+                (
+                  label_replace(absent(container_last_seen{name=~".+-caddy-[0-9]+"}), "service", "caddy", "", "")
+                  or label_replace(absent(container_last_seen{name=~".+-api-[0-9]+"}), "service", "api", "", "")
+                  or label_replace(absent(container_last_seen{name=~".+-web-[0-9]+"}), "service", "web", "", "")
+                  or label_replace(absent(container_last_seen{name=~".+-postgres-[0-9]+"}), "service", "postgres", "", "")
+                  or label_replace(absent(container_last_seen{name=~".+-redis-[0-9]+"}), "service", "redis", "", "")
+                )
+                and on() (count(container_last_seen{name=~".+-cadvisor-[0-9]+"}) > 0)
               instant: true
               range: false
           - refId: B
@@ -209,7 +212,41 @@ groups:
         for: 2m
         annotations:
           summary: "O container {{ .Labels.service }} não está rodando há pelo menos 2 minutos."
-          description: "O que conferir primeiro: na VPS, docker ps -a e o State.Error do docker inspect no container parado. Porta 80/443 ocupada derruba o Caddy (incidente de 10/12/2026, docs/incidentes/). Se todos dispararam juntos, quem caiu foi o cAdvisor."
+          description: "O que conferir primeiro: na VPS, docker ps -a e o State.Error do docker inspect no container parado. Porta 80/443 ocupada derruba o Caddy (incidente de 10/12/2026, docs/incidentes/)."
+          __dashboardUid__: margem-infra
+          __panelId__: "5"
+        labels:
+          team: margem
+      - uid: cadvisor-blind
+        title: cAdvisor sem métricas de containers
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 'count(container_last_seen{name=~".+-cadvisor-[0-9]+"}) or vector(0)'
+              instant: true
+              range: false
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: lt
+                    params: [1]
+        noDataState: Alerting
+        execErrState: Error
+        for: 10m
+        annotations:
+          summary: "O cAdvisor não manda métricas de containers há 10 minutos. O alerta de container fora do ar fica cego enquanto isso."
+          description: "O que conferir primeiro: na VPS, docker stats no infra-cadvisor-1 (memória perto do limite deixa o scrape lento) e docker inspect infra-cadvisor-1 (OOMKilled, RestartCount). Atualização do Docker já quebrou o cAdvisor uma vez (MARGE-45)."
           __dashboardUid__: margem-infra
           __panelId__: "5"
         labels:
