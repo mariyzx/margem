@@ -27,10 +27,11 @@ Margem is built around those two ideas. The research behind the product decision
 - **Cloze gaps:** the yellow highlighter marks text that disappears in Study mode.
 - **Questions in the margin**, anchored to the passage they came from.
 - **Memory first:** you write what you remember, then open the source material (pasted text, PDF or link) and fill in the rest. Each block records where it came from.
-- **Sources and search:** PDF uploads (private S3 bucket), link imports with SSRF protection, and hybrid notebook search.
+- **Sources and search:** PDF uploads (private S3 bucket), link imports with SSRF protection, and notebook search. Search is hybrid (text + vectors) with Elasticsearch and Ollama; production currently runs plain text search on Postgres.
 - **Studio:** mastery overview per source, practice decks (quiz, flashcards, cloze, "why?"), guided sessions, and "Ask the notebook".
 - **Optional bring-your-own AI:** connect OpenRouter (OAuth PKCE) or Groq (server-encrypted key) to suggest gaps/questions, grade answers and generate practice — or use the ready-to-paste prompt button without any key.
 - **Daily review** scheduled with FSRS (`ts-fsrs`). The app decides when each gap, question and practice item comes back.
+- **Your data is yours:** privacy page, data export and account deletion, all inside the app.
 - Google sign-in, light (paper) and dark themes, visible focus and reduced-motion support.
 
 ### Roadmap
@@ -71,7 +72,7 @@ Every non-obvious choice has an ADR with context, alternatives and consequences 
 
 ## Running locally
 
-Requirements: Node 22+, pnpm and Docker.
+Requirements: Node 26 (the exact version is in `.nvmrc`; `nvm use` picks it up), pnpm and Docker.
 
 ```bash
 git clone https://github.com/mariyzx/margem.git
@@ -91,6 +92,12 @@ pnpm dev
 - API: http://localhost:3001
 
 To sign in locally, create an OAuth client in Google Cloud with the redirect `http://localhost:3001/auth/google/callback` and fill in `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REDIRECT_URI` in `.env`.
+
+Some features need one more step:
+
+- **PDF uploads:** set `AWS_ACCESS_KEY_ID=margem_s3_dev` and `AWS_SECRET_ACCESS_KEY=margem_s3_dev_secret`, the default credentials of the local RustFS. Without them, uploads return 503.
+- **Vector search:** download the embedding model with `docker compose -f infra/docker-compose.yml exec ollama ollama pull nomic-embed-text`. Without it, search uses text only.
+- **Connecting an AI account:** generate a key with `openssl rand -base64 32` and set it as `AI_KEYS_MASTER_KEY`.
 
 ### Local observability
 

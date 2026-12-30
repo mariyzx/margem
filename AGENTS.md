@@ -36,11 +36,11 @@ Referências visuais (fonte da verdade do visual, não do código):
 
 TypeScript de ponta a ponta. Monorepo pnpm + Turborepo.
 
-- `apps/web`: Next.js (React), Tailwind v4 com tokens do design system, cva + tailwind-merge pras variantes, Radix UI (via shadcn/ui, restilizado) pros componentes acessíveis, Lucide nos ícones, TipTap no editor, React Flow no canvas, Motion pras animações. PWA. Detalhes em `docs/07-design-system.md` e ADR-011.
-- `apps/api`: NestJS, Prisma + PostgreSQL, BullMQ + Redis, Socket.IO, Hocuspocus (Yjs).
+- `apps/web`: Next.js (React), Tailwind v4 com tokens do design system, cva + tailwind-merge pras variantes, Radix UI (via shadcn/ui, restilizado) pros componentes acessíveis, Lucide nos ícones, TipTap no editor, Motion pras animações. React Flow entra com o mapa de memória (ainda não instalado). PWA. Detalhes em `docs/07-design-system.md` e ADR-011.
+- `apps/api`: NestJS, Prisma + PostgreSQL, BullMQ + Redis. Socket.IO e Hocuspocus (Yjs) entram na fase 4 (ainda não instalados).
 - `packages/shared`: schemas Zod e tipos usados por web e api.
 - `packages/srs`: wrapper do `ts-fsrs` (revisão espaçada), sem dependência de framework.
-- Busca e RAG: Elasticsearch (busca híbrida) + embeddings locais via Ollama.
+- Busca e RAG: Elasticsearch (busca híbrida) + embeddings locais via Ollama. Em produção os dois ainda não rodam, e a busca usa o Postgres (ADR-013).
 - Infra: Docker Compose numa VPS ARM (Oracle Always Free), Caddy, GitHub Actions.
 - Observabilidade: OpenTelemetry → Collector → Prometheus, Loki, Tempo e Grafana; Sentry pra erros (ADR-020).
 
@@ -48,7 +48,7 @@ Detalhes e motivos em `docs/04-arquitetura.md`.
 
 ## Comandos
 
-> Preencher quando o monorepo existir. Mantenha esta seção atualizada.
+> Mantenha esta seção atualizada. O passo a passo completo está no `README.md`.
 
 ```bash
 pnpm install
@@ -57,7 +57,7 @@ pnpm test           # vitest em todos os pacotes
 pnpm test:e2e       # playwright
 pnpm lint && pnpm typecheck
 pnpm db:migrate     # prisma migrate dev
-docker compose up -d postgres redis elasticsearch ollama
+docker compose -f infra/docker-compose.yml up -d postgres redis elasticsearch ollama
 ```
 
 ## Regras que nunca mudam
