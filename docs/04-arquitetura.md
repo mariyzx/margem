@@ -5,18 +5,18 @@
 ```
 Navegador (Next.js, PWA)
   ├── HTTP/JSON ──────────▶ api (NestJS)
-  ├── WebSocket (Socket.IO) ▶ api: presença, quiz ao vivo, eventos
-  └── WebSocket (Yjs) ────▶ collab (Hocuspocus): edição da nota em grupo
+  ├── WebSocket (Socket.IO) ▶ api: presença, quiz ao vivo, eventos (planejado, fase 4)
+  └── WebSocket (Yjs) ────▶ collab (Hocuspocus): edição da nota em grupo (planejado, fase 4)
 
 api (NestJS)
   ├── PostgreSQL (Prisma)       dados do domínio
-  ├── Redis                      filas (BullMQ), cache, pub/sub do Socket.IO
-  ├── Elasticsearch              busca híbrida em notas e trechos de fonte
+  ├── Redis                      filas (BullMQ), cache, pub/sub do Socket.IO (planejado)
+  ├── Elasticsearch              busca híbrida em notas e trechos de fonte (fora de produção por enquanto)
   ├── Object Storage (S3)        arquivos das fontes
-  ├── Ollama (local)             embeddings (modelo de texto desligado por padrão)
+  ├── Ollama (local)             embeddings (modelo de texto desligado por padrão; fora de produção por enquanto)
   └── Provedores de IA do usuário (OpenRouter, Groq), só pela api
 
-worker (mesmo código da api, outro processo)
+worker (hoje roda dentro da api; processo separado planejado)
   └── consome as filas: extrair texto, transcrever, quebrar em trechos, gerar embeddings, indexar, gerar práticas
 ```
 
@@ -24,9 +24,9 @@ worker (mesmo código da api, outro processo)
 
 ```
 apps/
-  web/          Next.js (App Router), Tailwind, Radix/shadcn, TipTap, React Flow, Motion
-  api/          NestJS (HTTP + gateways Socket.IO) e entrypoint do worker
-  collab/       servidor Hocuspocus (Yjs), autenticado pelo token da api
+  web/          Next.js (App Router), Tailwind, Radix/shadcn, TipTap, Motion; React Flow (planejado)
+  api/          NestJS (HTTP e consumo das filas); gateways Socket.IO e entrypoint do worker (planejados)
+  collab/       servidor Hocuspocus (Yjs), autenticado pelo token da api (planejado, fase 4)
 packages/
   shared/       schemas Zod, tipos, enums do domínio (fonte única de contrato)
   srs/          wrapper de ts-fsrs: agendar, avaliar, converter Rating

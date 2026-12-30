@@ -57,7 +57,7 @@ pnpm test           # vitest em todos os pacotes
 pnpm test:e2e       # playwright
 pnpm lint && pnpm typecheck
 pnpm db:migrate     # prisma migrate dev
-docker compose -f infra/docker-compose.yml up -d postgres redis elasticsearch ollama
+docker compose -f infra/docker-compose.yml up -d postgres redis s3 elasticsearch ollama
 ```
 
 ## Regras que nunca mudam

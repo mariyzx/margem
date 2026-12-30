@@ -103,7 +103,7 @@ Para entrar localmente, crie um cliente OAuth no Google Cloud com o redirect `ht
 Alguns recursos precisam de um passo a mais:
 
 - **Upload de PDF:** preencha `AWS_ACCESS_KEY_ID=margem_s3_dev` e `AWS_SECRET_ACCESS_KEY=margem_s3_dev_secret`, as credenciais padrão do RustFS local. Sem elas, o upload responde 503.
-- **Busca por vetores:** baixe o modelo de embeddings com `docker compose -f infra/docker-compose.yml exec ollama ollama pull nomic-embed-text`. Sem ele, a busca usa só o texto.
+- **Busca por vetores:** baixe o modelo de embeddings com `docker compose -f infra/docker-compose.yml exec ollama ollama pull nomic-embed-text`. Sem ele, a busca usa só o texto. Os vetores são gerados na importação, então materiais importados antes de baixar o modelo precisam ser importados de novo.
 - **Conectar uma conta de IA:** gere uma chave com `openssl rand -base64 32` e coloque em `AI_KEYS_MASTER_KEY`.
 
 ### Observabilidade local

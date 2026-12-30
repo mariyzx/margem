@@ -96,7 +96,7 @@ To sign in locally, create an OAuth client in Google Cloud with the redirect `ht
 Some features need one more step:
 
 - **PDF uploads:** set `AWS_ACCESS_KEY_ID=margem_s3_dev` and `AWS_SECRET_ACCESS_KEY=margem_s3_dev_secret`, the default credentials of the local RustFS. Without them, uploads return 503.
-- **Vector search:** download the embedding model with `docker compose -f infra/docker-compose.yml exec ollama ollama pull nomic-embed-text`. Without it, search uses text only.
+- **Vector search:** download the embedding model with `docker compose -f infra/docker-compose.yml exec ollama ollama pull nomic-embed-text`. Without it, search uses text only. Vectors are generated at import time, so sources imported before downloading the model need to be imported again.
 - **Connecting an AI account:** generate a key with `openssl rand -base64 32` and set it as `AI_KEYS_MASTER_KEY`.
 
 ### Local observability
