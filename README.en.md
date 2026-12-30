@@ -8,12 +8,15 @@ Margem is an active-learning study app. You write notes in your own words, mark 
 
 > The app interface and the project docs are in Brazilian Portuguese.
 
-<!-- Screenshots: add them to docs/assets/ and uncomment
 <p align="center">
   <img src="docs/assets/editor.png" alt="Editor with highlighted cloze gaps and questions in the margin" width="70%">
   <img src="docs/assets/revisao-celular.png" alt="Daily review on a phone" width="25%">
 </p>
--->
+
+<p align="center">
+  <img src="docs/assets/estudio.png" alt="Studio with mastery per source and practice decks" width="48%">
+  <img src="docs/assets/editor-escuro.png" alt="The same note in the dark theme" width="48%">
+</p>
 
 ## Why
 

@@ -6,12 +6,15 @@
 
 Margem é um app de estudo ativo. Você escreve a nota com as próprias palavras, marca o que quer lembrar e o app te testa no dia certo com revisão espaçada. Funciona no navegador e como PWA no celular: escreve no computador depois da aula, revisa no ônibus.
 
-<!-- Prints: coloque em docs/assets/ e descomente
 <p align="center">
   <img src="docs/assets/editor.png" alt="Editor com trechos marcados como lacuna e perguntas na margem" width="70%">
   <img src="docs/assets/revisao-celular.png" alt="Revisão do dia no celular" width="25%">
 </p>
--->
+
+<p align="center">
+  <img src="docs/assets/estudio.png" alt="Estúdio com o domínio de cada material e as práticas" width="48%">
+  <img src="docs/assets/editor-escuro.png" alt="A mesma nota no tema escuro" width="48%">
+</p>
 
 ## Por que existe
 
