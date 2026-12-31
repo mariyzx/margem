@@ -57,6 +57,28 @@ jobs:
       VPS_APP_DIR: ${{ secrets.VPS_APP_DIR }}
       DEPLOY_SHA: ${{ needs.check-latest.outputs.sha }}
     steps:
+      - name: Baixar o commit do deploy
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+          persist-credentials: false
+
+      - name: Instalar o Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Conferir os modelos de IA
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
+        run: node scripts/check-ai-models.mjs
+
       - name: Configurar SSH
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}

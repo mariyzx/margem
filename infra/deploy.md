@@ -4,6 +4,22 @@ Todo push na `main` roda o CI. Só quando o CI inteiro passa (lint, testes, E2E,
 
 Na VPS, o app fica em `/opt/margem` (o `VPS_APP_DIR`). A pasta pertence ao usuário que o deploy usa via SSH e guarda o `.env` com os segredos, então o login `ubuntu` precisa de `sudo` para entrar. Não afrouxe a permissão da pasta.
 
+## Conferência dos modelos de IA
+
+No começo do job `deploy`, antes de configurar o SSH, o workflow roda `scripts/check-ai-models.mjs`, para esse código não rodar com a chave SSH em disco. Ele pega `GROQ_CHAT_MODEL` e `OPENROUTER_CHAT_MODEL` do secret `ENV_PRODUCTION` (sem valor lá, o padrão do `infra/docker-compose.prod.yml`) e confere nas listas públicas, sem chave:
+
+- **OpenRouter** (`/api/v1/models`): o modelo existe, continua gratuito, aceita `response_format` e não expira nos próximos 30 dias.
+- **Groq** (páginas [models](https://console.groq.com/docs/models.md) e [deprecations](https://console.groq.com/docs/deprecations.md)): o modelo está na lista e não foi anunciado como descontinuado.
+
+**Só avisa, nunca bloqueia o deploy.** O aviso aparece no resumo do run no GitHub e, se houver `DISCORD_WEBHOOK_URL`, no Discord.
+
+Quando avisar:
+
+- **Problema com um modelo:** confirme na página do provedor, escolha um substituto (no OpenRouter, só `:free` com `response_format`), troque o padrão no `infra/docker-compose.prod.yml` (ou o valor no `ENV_PRODUCTION`, se estiver definido lá) e atualize o `docs/06-ia.md`.
+- **"Não consegui conferir":** não quer dizer que o modelo sumiu. Foi rede, erro do provedor ou uma resposta que o script não aceita: formato desconhecido (tabela nova, preço ou data ilegível), resposta acima de 5 MB ou linha de tabela com mais de 2.000 caracteres. Confira à mão e, se o formato mudou, ajuste o script.
+
+Para rodar na mão, na raiz do repositório: `node scripts/check-ai-models.mjs` (confere os padrões do compose).
+
 ## O que o script faz
 
 1. Descobre a versão anterior em `.deploy/current`. No primeiro deploy, quando o arquivo ainda não existe, adota o que está rodando: marca as imagens dos containers atuais como `margem-api:<sha>` e `margem-web:<sha>`, usando o commit que estava no ar antes do checkout. O workflow guarda esse commit e passa ao script como `RUNNING_SHA`.
