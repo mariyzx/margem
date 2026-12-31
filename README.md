@@ -6,12 +6,15 @@
 
 Margem é um app de estudo ativo. Você escreve a nota com as próprias palavras, marca o que quer lembrar e o app te testa no dia certo com revisão espaçada. Funciona no navegador e como PWA no celular: escreve no computador depois da aula, revisa no ônibus.
 
-<!-- Prints: coloque em docs/assets/ e descomente
 <p align="center">
   <img src="docs/assets/editor.png" alt="Editor com trechos marcados como lacuna e perguntas na margem" width="70%">
   <img src="docs/assets/revisao-celular.png" alt="Revisão do dia no celular" width="25%">
 </p>
--->
+
+<p align="center">
+  <img src="docs/assets/estudio.png" alt="Estúdio com o domínio de cada material e as práticas" width="48%">
+  <img src="docs/assets/editor-escuro.png" alt="A mesma nota no tema escuro" width="48%">
+</p>
 
 ## Por que existe
 
@@ -25,10 +28,11 @@ O Margem foi feito em cima dessas duas ideias. A pesquisa que embasa as decisõe
 - **Lacunas:** o marca-texto amarelo marca o trecho que vai sumir no modo Estudar.
 - **Perguntas na margem**, presas ao trecho de onde saíram.
 - **Nota de memória primeiro:** você escreve o que lembra, depois abre o material (texto colado, PDF ou link) e completa. Cada bloco guarda de onde veio.
-- **Fontes e busca:** envio de PDF (bucket privado), importação de links com proteção anti-SSRF e busca híbrida no caderno.
+- **Fontes e busca:** envio de PDF (bucket privado), importação de links com proteção anti-SSRF e busca no caderno. A busca é híbrida (texto + vetores) com Elasticsearch e Ollama; em produção, por enquanto, ela roda só como busca textual no Postgres.
 - **Estúdio:** visão geral de domínio por material, práticas (quiz, flashcards, lacunas, "por quê?"), sessão guiada e "Pergunte ao caderno".
 - **IA opcional com a própria conta:** conecte OpenRouter (OAuth PKCE) ou Groq (chave criptografada no servidor) para sugerir lacunas/perguntas, conferir respostas e gerar práticas — ou use o botão de prompt pronto sem precisar de chave.
 - **Revisão do dia** com FSRS (`ts-fsrs`). O app decide quando cada lacuna, pergunta e prática volta.
+- **Seus dados são seus:** página de privacidade, exportação dos dados e exclusão da conta pelo próprio app.
 - Login com Google, tema claro (papel) e escuro, foco visível e suporte a "reduzir movimento".
 
 ### O que vem depois
@@ -98,6 +102,12 @@ pnpm dev
 - API: http://localhost:3001
 
 Para entrar localmente, crie um cliente OAuth no Google Cloud com o redirect `http://localhost:3001/auth/google/callback` e preencha `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_REDIRECT_URI` no `.env`.
+
+Alguns recursos precisam de um passo a mais:
+
+- **Upload de PDF:** preencha `AWS_ACCESS_KEY_ID=margem_s3_dev` e `AWS_SECRET_ACCESS_KEY=margem_s3_dev_secret`, as credenciais padrão do RustFS local. Sem elas, o upload responde 503.
+- **Busca por vetores:** baixe o modelo de embeddings com `docker compose -f infra/docker-compose.yml exec ollama ollama pull nomic-embed-text`. Sem ele, a busca usa só o texto. Os vetores são gerados na importação, então materiais importados antes de baixar o modelo precisam ser importados de novo.
+- **Conectar uma conta de IA:** gere uma chave com `openssl rand -base64 32` e coloque em `AI_KEYS_MASTER_KEY`.
 
 ### Observabilidade local
 
